@@ -1,0 +1,113 @@
+import { z } from 'zod'
+import { MIN_PASSWORD, SESSIONS, type LockOptions, type LockState, type Session } from '../../shared/lock'
+import { hashPassword, matches, type PasswordHash } from './password'
+
+export const sessionSchema = z.custom<Session>((v) => SESSIONS.some((s) => s.value === v), 'Thời gian phiên không hợp lệ')
+
+export interface LockData {
+  password: PasswordHash | null
+  tools: Record<string, LockOptions>
+  failures: number
+  blockedUntil: number
+}
+
+export const lockSchema = z.object({
+  password: z.object({ salt: z.string(), hash: z.string() }).nullable(),
+  tools: z.record(z.string(), z.object({ session: sessionSchema })),
+  failures: z.number(),
+  blockedUntil: z.number()
+})
+
+export const EMPTY_LOCK: LockData = { password: null, tools: {}, failures: 0, blockedUntil: 0 }
+
+export interface LockStorage {
+  current: LockData
+  update(patch: Partial<LockData>): Promise<unknown>
+}
+
+const FREE_ATTEMPTS = 5
+
+export class LockService {
+  /** Phiên đang mở: mã tool → lần dùng gần nhất. Chỉ nằm trong bộ nhớ, nên tắt app là khoá lại. */
+  private readonly used = new Map<string, number>()
+
+  constructor(private readonly store: LockStorage, private readonly now: () => number = Date.now) {}
+
+  isLocked(id: string): boolean {
+    const tool = this.store.current.tools[id]
+    if (!tool) return false
+    const used = this.used.get(id)
+    if (used === undefined) return true
+    return tool.session > 0 && this.now() - used >= tool.session * 60_000
+  }
+
+  state(): LockState {
+    const { password, tools } = this.store.current
+    return {
+      hasPassword: password !== null,
+      tools: Object.fromEntries(Object.entries(tools).map(([id, t]) => [id, { session: t.session, unlocked: !this.isLocked(id) }]))
+    }
+  }
+
+  /** Đặt khoá hoặc đổi tùy chọn. Lần đầu tiên thì mật khẩu này trở thành mật khẩu chung. */
+  async set(id: string, password: string, options: LockOptions): Promise<void> {
+    if (this.store.current.password) await this.check(password)
+    else await this.save(password)
+    this.used.delete(id)
+    await this.store.update({ tools: { ...this.store.current.tools, [id]: { session: options.session } } })
+  }
+
+  async remove(id: string, password: string): Promise<void> {
+    await this.check(password)
+    const { [id]: _, ...tools } = this.store.current.tools
+    this.used.delete(id)
+    await this.store.update({ tools })
+  }
+
+  async unlock(id: string, password: string): Promise<void> {
+    await this.check(password)
+    this.used.set(id, this.now())
+  }
+
+  /** Người dùng còn đang thao tác trong tool: dời hạn của phiên. */
+  touch(id: string): void {
+    if (!this.isLocked(id) && this.used.has(id)) this.used.set(id, this.now())
+  }
+
+  /** Khoá lại các tool khớp điều kiện; bỏ trống thì khoá tất cả. */
+  lock(which: (id: string, session: Session) => boolean = () => true): void {
+    for (const [id, tool] of Object.entries(this.store.current.tools)) {
+      if (which(id, tool.session)) this.used.delete(id)
+    }
+  }
+
+  async changePassword(current: string, next: string): Promise<void> {
+    await this.check(current)
+    await this.save(next)
+  }
+
+  /** Quên mật khẩu: chỉ gọi sau khi đã xác minh được chủ máy. Mọi tool bị khoá lại. */
+  async reset(next: string): Promise<void> {
+    await this.save(next)
+    await this.store.update({ failures: 0, blockedUntil: 0 })
+    this.lock()
+  }
+
+  private async save(password: string) {
+    if (password.length < MIN_PASSWORD) throw new Error(`Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự`)
+    await this.store.update({ password: await hashPassword(password) })
+  }
+
+  private async check(password: string) {
+    const { password: stored, blockedUntil } = this.store.current
+    if (!stored) throw new Error('Chưa đặt mật khẩu')
+    const wait = Math.ceil((blockedUntil - this.now()) / 1000)
+    if (wait > 0) throw new Error(`Nhập sai quá nhiều lần, thử lại sau ${wait} giây`)
+    // Đếm trước khi so, để gửi dồn dập cũng không lách được.
+    const failures = this.store.current.failures + 1
+    const delay = failures < FREE_ATTEMPTS ? 0 : Math.min(900, 30 * 2 ** (failures - FREE_ATTEMPTS))
+    await this.store.update({ failures, blockedUntil: delay ? this.now() + delay * 1000 : 0 })
+    if (!(await matches(password, stored))) throw new Error(delay ? `Sai mật khẩu. Đợi ${delay} giây rồi thử lại` : 'Sai mật khẩu')
+    await this.store.update({ failures: 0, blockedUntil: 0 })
+  }
+}

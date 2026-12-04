@@ -5,6 +5,17 @@ import { call, subscribe } from './bridge'
 
 const core: CoreApi = {
   tools: { open: (id) => call('core:tools:open', id), activity: () => call('core:tools:activity') },
+  lock: {
+    state: () => call('core:lock:state'),
+    set: (id, password, options) => call('core:lock:set', id, password, options),
+    remove: (id, password) => call('core:lock:remove', id, password),
+    unlock: (id, password) => call('core:lock:unlock', id, password),
+    touch: (id) => call('core:lock:touch', id),
+    leave: (id) => call('core:lock:leave', id),
+    lockNow: (id) => call('core:lock:now', id),
+    change: (current, next) => call('core:lock:change', current, next),
+    reset: (next) => call('core:lock:reset', next)
+  },
   settings: {
     get: () => call('core:settings:get'),
     update: (patch) => call('core:settings:update', patch),

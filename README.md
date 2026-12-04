@@ -4,7 +4,7 @@ App máy tính chứa nhiều tool cá nhân. Mở app là tới màn chào đ�
 
 | Tool | Mô tả |
 |---|---|
-| Trợ lý giọng nói & dịch | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
+| Dịch giọng nói | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
 | Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
 | Nhân vật | Clove 2D chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
 
@@ -26,16 +26,18 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - **Cửa sổ thường** (mặc định): như mọi app.
 - **Overlay** (bật bằng nút ở góc phải trên): khung nhỏ luôn nổi; ẩn đi thì thành tab ở mép màn hình (rê chuột để nhô ra, bấm để mở, kéo để dời). App nhớ chế độ đã chọn.
 - Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn tool, tách riêng khỏi menu của từng tool ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
+- **Cài đặt chung** (từ màn chào): đánh sao tool quan trọng để nó đứng đầu, và kéo thả để đổi thứ tự.
+- **Khoá tool** (ổ khoá trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi tool chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
 - Tool chỉ khởi động khi được mở lần đầu; phím tắt của tool có hiệu lực từ lúc đó.
 
 | Phím | Tác dụng |
 |---|---|
 | Ctrl+Shift+T | Hiện / ẩn app |
 | Esc | Quay lại / ẩn overlay |
-| Ctrl+Shift+Space | Trợ lý giọng nói: bắt đầu / dừng ghi |
-| Ctrl+Shift+Return | Trợ lý giọng nói: gửi ngay phần đã nghe |
+| Ctrl+Shift+Space | Dịch giọng nói: bắt đầu / dừng ghi |
+| Ctrl+Shift+Return | Dịch giọng nói: gửi ngay phần đã nghe |
 
-### Trợ lý giọng nói & dịch
+### Dịch giọng nói
 
 - Nội dung nghe được (micro, âm thanh máy, file) hiện bên trái kèm tiếng Việt; gợi ý trả lời ở bên phải.
 - Lần đầu ghi, cấp quyền **Microphone** và **Screen & System Audio Recording**, rồi mở lại app.

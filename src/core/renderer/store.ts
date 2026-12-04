@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { rendererTools } from '../../tools/renderer'
+import { isLocked, NO_LOCK, type LockState } from '../shared/lock'
 import { DEFAULT_CORE_SETTINGS, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
 import { core } from './api'
 import type { ToolModule } from './tool'
@@ -9,6 +10,7 @@ export type Screen = { name: 'home' } | { name: 'settings' } | { name: 'tool'; i
 interface State {
   screen: Screen
   settings: CoreSettings
+  lock: LockState
   update: UpdateStatus | null
   activity: Record<string, Activity>
   /** Tool đã mở trong lần chạy này. */
@@ -24,7 +26,7 @@ interface State {
   handle(event: CoreEvent): void
 }
 
-const clean = (error: unknown) =>
+export const errorText = (error: unknown) =>
   String((error as Error)?.message ?? error).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
 
 const starting = new Map<string, Promise<ToolModule>>()
@@ -41,6 +43,7 @@ async function startTool(id: string): Promise<ToolModule> {
 export const useCore = create<State>((set, get) => ({
   screen: { name: 'home' },
   settings: DEFAULT_CORE_SETTINGS,
+  lock: NO_LOCK,
   update: null,
   activity: {},
   modules: {},
@@ -49,7 +52,7 @@ export const useCore = create<State>((set, get) => ({
 
   async init() {
     try {
-      set({ settings: await core.settings.get(), activity: await core.tools.activity(), update: await core.update.check() })
+      set({ lock: await core.lock.state(), settings: await core.settings.get(), activity: await core.tools.activity(), update: await core.update.check() })
     } catch (error) {
       get().report(error)
     }
@@ -58,6 +61,8 @@ export const useCore = create<State>((set, get) => ({
   go: (screen) => set({ screen }),
 
   async openTool(id) {
+    // Đang khoá: chỉ chuyển tới màn khoá, mở được khoá mới khởi động tool.
+    if (isLocked(get().lock, id)) return set({ screen: { name: 'tool', id } })
     if (get().modules[id]) return set({ screen: { name: 'tool', id } })
     if (get().opening) return
     set({ opening: id })
@@ -82,11 +87,12 @@ export const useCore = create<State>((set, get) => ({
     }
   },
 
-  report: (error) => set((s) => ({ errors: [...s.errors.filter((e) => e !== clean(error)), clean(error)].slice(-3) })),
+  report: (error) => set((s) => ({ errors: [...s.errors.filter((e) => e !== errorText(error)), errorText(error)].slice(-3) })),
   dismiss: (index) => set((s) => ({ errors: s.errors.filter((_, i) => i !== index) })),
 
   handle(event) {
     if (event.type === 'update') set({ update: event.status })
+    else if (event.type === 'lock') set({ lock: event.state })
     else set((s) => ({ activity: { ...s.activity, [event.toolId]: event.state } }))
   }
 }))

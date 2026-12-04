@@ -1,4 +1,5 @@
-import { Maximize2, Minus, PictureInPicture2, Settings2, type LucideIcon } from 'lucide-react'
+import { Lock, Maximize2, Minus, PictureInPicture2, Settings2, type LucideIcon } from 'lucide-react'
+import { isLocked } from '../../shared/lock'
 import { core } from '../api'
 import { useCore } from '../store'
 import { BrandMark } from './BrandMark'
@@ -24,7 +25,8 @@ type Props =
  * menu nội bộ của tool ở giữa.
  */
 export function AppHeader({ tabs, current, onSelect, title }: Props) {
-  const { screen, settings, updateSettings, go } = useCore()
+  const { screen, settings, updateSettings, go, lock } = useCore()
+  const lockable = screen.name === 'tool' && screen.id in lock.tools && !isLocked(lock, screen.id) ? screen.id : null
   const wide = settings.windowMode === 'window'
   return (
     <>
@@ -53,6 +55,10 @@ export function AppHeader({ tabs, current, onSelect, title }: Props) {
           <p className="flex h-11 items-center px-2 text-[13px] font-semibold">{title}</p>
         )}
         <div className="flex justify-end gap-1">
+          {lockable && (
+            <IconButton icon={Lock} size={16} side="bottom" align="right" tip={{ title: 'Khoá ngay', hint: 'Lần sau phải nhập mật khẩu' }}
+              onClick={() => void core.lock.lockNow(lockable).then((state) => useCore.setState({ lock: state }))} />
+          )}
           {!tabs && (
             <IconButton icon={Settings2} size={16} side="bottom" align="right" className={screen.name === 'settings' ? 'ib-dark' : ''}
               tip={{ title: 'Cài đặt chung', hint: 'Phím tắt của app, tình trạng hệ thống, phiên bản' }}

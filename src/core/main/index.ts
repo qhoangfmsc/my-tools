@@ -8,6 +8,7 @@ import { disconnect, ensureDatabase } from './database/client'
 import { coreDiagnostics } from './diagnostics'
 import { loadEnv } from './env'
 import { createIpc } from './ipc'
+import { createLock } from './lock'
 import { createCoreSettings } from './settings'
 import { ShortcutManager } from './shortcuts'
 import { ToolHost } from './tools/host'
@@ -46,12 +47,22 @@ async function run() {
   const updater = new Updater((status) => emit({ type: 'update', status }))
   const window = () => main.window
 
-  const host = new ToolHost(mainTools, {
+  const ipc = createIpc(window)
+  const toolId = z.string().regex(/^[a-z-]{1,40}$/)
+  const lock = await createLock(ipc, toolId, (state) => emit({ type: 'lock', state }))
+
+  const host: ToolHost = new ToolHost(mainTools, {
     context: (id, channel) => ({
       ipc: createIpc(window, channel),
       window,
       emit: (event) => send(toolChannel(id, 'event'), event),
-      setShortcuts: (bindings) => shortcuts.set(id, bindings),
+      // Tool đang khoá thì phím tắt im lặng; việc đang chạy dở vẫn điều khiển được để còn dừng.
+      setShortcuts: (bindings) => shortcuts.set(id, bindings.map((b) => ({
+        ...b,
+        run: () => {
+          if (!lock.isLocked(id) || (host.activity[id] ?? 'idle') !== 'idle') b.run()
+        }
+      }))),
       assertNotUpdating: () => {
         if (updater.updating) throw new Error('App đang cập nhật, đợi mở lại rồi làm tiếp')
       }
@@ -67,9 +78,10 @@ async function run() {
     main.setMode(settings.current.windowMode)
   }
 
-  const ipc = createIpc(window)
-  const toolId = z.string().regex(/^[a-z-]{1,40}$/)
-  ipc.handle('core:tools:open', [toolId], (id) => host.open(id))
+  ipc.handle('core:tools:open', [toolId], (id) => {
+    if (lock.isLocked(id)) throw new Error('Tool đang khoá')
+    return host.open(id)
+  })
   ipc.handle('core:tools:activity', [], () => host.activity)
   ipc.handle('core:settings:get', [], () => settings.current)
   ipc.handle('core:settings:update', [z.record(z.string(), z.unknown())], async (patch) => {
@@ -92,6 +104,7 @@ async function run() {
   // Overlay ẩn đi thì để lại tab nép mép màn hình; hiện lại thì cất tab.
   edgeTab = new EdgeTab(() => main.show())
   main.window.on('hide', () => !quitting && main.mode === 'overlay' && edgeTab?.show(main.window.getBounds()))
+  main.window.on('hide', () => !quitting && lock.hidden())
   main.window.on('show', () => {
     edgeTab?.hide()
     updater.check()
@@ -118,6 +131,7 @@ async function run() {
     shortcuts.dispose()
     updater.dispose()
     host.dispose()
+    lock.dispose()
     tray.destroy()
     void disconnect()
   })
