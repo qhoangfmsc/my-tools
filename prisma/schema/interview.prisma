@@ -1,0 +1,53 @@
+model InterviewCv {
+  id        String   @id @default(uuid())
+  name      String
+  /// Tên file gốc đã chép vào thư mục dữ liệu, để xem lại.
+  file      String
+  text      String
+  selected  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model InterviewJob {
+  id        String   @id @default(uuid())
+  title     String
+  jdText    String
+  sourceUrl String   @default("")
+  /// Nội dung các CV tại thời điểm phân tích: [{name, text}].
+  cvs       Json
+  analysis  Json
+  createdAt DateTime @default(now())
+}
+
+/// Kho chủ đề và câu hỏi dùng chung cho mọi JD: ôn một lần, dùng nhiều nơi.
+model InterviewTopic {
+  id        String              @id @default(uuid())
+  name      String              @unique
+  group     String
+  createdAt DateTime            @default(now())
+  questions InterviewQuestion[]
+}
+
+model InterviewQuestion {
+  id        String         @id @default(uuid())
+  topicId   String
+  topic     InterviewTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  level     String
+  kind      String         @default("")
+  question  String
+  answer    String
+  say       String         @default("")
+  starred   Boolean        @default(false)
+  manual    Boolean        @default(false)
+  fromNote  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  @@index([topicId, level])
+}
+
+model InterviewNote {
+  id        String   @id @default(uuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,6 +1,6 @@
 import { Check, ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { CLAUDE_MODELS, DEFAULT_MODEL, modelLabel } from '../../../shared/models'
+import { CLAUDE_MODELS, DEFAULT_MODEL, modelLabel } from '../../../../../core/shared/models'
 import { Tooltip } from '../../../../../core/renderer/components/ui/Tooltip'
 import { useVoice } from '../../store'
 

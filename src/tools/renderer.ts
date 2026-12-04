@@ -1,5 +1,6 @@
 /** Danh sách tool hiện ở Home, theo thứ tự này. */
 import type { RendererTool } from '../core/renderer/tool'
+import { interviewRenderer } from './interview/renderer'
 import { voiceAssistantRenderer } from './voice-assistant/renderer'
 
-export const rendererTools: RendererTool[] = [voiceAssistantRenderer]
+export const rendererTools: RendererTool[] = [voiceAssistantRenderer, interviewRenderer]

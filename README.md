@@ -5,6 +5,7 @@ App máy tính chứa nhiều tool cá nhân. Mở app là tới Dashboard để
 | Tool | Mô tả |
 |---|---|
 | Trợ lý giọng nói & dịch | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
+| Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
 
 ## Cài đặt (macOS 14.2+)
 
@@ -40,6 +41,12 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - Nút Tự động: đang ghi mà ngừng nói đủ số giây đã chọn thì gợi ý luôn.
 - Bôi đen chữ trong tin nhắn để giải nghĩa bằng Claude hoặc tra Từ điển macOS.
 
+### Phỏng vấn
+
+- **Phân tích**: upload nhiều CV (PDF, DOCX, MD, TXT; không đọc được file scan), tick chọn CV cần so, bấm con mắt để xem bằng Quick Look. Dán nội dung JD hoặc link tin tuyển dụng (trang đòi đăng nhập thì phải dán chữ). Kết quả: điều cần lưu ý và trọng tâm, đánh giá kiểu HR khó tính, so sánh CV, từng yêu cầu JD, cách nói khéo, chủ đề cần ôn.
+- **Ôn tập**: mở hoặc tạo một chủ đề là soạn luôn câu hỏi Junior, Middle, Senior, kèm đáp án và cách nói. Xóa, star, tự thêm câu (bỏ trống đáp án thì AI viết).
+- **Ghi chép**: feedback sau phỏng vấn; được tính đến khi phân tích và soạn câu hỏi.
+
 ## Cấu trúc
 
 ```
@@ -73,7 +80,7 @@ CSS riêng của tool: thêm một dòng `@import` trong `src/core/renderer/styl
 
 ## Dữ liệu và riêng tư
 
-Mọi thứ nằm ở `~/Library/Application Support/my-tools/` (`my-tools.db`, model). Audio được xử lý trên máy và không lưu lại. Văn bản gửi cho Claude đi qua dịch vụ Anthropic; Claude CLI chạy không có tool, MCP, plugin hay hook. Hãy báo cho người đối thoại khi bạn ghi âm họ, theo quy định nơi bạn ở.
+Mọi thứ nằm ở `~/Library/Application Support/my-tools/` (`my-tools.db`, model). Audio được xử lý trên máy và không lưu lại. Văn bản gửi cho Claude (gồm cả CV, JD, ghi chép) đi qua dịch vụ Anthropic; Claude CLI chạy không có tool, MCP, plugin hay hook. Hãy báo cho người đối thoại khi bạn ghi âm họ, theo quy định nơi bạn ở.
 
 ## Icon
 

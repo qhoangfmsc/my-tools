@@ -1,6 +1,6 @@
 import { Check, Copy, FileAudio, Languages, Mic, Pencil, RotateCw, Trash2, UserRound, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { modelLabel } from '../../../shared/models'
+import { modelLabel } from '../../../../../core/shared/models'
 import { parseReply } from '../../../shared/reply'
 import type { AudioSource, Message, Segment } from '../../../shared/types'
 import { ToolMark } from '../../components/ToolMark'
