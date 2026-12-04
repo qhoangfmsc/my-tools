@@ -1,11 +1,12 @@
 # Clove Help
 
-App máy tính chứa nhiều tool cá nhân. Mở app là tới Dashboard để chọn tool; mọi tool dùng chung cửa sổ, chế độ overlay, menu bar, phím tắt và tự cập nhật.
+App máy tính chứa nhiều tool cá nhân. Mở app là tới màn chào để chọn tool; mọi tool dùng chung cửa sổ, chế độ overlay, menu bar, phím tắt và tự cập nhật.
 
 | Tool | Mô tả |
 |---|---|
 | Trợ lý giọng nói & dịch | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
 | Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
+| Nhân vật | Clove 2D chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
 
 ## Cài đặt (macOS 14.2+)
 
@@ -24,7 +25,7 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 
 - **Cửa sổ thường** (mặc định): như mọi app.
 - **Overlay** (bật bằng nút ở góc phải trên): khung nhỏ luôn nổi; ẩn đi thì thành tab ở mép màn hình (rê chuột để nhô ra, bấm để mở, kéo để dời). App nhớ chế độ đã chọn.
-- Nút logo ở góc trái trên là **Dashboard**, tách riêng khỏi menu của từng tool ở giữa. Về Dashboard thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
+- Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn tool, tách riêng khỏi menu của từng tool ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
 - Tool chỉ khởi động khi được mở lần đầu; phím tắt của tool có hiệu lực từ lúc đó.
 
 | Phím | Tác dụng |
@@ -46,6 +47,15 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - **Phân tích**: upload nhiều CV (PDF, DOCX, MD, TXT; không đọc được file scan), tick chọn CV cần so, bấm con mắt để xem bằng Quick Look. Dán nội dung JD hoặc link tin tuyển dụng (trang đòi đăng nhập thì phải dán chữ). Kết quả: điều cần lưu ý và trọng tâm, đánh giá kiểu HR khó tính, so sánh CV, từng yêu cầu JD, cách nói khéo, chủ đề cần ôn.
 - **Ôn tập**: mở hoặc tạo một chủ đề là soạn luôn câu hỏi Junior, Middle, Senior, kèm đáp án và cách nói. Xóa, star, tự thêm câu (bỏ trống đáp án thì AI viết).
 - **Ghi chép**: feedback sau phỏng vấn; được tính đến khi phân tích và soạn câu hỏi.
+
+### Nhân vật
+
+- **Thả Clove ra màn hình** mở một cửa sổ 16:9 không viền. Trong OBS: thêm "macOS Screen Capture" → Window Capture → cửa sổ "Clove Avatar" → Fit to screen → **Start Virtual Camera**; app gọi video chọn "OBS Virtual Camera" (hướng dẫn đầy đủ ngay trong tool).
+- 8 biểu cảm. Chọn tay (⌃⌥1…8) hoặc **tự đổi theo ngưỡng**: tối đa 6 mốc âm lượng, mỗi mốc chọn biểu cảm và chuyển động; chỉnh thời gian giữ mặt và trạng thái khi im lặng lâu. ⌃⌥0 bật tắt tự đổi.
+- Nền: trong suốt (chỉ còn Clove trên màn hình) hoặc các màu; mỗi mục cài đặt thu gọn được.
+- **Xem thử** diễn lần lượt theo đúng các mốc đang cài, có giọng đọc của macOS.
+- Phím tắt chỉ có hiệu lực khi cửa sổ nhân vật đang mở. Micro chỉ dùng để đo độ to, không ghi lại.
+- Đổi ảnh gốc `resources/icons/source.png` thì chạy `npm run avatar` để tách lại lớp (toạ độ khuôn mặt nằm trong `scripts/make-avatar.swift`).
 
 ## Cấu trúc
 

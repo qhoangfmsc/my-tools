@@ -1,6 +1,7 @@
 /** Danh sách phần chạy nền của các tool. Thêm tool mới: thêm một dòng ở đây. */
 import type { MainTool } from '../core/main/tools/types'
+import { avatarMain } from './avatar/main'
 import { interviewMain } from './interview/main'
 import { voiceAssistantMain } from './voice-assistant/main'
 
-export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain]
+export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain]

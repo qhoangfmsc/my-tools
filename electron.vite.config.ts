@@ -20,14 +20,14 @@ export default defineConfig({
   preload: {
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/core/preload/index.ts'), tab: resolve(__dirname, 'src/core/preload/tab.ts') },
+        input: { index: resolve(__dirname, 'src/core/preload/index.ts'), tab: resolve(__dirname, 'src/core/preload/tab.ts'), avatar: resolve(__dirname, 'src/tools/avatar/preload-stage.ts') },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
     }
   },
   renderer: {
     root: resolve(__dirname, 'src/core/renderer'),
-    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/core/renderer/index.html'), tab: resolve(__dirname, 'src/core/renderer/tab.html') } } },
+    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/core/renderer/index.html'), tab: resolve(__dirname, 'src/core/renderer/tab.html'), avatar: resolve(__dirname, 'src/core/renderer/avatar.html') } } },
     plugins: [react(), tailwindcss()]
   }
 })

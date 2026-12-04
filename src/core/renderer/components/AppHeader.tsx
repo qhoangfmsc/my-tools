@@ -31,8 +31,8 @@ export function AppHeader({ tabs, current, onSelect, title }: Props) {
       <header className="drag relative z-30 grid grid-cols-[1fr_auto_1fr] items-center">
         {/* Bên trái cửa sổ lớn chừa chỗ cho ba nút của macOS. */}
         <div className={`flex ${wide ? 'pl-[72px]' : ''}`}>
-          <Tooltip side="bottom" align="left" tip={{ title: 'Dashboard', hint: 'Tất cả tool. Việc đang chạy vẫn tiếp tục' }}>
-            <button type="button" aria-label="Dashboard" onClick={() => go({ name: 'home' })}
+          <Tooltip side="bottom" align="left" tip={{ title: 'Chào Sếp', hint: 'Clove có thể giúp gì cho Sếp ạ?' }}>
+            <button type="button" aria-label="Chào Sếp" onClick={() => go({ name: 'home' })}
               className="grid size-9 cursor-pointer place-items-center transition active:scale-95">
               <BrandMark size={32} />
             </button>

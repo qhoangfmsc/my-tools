@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "bash scripts/migrate.sh",
-    "icons": "swift scripts/make-icons.swift"
+    "icons": "swift scripts/make-icons.swift",
+    "avatar": "swift scripts/make-avatar.swift"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
