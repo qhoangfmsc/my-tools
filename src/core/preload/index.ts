@@ -1,0 +1,21 @@
+import { contextBridge } from 'electron'
+import { toolBridges } from '../../tools/preload'
+import type { CoreApi } from '../shared/api'
+import { call, subscribe } from './bridge'
+
+const core: CoreApi = {
+  tools: { open: (id) => call('core:tools:open', id), activity: () => call('core:tools:activity') },
+  settings: {
+    get: () => call('core:settings:get'),
+    update: (patch) => call('core:settings:update', patch),
+    shortcuts: () => call('core:settings:shortcuts')
+  },
+  diagnostics: { run: () => call('core:diagnostics:run') },
+  update: { check: () => call('core:update:check'), install: () => call('core:update:install') },
+  window: { hide: () => call('core:window:hide') },
+  permissions: { openSettings: (pane) => call('core:permissions:open', pane) },
+  onEvent: (listener) => subscribe('core:event', listener)
+}
+
+contextBridge.exposeInMainWorld('core', core)
+for (const [name, api] of Object.entries(toolBridges)) contextBridge.exposeInMainWorld(name, api)

@@ -1,0 +1,41 @@
+import { app } from 'electron'
+import { accessSync, constants, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { delimiter, join } from 'node:path'
+
+const EXTRA_PATHS = ['/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.local/bin'), join(homedir(), '.claude/local')]
+
+/** File .env là tùy chọn, ví dụ để đặt CLAUDE_PATH. */
+export function loadEnv(): void {
+  const files = [join(app.getPath('userData'), '.env'), ...(app.isPackaged ? [] : [join(app.getAppPath(), '.env')])]
+  for (const file of files) {
+    if (!existsSync(file)) continue
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
+      if (match && !process.env[match[1]!]) process.env[match[1]!] = match[2]!.replace(/^["']|["']$/g, '')
+    }
+  }
+  // App mở từ Finder có PATH rất ngắn.
+  process.env.PATH = [...new Set([...(process.env.PATH ?? '').split(delimiter), ...EXTRA_PATHS])].join(delimiter)
+}
+
+export function findBinary(name: string, override = ''): string | null {
+  const candidates = override ? [override] : (process.env.PATH ?? '').split(delimiter).map((d) => join(d, name))
+  for (const file of candidates) {
+    try {
+      accessSync(file, constants.X_OK)
+      return file
+    } catch {
+      // thử đường dẫn tiếp theo
+    }
+  }
+  return null
+}
+
+export const claudeBinary = () => findBinary('claude', process.env.CLAUDE_PATH)
+
+export function claudeWorkdir(): string {
+  const dir = join(app.getPath('userData'), 'claude-workdir')
+  mkdirSync(dir, { recursive: true })
+  return dir
+}

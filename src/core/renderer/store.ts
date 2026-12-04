@@ -1,0 +1,96 @@
+import { create } from 'zustand'
+import { rendererTools } from '../../tools/renderer'
+import { DEFAULT_CORE_SETTINGS, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
+import { core } from './api'
+import type { ToolModule } from './tool'
+
+export type Screen = { name: 'home' } | { name: 'settings' } | { name: 'tool'; id: string }
+
+interface State {
+  screen: Screen
+  settings: CoreSettings
+  update: UpdateStatus | null
+  activity: Record<string, Activity>
+  /** Tool đã mở trong lần chạy này. */
+  modules: Record<string, ToolModule>
+  opening: string | null
+  errors: string[]
+  init(): Promise<void>
+  go(screen: Screen): void
+  openTool(id: string): Promise<void>
+  updateSettings(patch: Partial<CoreSettings>): Promise<void>
+  report(error: unknown): void
+  dismiss(index: number): void
+  handle(event: CoreEvent): void
+}
+
+const clean = (error: unknown) =>
+  String((error as Error)?.message ?? error).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
+
+const starting = new Map<string, Promise<ToolModule>>()
+
+async function startTool(id: string): Promise<ToolModule> {
+  const tool = rendererTools.find((t) => t.info.id === id)
+  if (!tool) throw new Error(`Không có tool "${id}"`)
+  await core.tools.open(id)
+  const module = await tool.load()
+  await module.start()
+  return module
+}
+
+export const useCore = create<State>((set, get) => ({
+  screen: { name: 'home' },
+  settings: DEFAULT_CORE_SETTINGS,
+  update: null,
+  activity: {},
+  modules: {},
+  opening: null,
+  errors: [],
+
+  async init() {
+    try {
+      set({ settings: await core.settings.get(), activity: await core.tools.activity(), update: await core.update.check() })
+    } catch (error) {
+      get().report(error)
+    }
+  },
+
+  go: (screen) => set({ screen }),
+
+  async openTool(id) {
+    if (get().modules[id]) return set({ screen: { name: 'tool', id } })
+    if (get().opening) return
+    set({ opening: id })
+    try {
+      let work = starting.get(id)
+      if (!work) starting.set(id, (work = startTool(id)))
+      const module = await work
+      set((s) => ({ modules: { ...s.modules, [id]: module }, screen: { name: 'tool', id } }))
+    } catch (error) {
+      starting.delete(id)
+      get().report(error)
+    } finally {
+      set({ opening: null })
+    }
+  },
+
+  async updateSettings(patch) {
+    try {
+      set({ settings: await core.settings.update(patch) })
+    } catch (error) {
+      get().report(error)
+    }
+  },
+
+  report: (error) => set((s) => ({ errors: [...s.errors.filter((e) => e !== clean(error)), clean(error)].slice(-3) })),
+  dismiss: (index) => set((s) => ({ errors: s.errors.filter((_, i) => i !== index) })),
+
+  handle(event) {
+    if (event.type === 'update') set({ update: event.status })
+    else set((s) => ({ activity: { ...s.activity, [event.toolId]: event.state } }))
+  }
+}))
+
+export const reportError = (error: unknown) => useCore.getState().report(error)
+
+export const isBusy = (s: State) => Object.values(s.activity).some((a) => a !== 'idle')

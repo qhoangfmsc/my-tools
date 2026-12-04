@@ -1,0 +1,124 @@
+import { app, Menu, shell, Tray } from 'electron'
+import { z } from 'zod'
+import { mainTools } from '../../tools/main'
+import { PERMISSION_PANES, PERMISSION_URLS } from '../shared/permissions'
+import { toolChannel } from '../shared/tool'
+import type { CoreEvent } from '../shared/types'
+import { disconnect, ensureDatabase } from './database/client'
+import { coreDiagnostics } from './diagnostics'
+import { loadEnv } from './env'
+import { createIpc } from './ipc'
+import { createCoreSettings } from './settings'
+import { ShortcutManager } from './shortcuts'
+import { ToolHost } from './tools/host'
+import { Updater } from './update/updater'
+import { EdgeTab } from './windows/edge-tab'
+import { applyDockIcon, trayIcon } from './windows/icons'
+import { configurePermissions, MainWindow } from './windows/main-window'
+
+const APP_TITLE = 'Clove Help'
+
+// Tên nội bộ quyết định thư mục dữ liệu: giữ nguyên dù tên hiển thị đổi.
+app.setName('my-tools')
+if (process.env.APP_USER_DATA) app.setPath('userData', process.env.APP_USER_DATA)
+
+if (!app.requestSingleInstanceLock()) app.quit()
+else void run()
+
+async function run() {
+  await app.whenReady()
+  loadEnv()
+  if (!(await ensureDatabase())) return app.quit()
+
+  const settings = createCoreSettings()
+  await settings.load()
+
+  let main: MainWindow
+  let edgeTab: EdgeTab | undefined
+  let quitting = false
+
+  const send = (channel: string, payload: unknown) => {
+    if (main && !main.window.isDestroyed()) main.window.webContents.send(channel, payload)
+  }
+  const emit = (event: CoreEvent) => send('core:event', event)
+
+  const shortcuts = new ShortcutManager()
+  const updater = new Updater((status) => emit({ type: 'update', status }))
+  const window = () => main.window
+
+  const host = new ToolHost(mainTools, {
+    context: (id, channel) => ({
+      ipc: createIpc(window, channel),
+      window,
+      emit: (event) => send(toolChannel(id, 'event'), event),
+      setShortcuts: (bindings) => shortcuts.set(id, bindings),
+      assertNotUpdating: () => {
+        if (updater.updating) throw new Error('App đang cập nhật, đợi mở lại rồi làm tiếp')
+      }
+    }),
+    onActivity: (toolId, state) => {
+      edgeTab?.setActivity(host.busiest)
+      emit({ type: 'activity', toolId, state })
+    }
+  })
+
+  const applySettings = () => {
+    shortcuts.set('core', [{ action: 'toggle', accelerator: settings.current.shortcutToggle, run: () => main.toggle() }])
+    main.setMode(settings.current.windowMode)
+  }
+
+  const ipc = createIpc(window)
+  const toolId = z.string().regex(/^[a-z-]{1,40}$/)
+  ipc.handle('core:tools:open', [toolId], (id) => host.open(id))
+  ipc.handle('core:tools:activity', [], () => host.activity)
+  ipc.handle('core:settings:get', [], () => settings.current)
+  ipc.handle('core:settings:update', [z.record(z.string(), z.unknown())], async (patch) => {
+    const next = await settings.update(patch)
+    applySettings()
+    return next
+  })
+  ipc.handle('core:settings:shortcuts', [], () => shortcuts.status)
+  ipc.handle('core:diagnostics:run', [], () => coreDiagnostics())
+  ipc.handle('core:update:check', [], () => updater.check())
+  ipc.handle('core:update:install', [], () => {
+    if (host.busiest !== 'idle') throw new Error('Có tool đang chạy, hãy dừng trước khi cập nhật')
+    updater.install()
+  })
+  ipc.handle('core:window:hide', [], () => main.hide())
+  ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(PERMISSION_URLS[pane]))
+
+  configurePermissions()
+  main = new MainWindow(settings.current.windowMode, () => quitting)
+  // Overlay ẩn đi thì để lại tab nép mép màn hình; hiện lại thì cất tab.
+  edgeTab = new EdgeTab(() => main.show())
+  main.window.on('hide', () => !quitting && main.mode === 'overlay' && edgeTab?.show(main.window.getBounds()))
+  main.window.on('show', () => {
+    edgeTab?.hide()
+    updater.check()
+  })
+  updater.start()
+  applySettings()
+
+  applyDockIcon()
+  const tray = new Tray(trayIcon())
+  tray.setToolTip(APP_TITLE)
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Hiện / ẩn app', click: () => main.toggle() },
+    { label: 'Thoát', click: () => app.quit() }
+  ]))
+
+  app.on('second-instance', () => main.show())
+  app.on('activate', () => main.show())
+  app.on('before-quit', () => {
+    quitting = true
+    edgeTab?.dispose()
+  })
+  app.on('will-quit', () => {
+    edgeTab?.dispose()
+    shortcuts.dispose()
+    updater.dispose()
+    host.dispose()
+    tray.destroy()
+    void disconnect()
+  })
+}

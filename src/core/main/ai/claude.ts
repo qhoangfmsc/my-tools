@@ -1,0 +1,226 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+
+export interface AIRequest {
+  appSessionId: string
+  claudeSessionId: string | null
+  prompt: string
+  /** Ghi đè model mặc định cho request này. */
+  model?: string
+  onDelta: (text: string) => void
+}
+
+export interface AIResponse {
+  text: string
+  /** Tên model thật mà CLI đã dùng. */
+  model: string | null
+  claudeSessionId: string
+}
+
+export interface AIProvider {
+  warm(appSessionId: string, claudeSessionId: string | null, model?: string): void
+  send(request: AIRequest): Promise<AIResponse>
+  cancel(): void
+  dispose(): void
+}
+
+export interface ClaudeConfig {
+  binary: string | null
+  model: string
+  cwd: string
+  timeoutMs?: number
+  systemPrompt: string
+  /** false: không lưu hội thoại xuống đĩa (dùng cho việc dịch phụ trợ). */
+  persist?: boolean
+}
+
+export class CancelledError extends Error {
+  constructor() {
+    super('Đã hủy yêu cầu')
+  }
+}
+
+export function claudeEnv(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env = { ...source }
+  for (const key of Object.keys(env)) {
+    // Bỏ biến của phiên Claude Code cha và API key để luôn dùng tài khoản đã đăng nhập.
+    if ((/^CLAUDE/.test(key) && key !== 'CLAUDE_CONFIG_DIR') || key === 'ANTHROPIC_API_KEY') delete env[key]
+  }
+  return env
+}
+
+export function claudeArgs(
+  model: string, resume: string | null, newId: string, systemPrompt: string, persist = true
+): string[] {
+  return [
+    '-p',
+    '--input-format', 'stream-json',
+    '--output-format', 'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    // Khóa quyền: không tool, không MCP, không plugin/hook/CLAUDE.md của người dùng.
+    '--tools', '',
+    '--strict-mcp-config',
+    '--setting-sources', '',
+    '--disable-slash-commands',
+    '--safe-mode',
+    '--system-prompt', systemPrompt,
+    ...(persist ? [] : ['--no-session-persistence']),
+    '--model', model,
+    ...(resume ? ['--resume', resume] : ['--session-id', newId])
+  ]
+}
+
+interface Turn {
+  onDelta: (text: string) => void
+  resolve: (r: AIResponse) => void
+  reject: (e: Error) => void
+  streamed: string
+  model: string | null
+}
+
+interface Live {
+  key: string
+  child: ChildProcessWithoutNullStreams
+  sessionId: string
+  resumed: boolean
+  turn: Turn | null
+  stderr: string
+  dead: Error | null
+}
+
+/**
+ * Giữ một tiến trình `claude -p` sống cho session đang dùng, nên các lượt sau
+ * không phải khởi động lại CLI. Người gọi phải gửi tuần tự từng request.
+ */
+export class ClaudeProvider implements AIProvider {
+  private live: Live | null = null
+
+  constructor(private readonly config: () => ClaudeConfig) {}
+
+  warm(appSessionId: string, claudeSessionId: string | null, model?: string): void {
+    if (this.live?.turn) return
+    try {
+      this.ensure(appSessionId, claudeSessionId, model)
+    } catch {
+      // lỗi sẽ được báo khi gửi thật
+    }
+  }
+
+  async send(request: AIRequest): Promise<AIResponse> {
+    try {
+      return await this.attempt(request, request.claudeSessionId)
+    } catch (error) {
+      if (request.claudeSessionId && /No conversation found/i.test((error as Error).message)) {
+        this.dispose()
+        return this.attempt(request, null)
+      }
+      throw error
+    }
+  }
+
+  private ensure(appSessionId: string, claudeSessionId: string | null, override?: string): Live {
+    const config = this.config()
+    const { binary, cwd, systemPrompt, persist } = config
+    const model = override ?? config.model
+    if (!binary) throw new Error('Không tìm thấy Claude Code CLI. Cài đặt rồi chạy: claude auth login')
+    const key = `${appSessionId}|${model}`
+    const live = this.live
+    if (live && !live.dead && live.key === key && (!claudeSessionId || live.sessionId === claudeSessionId)) return live
+    this.dispose()
+    const newId = randomUUID()
+    const child = spawn(binary, claudeArgs(model, claudeSessionId, newId, systemPrompt, persist), { cwd, env: claudeEnv(process.env) })
+    const next: Live = {
+      key, child, sessionId: claudeSessionId ?? newId, resumed: !!claudeSessionId,
+      turn: null, stderr: '', dead: null
+    }
+    let buffer = ''
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      buffer += chunk
+      let end: number
+      while ((end = buffer.indexOf('\n')) >= 0) {
+        this.line(next, buffer.slice(0, end))
+        buffer = buffer.slice(end + 1)
+      }
+    })
+    child.stderr.on('data', (d) => (next.stderr = (next.stderr + d).slice(-1000)))
+    child.stdin.on('error', () => {})
+    const fail = (error: Error) => {
+      next.dead = error
+      next.turn?.reject(error)
+      next.turn = null
+    }
+    child.on('error', fail)
+    child.on('close', (code) => fail(new Error(next.stderr.trim() || `Claude CLI thoát (mã ${code})`)))
+    this.live = next
+    return next
+  }
+
+  private line(live: Live, line: string) {
+    let event: any
+    try {
+      event = JSON.parse(line)
+    } catch {
+      return
+    }
+    const turn = live.turn
+    if (!turn) return
+    if (event.type === 'stream_event' && event.event?.delta?.type === 'text_delta') {
+      turn.streamed += event.event.delta.text
+      turn.onDelta(event.event.delta.text)
+    } else if (event.type === 'assistant') {
+      turn.model = event.message?.model ?? turn.model
+    } else if (event.type === 'result') {
+      live.turn = null
+      if (event.is_error || event.subtype !== 'success') {
+        const detail = event.result || event.errors?.join('; ') || live.stderr || event.subtype
+        live.dead = new Error(detail)
+        live.child.kill()
+        turn.reject(new Error(`Claude: ${detail}`))
+      } else {
+        live.sessionId = event.session_id ?? live.sessionId
+        turn.resolve({ text: event.result || turn.streamed, model: turn.model, claudeSessionId: live.sessionId })
+      }
+    }
+  }
+
+  private attempt(request: AIRequest, resume: string | null): Promise<AIResponse> {
+    const live = this.ensure(request.appSessionId, resume, request.model)
+    if (live.dead) return Promise.reject(live.dead)
+    if (live.turn) return Promise.reject(new Error('Claude đang xử lý yêu cầu trước'))
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error('Claude phản hồi quá lâu (timeout)'))
+        this.dispose()
+      }, this.config().timeoutMs ?? 120_000)
+      live.turn = {
+        streamed: '',
+        model: null,
+        onDelta: request.onDelta,
+        resolve: (r) => (clearTimeout(timer), resolve(r)),
+        reject: (e) => (clearTimeout(timer), reject(e))
+      }
+      live.child.stdin.write(
+        JSON.stringify({ type: 'user', message: { role: 'user', content: request.prompt } }) + '\n'
+      )
+    })
+  }
+
+  cancel(): void {
+    const turn = this.live?.turn
+    if (!turn) return
+    this.live!.turn = null
+    turn.reject(new CancelledError())
+    this.dispose()
+  }
+
+  dispose(): void {
+    const live = this.live
+    this.live = null
+    if (!live) return
+    live.turn?.reject(new CancelledError())
+    live.turn = null
+    live.child.kill()
+  }
+}

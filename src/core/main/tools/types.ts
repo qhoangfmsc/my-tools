@@ -1,0 +1,27 @@
+import type { BrowserWindow } from 'electron'
+import type { ToolInfo } from '../../shared/tool'
+import type { Activity } from '../../shared/types'
+import type { Ipc } from '../ipc'
+import type { ShortcutBinding } from '../shortcuts'
+
+/** Những gì khung app đưa cho một tool. Tool không đụng trực tiếp vào cửa sổ, tray hay tool khác. */
+export interface ToolContext {
+  ipc: Ipc
+  window: () => BrowserWindow
+  /** Gửi sự kiện tới giao diện của tool. */
+  emit(event: unknown): void
+  setActivity(state: Activity): void
+  setShortcuts(bindings: ShortcutBinding[]): void
+  /** Ném lỗi nếu app đang cập nhật (không nên bắt đầu việc mới). */
+  assertNotUpdating(): void
+}
+
+export interface ToolInstance {
+  dispose(): void
+}
+
+export interface MainTool {
+  info: ToolInfo
+  /** Chỉ gọi khi người dùng mở tool lần đầu, nên tool chưa dùng không tốn tài nguyên. */
+  activate(context: ToolContext): Promise<ToolInstance>
+}

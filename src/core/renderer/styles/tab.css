@@ -1,0 +1,19 @@
+html, body, #root { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+
+/* Cửa sổ 64px dính mép màn hình, icon 48px cách mép 4px. Khi núp, đẩy ra phía mép để chỉ ló 30px. */
+.edge {
+  position: absolute; top: 6px; touch-action: none; width: 48px; height: 48px; padding: 0;
+  display: grid; place-items: center; cursor: pointer; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 7px rgb(0 0 0 / 0.3);
+  opacity: 0.6;
+  transition: transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.18s;
+}
+.edge-right { right: 4px; transform: translateX(22px); }
+.edge-left { left: 4px; transform: translateX(-22px); }
+.edge-out { transform: translateX(0); opacity: 1; box-shadow: 0 0 0 2px #3b72c4, 0 3px 9px rgb(0 0 0 / 0.3); }
+.edge-drag { cursor: grabbing; transition: none; }
+.edge img { display: block; pointer-events: none; }
+.dot { position: absolute; top: -2px; left: -2px; width: 10px; height: 10px; border-radius: 50%; background: #fbbf24; border: 2px solid #fff; }
+.edge-left .dot { left: auto; right: -2px; }
+.dot-live { background: #ef4444; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }

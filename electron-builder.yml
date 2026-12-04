@@ -1,0 +1,28 @@
+appId: local.my-tools
+# Giữ tên không dấu: Electron sập khi khởi động nếu tên gói có dấu tiếng Việt.
+productName: Clove Help
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+  - resources/icons/tray.png
+  # electron-builder mặc định bỏ qua thư mục client do Prisma sinh ra.
+  - from: node_modules/.prisma
+    to: node_modules/.prisma
+asarUnpack:
+  - node_modules/.prisma/**
+  - node_modules/@prisma/client/**
+  - node_modules/onnxruntime-node/**
+mac:
+  target: dir
+  icon: build/icon.png
+  # Chữ ký ad-hoc, chỉ để dùng trên máy cá nhân.
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Ghi âm giọng nói của bạn để chuyển thành văn bản trên máy này.
+    NSAudioCaptureUsageDescription: Ghi âm thanh hệ thống để chuyển lời người đối thoại thành văn bản trên máy này.
+win:
+  target: nsis
+  icon: build/icon.png

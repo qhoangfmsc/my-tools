@@ -1,0 +1,67 @@
+enum VoiceRole {
+  User
+  Assistant
+}
+
+enum VoiceInputType {
+  Text
+  Voice
+}
+
+enum VoiceAudioSource {
+  Microphone
+  System
+  File
+}
+
+model VoiceSession {
+  id              String         @id @default(uuid())
+  title           String
+  claudeSessionId String?
+  model           String         @default("haiku")
+  context         String         @default("")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  messages        VoiceMessage[]
+  segments        VoiceSegment[]
+
+  @@index([updatedAt])
+}
+
+model VoiceMessage {
+  id        String         @id @default(uuid())
+  sessionId String
+  session   VoiceSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      VoiceRole
+  content   String
+  inputType VoiceInputType @default(Text)
+  status    String         @default("done")
+  error     String?
+  prompt    String?
+  /// Model Claude soạn câu trả lời này.
+  model     String?
+  createdAt DateTime       @default(now())
+  segments  VoiceSegment[]
+
+  @@index([sessionId, createdAt])
+}
+
+model VoiceSegment {
+  id              String           @id @default(uuid())
+  sessionId       String
+  session         VoiceSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  messageId       String?
+  message         VoiceMessage?    @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  source          VoiceAudioSource
+  language        String?
+  content         String
+  originalContent String
+  vietnamese      String?
+  startMs         Int
+  endMs           Int
+  isFinal         Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([messageId])
+}

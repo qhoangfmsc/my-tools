@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "@fontsource-variable/work-sans";
+@import "../../../tools/voice-assistant/renderer/styles.css";
+
+/* Giao diện của tool nằm ngoài thư mục gốc của Vite nên phải chỉ cho Tailwind quét. */
+@source "../../../tools";
+
+@theme {
+  --font-sans: "Work Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Nền trung tính, trắng là chính. */
+  --color-ink: #222a39;
+  --color-mist: #f5f6f8;
+  /* Primary (xanh dương): thao tác và trạng thái đang chọn / đang bật. */
+  --color-brand: #3b72c4;
+  --color-petal: #f4f8fd; /* nền thẻ, mục */
+  --color-blush: #e6f0fc; /* nền mục đang chọn, nút đang bật */
+  /* Secondary (hồng): chỉ dành cho những gì AI soạn ra. */
+  --color-accent: #b8436f;
+  --color-accent-soft: #fdf1f5;
+  --color-accent-line: #f5d5e1;
+}
+
+html, body, #root { height: 100%; background: var(--color-mist); }
+body { user-select: none; font-family: var(--font-sans); color-scheme: light; -webkit-font-smoothing: antialiased; }
+
+@layer components {
+  .drag { -webkit-app-region: drag; }
+  .no-drag, .phone button, .phone input, .phone select, .phone textarea { -webkit-app-region: no-drag; }
+
+  .phone {
+    @apply relative flex h-screen flex-col gap-2 overflow-hidden bg-mist p-2.5 text-sm text-ink;
+  }
+  .wide .sheet { min-height: 0; }
+  .card, .sheet { @apply rounded-[26px] border border-white/70; background: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / 0.07); }
+
+  .ib { @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-neutral-500 shadow-[0_2px_8px_rgb(0_0_0/0.06)] transition hover:text-ink active:scale-95 disabled:cursor-default disabled:opacity-35; }
+  .ib-on { @apply bg-blush text-brand hover:text-brand; }
+  .ib-off { @apply text-neutral-400 hover:text-neutral-600; }
+  /* Đang ghi âm thì nút nguồn bị khóa, nhưng vẫn phải nhìn rõ đang bật hay tắt. */
+  .ib-toggle:disabled { @apply opacity-70; }
+  .ib-dark { @apply bg-brand text-white hover:text-white; }
+  .ib-mini { @apply size-7; }
+  /* Nút chức năng nhỏ trong khung nhập: không đổ bóng, để cả khung nhìn gọn. */
+  .ib-tool { @apply size-7 shadow-none; }
+  .ib-plain { @apply bg-transparent hover:bg-mist; }
+  .ib-tool.ib-off { @apply bg-transparent hover:bg-mist; }
+
+  .tab { @apply flex h-9 whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-neutral-500 transition hover:text-ink; }
+  .tab-on { @apply bg-brand text-white hover:text-white; }
+
+
+  /* Viên thuốc màu có vòng tròn trắng chứa icon. */
+  .pill { @apply flex cursor-pointer items-center gap-2 rounded-full bg-brand text-white py-1 pr-4 pl-1 text-[12px] font-medium shadow-[0_8px_20px_rgb(0_0_0/0.2)] active:scale-95; }
+  .pill > span { @apply grid size-7 place-items-center rounded-full bg-white text-ink; }
+
+
+  .tip {
+    @apply pointer-events-none invisible absolute z-50 w-max max-w-[230px] rounded-[18px] bg-ink px-3 py-2 text-left text-[11px] leading-snug font-normal text-white opacity-0 shadow-[0_10px_28px_rgb(0_0_0/0.3)];
+    transition: opacity 0.12s, visibility 0.12s;
+  }
+  .tip-host:hover > .tip, .tip-host:has(:focus-visible) > .tip { @apply visible opacity-100; transition-delay: 0.25s; }
+  kbd { @apply rounded-md bg-white px-1 font-sans text-[10px] font-semibold text-ink; }
+
+  .sheet { @apply flex-1 overflow-y-auto p-4; animation: rise 0.2s ease-out; }
+  .field { @apply rounded-2xl border border-black/10 bg-white px-3 py-2 outline-none focus:border-brand/60; }
+  .scroll::-webkit-scrollbar { width: 4px; }
+  .scroll::-webkit-scrollbar-thumb { background: rgb(0 0 0 / 0.15); border-radius: 4px; }
+  h1 { @apply text-[19px] font-semibold; }
+  h2 { @apply pt-1 text-[10px] font-semibold tracking-wider text-brand uppercase; }
+
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
