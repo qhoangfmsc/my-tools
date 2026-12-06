@@ -1,7 +1,7 @@
 /** Toàn bộ tiến độ học và các quy tắc đổi nó. Hàm thuần: main lưu, test chạy được không cần Electron. */
 import { LESSONS, type Lesson } from './content'
 import { PATH, TOPICS } from './content/path'
-import { NEW_WORDS, nextWords } from './words'
+import { NEW_WORDS } from './words'
 
 /** Hộp Leitner: nhớ đúng thì lần ôn sau cách xa dần (ngày). */
 export const INTERVALS = [1, 2, 4, 7, 15, 30]
@@ -46,6 +46,8 @@ export interface Progress {
   scores: Record<string, Record<string, [number, number]>>
   /** Buổi học bài mới đang có: vài chương nhỏ lấy từ vài bài khác nhau; buổi đầu ngày kèm từ mới. */
   session: DailySession | null
+  /** Bước đang học dở của một nội dung (chương, hoặc `words:<ngày>`), để mở lại đúng chỗ. */
+  steps?: Record<string, number>
 }
 
 /** `round` 1 là bài học hôm nay, từ 2 trở đi là học thêm. */
@@ -57,8 +59,11 @@ export interface Answer { card: string; correct: boolean; skill: Skill }
 
 export type Action =
   | { type: 'lesson'; id: string; done: boolean; cards: string[]; minutes: number }
-  | { type: 'words'; cards: string[] }
+  /** `review`: lượt có từ đã học (hết kho từ mới, hoặc bù cho đủ mười): vẫn tính là đã học trong ngày. */
+  | { type: 'words'; cards: string[]; review?: boolean }
   | { type: 'part'; id: string; part: string; correct?: number; total?: number }
+  /** Nhớ nội dung đang học tới bước nào; `at` bằng 0 thì xoá. */
+  | { type: 'step'; id: string; at: number }
   /** Mở buổi học: đang dở thì giữ nguyên, đã xong hoặc sang ngày thì xếp chương mới. */
   | { type: 'session' }
   | { type: 'answer'; results: Answer[] }
@@ -74,6 +79,7 @@ export function addDays(day: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
+const withoutStep = (steps: Progress['steps'], id: string) => Object.fromEntries(Object.entries(steps ?? {}).filter(([key]) => key !== id))
 const blankDay = (): DayLog => ({ lessons: [], minutes: 0, answers: 0, correct: 0 })
 
 /** Đưa thẻ mới vào lịch ôn; thẻ đã có (từng trả lời sai) giữ nguyên lịch. */
@@ -92,8 +98,9 @@ export function reduce(state: Progress, action: Action, today: string): Progress
       const learned = { ...state.learned }
       if (action.done) {
         learned[action.id] = today
+        const steps = withoutStep(state.steps, action.id)
         const daily = todaySession(state, today)?.chapters.includes(action.id) ? [...(log.daily ?? []), action.id] : log.daily
-        return { ...state, learned, cards: enrol(state.cards, action.cards, today), days: withDay({ ...log, daily, lessons: [...log.lessons, action.id], minutes: log.minutes + action.minutes }) }
+        return { ...state, learned, steps, cards: enrol(state.cards, action.cards, today), days: withDay({ ...log, daily, lessons: [...log.lessons, action.id], minutes: log.minutes + action.minutes }) }
       }
       const when = learned[action.id]!
       delete learned[action.id]
@@ -114,6 +121,12 @@ export function reduce(state: Progress, action: Action, today: string): Progress
       const scores = action.total ? { ...state.scores, [action.id]: { ...state.scores[action.id], [action.part]: [action.correct ?? 0, action.total] as [number, number] } } : state.scores
       return { ...state, parts, scores, days: withDay(log) }
     }
+    case 'step': {
+      // Bước "words:<ngày>" của những ngày trước không còn dùng nữa.
+      const kept = Object.fromEntries(Object.entries(state.steps ?? {}).filter(([key]) => !key.startsWith('words:') || key === `words:${today}`))
+      if (!action.at) return { ...state, steps: withoutStep(kept, action.id) }
+      return { ...state, steps: { ...kept, [action.id]: action.at } }
+    }
     case 'session': {
       const current = todaySession(state, today)
       if (current && !sessionFinished(state, today)) return state
@@ -122,8 +135,10 @@ export function reduce(state: Progress, action: Action, today: string): Progress
     }
     case 'words': {
       const fresh = action.cards.filter((id) => !(id in state.cards))
-      if (!fresh.length) return state
-      return { ...state, cards: enrol(state.cards, fresh, today), days: withDay({ ...log, words: (log.words ?? 0) + fresh.length, minutes: log.minutes + Math.ceil(fresh.length / 2) }) }
+      // Bấm lại cùng một lượt thì không tính hai lần.
+      if (action.review ? !action.cards.length || (log.words ?? 0) >= NEW_WORDS : !fresh.length) return state
+      const studied = action.review ? action.cards.length : fresh.length
+      return { ...state, steps: withoutStep(state.steps, `words:${today}`), cards: enrol(state.cards, fresh, today), days: withDay({ ...log, words: (log.words ?? 0) + studied, minutes: log.minutes + Math.ceil(studied / 2) }) }
     }
     case 'answer': {
       if (!action.results.length) return state
@@ -181,12 +196,17 @@ export const DAILY_CHAPTERS = 2
  * Chương cho buổi học tới: mỗi bài (chủ đề) còn dở góp một chương chưa học đầu tiên, lấy vài bài
  * đầu lộ trình. Nhờ vậy một buổi đổi gió qua nhiều chủ đề mà vẫn đi từ dễ lên khó.
  */
-export const dailyPicks = (state: Progress): Lesson[] => TOPICS.flatMap((t) => t.chapters.find((c) => !(c.id in state.learned)) ?? []).slice(0, DAILY_CHAPTERS)
+export const dailyPicks = (state: Progress): Lesson[] => {
+  const firsts = TOPICS.flatMap((t) => t.chapters.find((c) => !(c.id in state.learned)) ?? [])
+  // Nội dung học dở (đã lưu bước) học trước, kể cả khi bài của nó nằm sau trong lộ trình.
+  const started = firsts.filter((c) => state.steps?.[c.id])
+  return [...started, ...firsts.filter((c) => !started.includes(c))].slice(0, DAILY_CHAPTERS)
+}
 
 export const todaySession = (state: Progress, today: string) => (state.session?.date === today ? state.session : null)
 
-/** Đủ từ mới của ngày, hoặc đã đi hết kho từ. */
-export const wordsDone = (state: Progress, today: string) => (state.days[today]?.words ?? 0) >= NEW_WORDS || !nextWords(state.cards, 1).length
+/** Đủ 10 từ của ngày (từ mới, hoặc từ bất kỳ khi đã đi hết kho). */
+export const wordsDone = (state: Progress, today: string) => (state.days[today]?.words ?? 0) >= NEW_WORDS
 
 export function sessionFinished(state: Progress, today: string) {
   const session = todaySession(state, today)

@@ -8,8 +8,9 @@ import { chapterScore, plan, statusOf, type Progress, type Status } from '../../
 import { Bar, PAGE } from '../components/ui'
 import { useAptis } from '../store'
 import { Badge, shortDate } from './status'
+import { WordBook } from './WordBook'
 
-type Mode = 'log' | 'all'
+type Mode = 'log' | 'all' | 'words'
 // Mở một chương rồi quay lại thì vẫn đúng chỗ đang xem.
 const remembered: { mode?: Mode; topic?: string } = {}
 
@@ -138,9 +139,9 @@ export function Path() {
       <div className="space-y-2 rounded-[22px] bg-gradient-to-b from-blush to-petal p-4">
         <p className="text-[15px] font-semibold">Đã học {learned}/{PATH.length} chương · xong {topics}/{TOPICS.length} bài</p>
         <Bar value={learned} max={PATH.length} label="Lộ trình đã đi" />
-        <div className="flex gap-1.5">{tab('log', 'Đã học')}{tab('all', 'Toàn bộ bài')}</div>
+        <div className="flex gap-1.5">{tab('log', 'Đã học')}{tab('all', 'Toàn bộ bài')}{tab('words', 'Từ vựng')}</div>
       </div>
-      {mode === 'log' ? <Log /> : <Contents />}
+      {mode === 'log' ? <Log /> : mode === 'words' ? <WordBook /> : <Contents />}
     </div>
   )
 }

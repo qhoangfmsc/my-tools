@@ -1,16 +1,17 @@
 /**
- * Học bài mới: học từng bước các chương nhỏ (xen 10 từ mới), rồi mới làm bài tập ở cuối buổi:
- * mỗi chặng một lượt, xong chương nào thì tick chương đó, cuối cùng trộn lại.
+ * Học bài mới: học từng bước các nội dung nhỏ (xen 10 từ mới). Học xong nội dung nào là tick "đã học"
+ * và vào sổ ôn ngay; dừng giữa chừng lúc nào cũng được, nội dung dở được nhớ bước để học tiếp.
+ * Bài tập ở cuối buổi chỉ hỏi những nội dung đã học: mỗi chặng một lượt, cuối cùng trộn lại.
  */
-import { ArrowRight, Check, Circle, LoaderCircle, Plus } from 'lucide-react'
+import { ArrowRight, Check, Circle, LoaderCircle, Pause, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { lessonById, type Lesson } from '../../shared/content'
 import { topicOf } from '../../shared/content/path'
 import { chapterCards, mixDrill, segmentMinutes, sessionMinutes } from '../../shared/drill'
-import { NEW_WORDS } from '../../shared/words'
+import { NEW_WORDS, wordsExhausted } from '../../shared/words'
 import { plan, sessionFinished, streak, wordsDone } from '../../shared/progress'
 import { aiQuestion, type Question } from '../../shared/quiz'
-import { breather, gate } from '../../shared/teacher'
+import { breather, gate, saved } from '../../shared/teacher'
 import { CloveFace } from '../components/CloveFace'
 import type { Outcome } from '../components/Quiz'
 import { Back, Bar, PAGE } from '../components/ui'
@@ -25,6 +26,7 @@ type Leg = string | null
 
 type Item =
   | { kind: 'learn'; key: string; leg: number }
+  | { kind: 'saved'; key: string; leg: number }
   | { kind: 'gate'; key: string }
   | { kind: 'drill'; key: string; leg: number }
   | { kind: 'break'; key: string; leg: number }
@@ -38,7 +40,8 @@ function build(chapters: string[], withWords: boolean): { legs: Leg[]; items: It
   const legs: Leg[] = withWords ? [chapters[0]!, null, ...chapters.slice(1)] : chapters
   const name = (id: Leg) => id ?? 'từ'
   const items: Item[] = [
-    ...legs.map((id, leg): Item => ({ kind: 'learn', key: `${name(id)}:học`, leg })),
+    // Học xong mỗi nội dung có một màn xác nhận đã tick, cũng là chỗ tiện để dừng.
+    ...legs.flatMap((id, leg): Item[] => [{ kind: 'learn', key: `${name(id)}:học`, leg }, ...(leg + 1 < legs.length ? [{ kind: 'saved' as const, key: `${name(id)}:đã học`, leg }] : [])]),
     { kind: 'gate', key: 'gate' },
     ...legs.flatMap((id, leg): Item[] => [{ kind: 'drill', key: `${name(id)}:bài tập`, leg }, ...(id ? [{ kind: 'break' as const, key: `${id}:nghỉ`, leg }] : [])]),
     { kind: 'mix', key: 'mix' }
@@ -46,11 +49,12 @@ function build(chapters: string[], withWords: boolean): { legs: Leg[]; items: It
   return { legs, items }
 }
 
-const legName = (id: Leg) => (id === null ? `📖 ${NEW_WORDS} từ mới` : `${topicOf(id)?.emoji ?? ''} ${lessonById.get(id)!.title}`)
+const legName = (id: Leg) => (id === null ? `📖 ${NEW_WORDS} ${wordsExhausted(useAptis.getState().progress.cards) ? 'từ bất kỳ' : 'từ mới'}` : `${topicOf(id)?.emoji ?? ''} ${lessonById.get(id)!.title}`)
 const legDone = (id: Leg) => {
   const { progress, today } = useAptis.getState()
   return id === null ? wordsDone(progress, today) : id in progress.learned
 }
+const learnedLessons = (lessons: Lesson[]) => lessons.filter((l) => legDone(l.id))
 
 export function Daily() {
   const { progress, today, open, act, composeMix } = useAptis()
@@ -61,20 +65,32 @@ export function Daily() {
   const id = `${session.date}:${session.round}`
   const gateAt = items.findIndex((i) => i.kind === 'gate')
   const [at, setAt] = useState(() => {
+    const { progress: now, today: day } = useAptis.getState()
     const saved = places.get(id)
     // Còn phần chưa xong thì mở lại đúng phần đó thay vì bảng tổng kết.
-    if (saved === 'end' && sessionFinished(useAptis.getState().progress, useAptis.getState().today)) return items.length
+    if (saved === 'end' && sessionFinished(now, day)) return items.length
     const found = items.findIndex((i) => i.key === saved)
     if (found >= 0) return found
-    // Chương đã tick nghĩa là đang ở phần bài tập: mở bài tập của chương chưa xong đầu tiên.
-    if (!legs.some((leg) => leg !== null && legDone(leg))) return 0
-    const open = legs.findIndex((leg) => leg !== null && !legDone(leg))
-    return open < 0 ? items.length : items.findIndex((i) => i.kind === 'drill' && i.leg === open)
+    // Còn nội dung chưa học: vào học nội dung đầu tiên (nội dung dở sẽ mở lại đúng bước đã lưu).
+    const todo = legs.findIndex((leg) => !legDone(leg))
+    if (todo >= 0) return items.findIndex((i) => i.kind === 'learn' && i.leg === todo)
+    // Học hết rồi: chương nào chưa làm bài tập thì làm tiếp, không còn thì tổng kết.
+    const undrilled = legs.findIndex((leg) => leg !== null && !now.parts[leg]?.includes(QUICK))
+    return undrilled < 0 ? items.length : items.findIndex((i) => i.kind === 'drill' && i.leg === undrilled)
   })
+  const [pausing, setPausing] = useState(false)
   const go = (next: number) => {
     stopSpeaking()
     places.set(id, items[next]?.key ?? 'end')
+    setPausing(false)
     setAt(next)
+  }
+  /** Bài tập chỉ hỏi nội dung đã học: bỏ qua chặng chưa học (dừng sớm) và bài trộn khi chưa có chương nào. */
+  const skippable = (item: Item | undefined) => !!item && (((item.kind === 'drill' || item.kind === 'break') && !legDone(legs[item.leg]!)) || (item.kind === 'mix' && !learnedLessons(lessons).length))
+  const after = (from: number) => {
+    let i = from
+    while (skippable(items[i])) i++
+    return i
   }
   // Soạn câu trộn ngay từ đầu buổi, tới cuối là có sẵn.
   useEffect(() => {
@@ -85,26 +101,33 @@ export function Daily() {
   const current = item && 'leg' in item ? item.leg : null
   const chapterId = current === null ? null : legs[current]!
   const lesson = chapterId ? lessonById.get(chapterId)! : null
-  const topicTitle = lesson ? topicOf(lesson.id)?.title ?? '' : `${NEW_WORDS} từ mới`
-  const label = !item ? 'Tổng kết' : item.kind === 'gate' ? 'Chuẩn bị làm bài tập' : item.kind === 'mix' ? 'Bài tập cuối: trộn lại cho nhớ'
+  const topicTitle = lesson ? topicOf(lesson.id)?.title ?? '' : `${NEW_WORDS} từ`
+  const label = !item ? 'Tổng kết' : item.kind === 'gate' ? 'Chuẩn bị làm bài tập' : item.kind === 'mix' ? 'Bài tập cuối: trộn lại cho nhớ' : item.kind === 'saved' ? 'Đã tick “đã học”'
     : `${item.kind === 'learn' ? 'Học' : 'Bài tập'} · ${topicTitle}`
 
-  /** Xong bài tập gọn của chương thì lưu và tick chương. */
+  /** Xong bài tập gọn của chương thì lưu điểm (chương đã tick từ lúc học xong). */
   const record = async (chapter: Lesson, results: Outcome[]) => {
     const counted = results.filter((r) => r.cards.length)
     await act({ type: 'part', id: chapter.id, part: QUICK, ...(counted.length ? { correct: counted.filter((r) => r.ok).length, total: counted.length } : {}) })
-    await act({ type: 'lesson', id: chapter.id, done: true, cards: chapterCards(chapter), minutes: segmentMinutes(chapter) })
   }
-  const next = () => go(at + 1)
+  /** Học xong một nội dung: tick "đã học" và đưa vào sổ ôn ngay, không đợi tới cuối buổi. */
+  const learned = async (chapter: Lesson) => {
+    await act({ type: 'lesson', id: chapter.id, done: true, cards: chapterCards(chapter), minutes: segmentMinutes(chapter) })
+    go(at + 1)
+  }
+  const next = () => go(after(at + 1))
   const plain: Run = { next, record: () => {} }
   // Pill của chặng dẫn tới phần học hoặc phần bài tập, tuỳ đang ở giai đoạn nào.
-  const jump = (leg: number) => go(items.findIndex((x) => (at >= gateAt && gateAt >= 0 ? x.kind === 'drill' : x.kind === 'learn') && 'leg' in x && x.leg === leg))
+  const jump = (leg: number) => go(items.findIndex((x) => (at >= gateAt && gateAt >= 0 && legDone(legs[leg]!) ? x.kind === 'drill' : x.kind === 'learn') && 'leg' in x && x.leg === leg))
   const quick = lesson ? quickStep(lesson) : null
 
   return (
     <>
       <div className="mx-auto w-full max-w-[820px] space-y-1.5 pb-2">
-        <Back onClick={() => open(null)}>{session.round > 1 ? 'Học thêm bài mới' : 'Học bài mới'}</Back>
+        <div className="flex items-center justify-between gap-2">
+          <Back onClick={() => open(null)}>{session.round > 1 ? 'Học thêm bài mới' : 'Học bài mới'}</Back>
+          {item && !pausing && <button type="button" className="btn btn-soft !gap-1 !px-3 !py-1.5 !text-[12px]" onClick={() => (stopSpeaking(), setPausing(true))}><Pause size={13} />Dừng học</button>}
+        </div>
         <div className="flex gap-1.5">
           {legs.map((leg, i) => {
             const done = leg === null ? wordsDone(progress, today) : leg in progress.learned
@@ -123,10 +146,12 @@ export function Daily() {
         </p>
       </div>
 
-      {!item ? <Finish lessons={lessons} again={() => go(items.length - 1)} />
-        : item.kind === 'learn' ? <Fill key={item.key}>{lesson ? <Guided lesson={lesson} memo={`${id}:${lesson.id}`} onDone={next} /> : <WordsLearn session={id} onDone={next} />}</Fill>
+      {pausing ? <Pausing legs={legs} drilling={gateAt >= 0 && at >= gateAt} onBack={() => setPausing(false)} onExercises={() => go(after(gateAt + 1))} onStop={() => open(null)} />
+        : !item ? <Finish lessons={lessons} again={() => go(items.length - 1)} resume={() => go(items.findIndex((i) => i.kind === 'learn' && !legDone(legs[i.leg]!)))} />
+        : item.kind === 'learn' ? <Fill key={item.key}>{lesson ? <Guided lesson={lesson} memo={`${id}:${lesson.id}`} start={progress.steps?.[lesson.id]} onStep={(step) => void act({ type: 'step', id: lesson.id, at: step })} doneLabel="Xong nội dung này ✓" onDone={() => void learned(lesson)} /> : <WordsLearn session={id} onDone={next} />}</Fill>
+          : item.kind === 'saved' ? <Saved key={item.key} legs={legs} at={item.leg} onNext={next} onStop={() => setPausing(true)} />
           : item.kind === 'gate' ? <Gate key={item.key} onNext={next} onRest={() => (go(at + 1), open(null))} />
-            : item.kind === 'mix' ? <Fill key={item.key}><Mix lessons={lessons} run={plain} /></Fill>
+            : item.kind === 'mix' ? <Fill key={item.key}><Mix lessons={learnedLessons(lessons)} run={plain} /></Fill>
               : item.kind === 'drill' ? (
                 <>
                   <Fill key={item.key}>
@@ -134,12 +159,60 @@ export function Daily() {
                   </Fill>
                   <div className="flex justify-center pt-2"><button type="button" className="btn btn-soft !px-8 !py-2.5" onClick={next}>Bỏ qua phần này<ArrowRight size={14} /></button></div>
                 </>
-              ) : <Break key={item.key} lesson={lesson!} at={item.leg} after={item.leg + 1 < legs.length ? legName(legs[item.leg + 1]!) : undefined} onNext={next} onRest={() => (go(at + 1), open(null))} />}
+              ) : <Break key={item.key} lesson={lesson!} at={item.leg} after={legs.slice(item.leg + 1).some((l) => legDone(l)) ? legName(legs.slice(item.leg + 1).find((l) => legDone(l))!) : undefined} onNext={next} onRest={() => (go(at + 1), open(null))} />}
     </>
   )
 }
 
 const Fill = ({ children }: { children: React.ReactNode }) => <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+
+/** Vừa học xong một nội dung: đã tick, Clove khen; học tiếp hoặc dừng ở đây đều được. */
+function Saved({ legs, at, onNext, onStop }: { legs: Leg[]; at: number; onNext: () => void; onStop: () => void }) {
+  const progress = useAptis((s) => s.progress)
+  const today = useAptis((s) => s.today)
+  const after = legs[at + 1]
+  const [beat] = useState(() => saved({ next: after === undefined ? undefined : legName(after), at }))
+  useEffect(() => narrate(beat), [])
+  const done = legs.filter((leg) => (leg === null ? wordsDone(progress, today) : leg in progress.learned)).length
+  return (
+    <div className={`${PAGE} text-center`}>
+      <CloveFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
+      <p role="status" className="rounded-2xl bg-blush px-4 py-3 leading-relaxed">{beat.text}</p>
+      <p className="flex items-center justify-center gap-2 text-[15px] font-semibold"><span className="grid size-5 place-items-center rounded-full bg-emerald-500 text-white"><Check size={13} /></span>Đã học: {legName(legs[at]!)}</p>
+      <p className="text-[12px] text-neutral-500">Đã vào sổ ôn, mai Clove sẽ hỏi lại · {done}/{legs.length} nội dung của buổi</p>
+      <button type="button" className="btn w-full !py-3" onClick={onNext}>Học tiếp: {after === undefined ? '' : legName(after)}<ArrowRight size={15} /></button>
+      <button type="button" className="btn btn-soft" onClick={onStop}>Dừng ở đây, phần còn lại để lần sau</button>
+    </div>
+  )
+}
+
+/** Dừng sớm: cho thấy nội dung nào đã tick, nội dung nào để dành, rồi chọn học tiếp, làm bài tập phần đã học hoặc nghỉ. */
+function Pausing({ legs, drilling, onBack, onExercises, onStop }: { legs: Leg[]; drilling: boolean; onBack: () => void; onExercises: () => void; onStop: () => void }) {
+  const progress = useAptis((s) => s.progress)
+  const today = useAptis((s) => s.today)
+  const rows = legs.map((leg) => ({ leg, done: leg === null ? wordsDone(progress, today) : leg in progress.learned, step: leg ? progress.steps?.[leg] : progress.steps?.[`words:${today}`] }))
+  const learnedCount = rows.filter((r) => r.done).length
+  const left = rows.length - learnedCount
+  return (
+    <div className={`${PAGE} text-center`}>
+      <CloveFace mood="normal" className="mx-auto w-[130px]" />
+      <p className="text-[18px] font-semibold">{left ? 'Dừng học ở đây nhé?' : 'Học xong hết rồi'}</p>
+      <p className="text-neutral-500">{left ? `Đã học ${learnedCount}/${rows.length} nội dung. Nội dung đã học đã được tick và nằm trong sổ ôn; phần chưa học sẽ được học đầu tiên ở lần sau.` : 'Mọi nội dung của buổi đều đã tick.'}</p>
+      <ul className="space-y-1.5 text-left">
+        {rows.map(({ leg, done, step }) => (
+          <li key={leg ?? 'từ'} className="flex items-center gap-2.5 rounded-2xl bg-petal p-2.5">
+            {done ? <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Check size={13} /></span> : <Circle size={20} className="shrink-0 text-neutral-300" />}
+            <span className="min-w-0 flex-1 font-medium">{legName(leg)}</span>
+            <span className="shrink-0 text-[11px] text-neutral-500">{done ? 'đã học' : step ? `đang dở, tiếp ở bước ${step + 1}` : 'để lần sau'}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn w-full !py-3" onClick={onBack}>{left ? 'Học tiếp' : 'Quay lại'}<ArrowRight size={15} /></button>
+      {learnedCount > 0 && !drilling && <button type="button" className="btn btn-soft w-full" onClick={onExercises}>Làm bài tập phần đã học rồi nghỉ</button>}
+      <button type="button" className="btn btn-soft w-full" onClick={onStop}>Dừng học, mai học tiếp</button>
+    </div>
+  )
+}
 
 /** Học xong các bước: Clove báo sắp tới bài tập cuối buổi. */
 function Gate({ onNext, onRest }: { onNext: () => void; onRest: () => void }) {
@@ -205,7 +278,7 @@ function Mix({ lessons, run }: { lessons: Lesson[]; run: Run }) {
   )
 }
 
-function Finish({ lessons, again }: { lessons: Lesson[]; again: () => void }) {
+function Finish({ lessons, again, resume }: { lessons: Lesson[]; again: () => void; resume: () => void }) {
   const { progress, today, open, act } = useAptis()
   const { ticked, finished, upcoming, withWords, wordsDone: worded } = plan(progress, today)
   const more = async () => {
@@ -215,9 +288,9 @@ function Finish({ lessons, again }: { lessons: Lesson[]; again: () => void }) {
   return (
     <div className={`${PAGE} text-center`}>
       <CloveFace mood={finished ? 'love' : 'happy'} className="mx-auto w-[160px]" />
-      <p className="text-[18px] font-semibold">{finished ? 'Hôm nay học vậy là đủ rồi 🎉' : `Đã xong ${ticked}/${lessons.length} chương`}</p>
-      <p className="text-neutral-500">Chuỗi {streak(progress.days, today).current} ngày.{finished ? ' Mai mình học tiếp nha.' : ' Phần chưa xong vẫn đợi bạn.'}</p>
-      {withWords && <p className="rounded-2xl bg-petal p-2.5">{worded ? '✓' : '○'} 📖 {NEW_WORDS} từ mới{worded ? ' đã vào sổ ôn' : ' chưa học'}</p>}
+      <p className="text-[18px] font-semibold">{finished ? 'Hôm nay học vậy là đủ rồi 🎉' : `Đã học ${ticked}/${lessons.length} chương`}</p>
+      <p className="text-neutral-500">Chuỗi {streak(progress.days, today).current} ngày.{finished ? ' Mai mình học tiếp nha.' : ' Phần chưa học sẽ được học đầu tiên lần sau.'}</p>
+      {withWords && <p className="rounded-2xl bg-petal p-2.5">{worded ? '✓' : '○'} 📖 {NEW_WORDS} từ{worded ? ' đã vào sổ ôn' : ' chưa học'}</p>}
       <ul className="space-y-1.5 text-left">
         {lessons.map((l) => {
           const done = l.id in progress.learned
@@ -235,6 +308,7 @@ function Finish({ lessons, again }: { lessons: Lesson[]; again: () => void }) {
           )
         })}
       </ul>
+      {!finished && <button type="button" className="btn w-full !py-3" onClick={resume}>Học tiếp phần còn lại<ArrowRight size={15} /></button>}
       {finished && upcoming.length > 0 && <button type="button" className="btn w-full !py-3" onClick={more}><Plus size={15} />Bài mới hôm nay · ~{sessionMinutes(upcoming, false)} phút</button>}
       <div className="flex justify-center gap-2">
         <button type="button" className="btn btn-soft" onClick={again}>Trộn lại lần nữa</button>

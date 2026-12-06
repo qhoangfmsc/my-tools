@@ -14,7 +14,7 @@ import { addDays, chapterScore, dailyPicks, dueCards, EMPTY, plan, shakyChapter,
 import { aiQuestion, blanked, cardsOf, coreExam, describe as about, formsOf, hasCard, isRight, lessonPractice, levelFrom, levelTest, numberDrill, reviewQuiz, skillOf, spellingDrill, wordPractice, type Question } from '../src/tools/aptis/shared/quiz'
 import { ROUND_SIZE, buildReview, estimateMinutes, experience, groupOf, MAX_MINUTES, partOf, reviewFocus, reviewMaterial, reviewRequest, THINK_SECONDS, tierOf, TIERS } from '../src/tools/aptis/shared/review'
 import { briefing, closing, cue, hint, listing, plain, reaction, segments } from '../src/tools/aptis/shared/teacher'
-import { LEARNABLE, nextWords, wordCard, WORDS } from '../src/tools/aptis/shared/words'
+import { LEARNABLE, nextWords, wordCard, wordProgress, WORDS, wordsExhausted } from '../src/tools/aptis/shared/words'
 
 /** Ngẫu nhiên lặp lại được, để lỗi nếu có thì tái hiện được. */
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -566,6 +566,67 @@ describe('lộ trình và chương', () => {
     const own = mark(EMPTY, TOPICS[0]!.chapters[0]!.id)
     expect(own.days[day]!.daily).toBeUndefined()
     expect(dailyPicks(own)[0]!.id).toBe(TOPICS[0]!.chapters[1]!.id)
+  })
+
+  it('dừng sớm: nội dung đã học giữ tick, nội dung dở nhớ bước và được học đầu tiên lần sau', () => {
+    const day = '2026-03-01'
+    let state = reduce(EMPTY, { type: 'session' }, day)
+    const [a, b] = state.session!.chapters
+    // Học xong nội dung đầu: tick ngay và vào lịch ôn; nội dung hai mới học tới bước 4.
+    state = reduce(state, { type: 'lesson', id: a!, done: true, cards: ['c|a1', 'c|a2'], minutes: 9 }, day)
+    expect(state.cards['c|a1']).toMatchObject({ box: 0, due: addDays(day, 1) })
+    state = reduce(state, { type: 'step', id: b!, at: 4 }, day)
+    expect(state.steps).toEqual({ [b!]: 4 })
+    expect(plan(state, day)).toMatchObject({ ticked: 1, finished: false })
+    // Hôm sau (không học tiếp): nội dung dở đứng đầu, rồi tới chương kế của bài vừa học.
+    const picks = dailyPicks(state).map((l) => l.id)
+    expect(picks[0]).toBe(b)
+    expect(picks).toHaveLength(2)
+    expect(picks).not.toContain(a)
+    const next = reduce(state, { type: 'session' }, '2026-03-02')
+    expect(next.session).toMatchObject({ date: '2026-03-02', round: 1, chapters: picks })
+    // Học xong nội dung dở thì bước được xoá; bước của từ mới chỉ giữ trong ngày.
+    let done = reduce(next, { type: 'lesson', id: b!, done: true, cards: [], minutes: 9 }, '2026-03-02')
+    expect(done.steps).toEqual({})
+    done = reduce(reduce(done, { type: 'step', id: 'words:2026-03-02', at: 3 }, '2026-03-02'), { type: 'step', id: b!, at: 2 }, '2026-03-03')
+    expect(done.steps).toEqual({ [b!]: 2 })
+    expect(reduce(done, { type: 'step', id: b!, at: 0 }, '2026-03-03').steps).toEqual({})
+    expect(progressSchema.safeParse(state).success).toBe(true)
+    expect(progressSchema.safeParse({ ...state, steps: undefined }).success).toBe(true)
+    expect(actionSchema.safeParse({ type: 'step', id: b, at: 4 }).success).toBe(true)
+  })
+
+  it('sổ từ vựng và hết kho: tiến độ trên tổng số, rồi mỗi ngày mười từ bất kỳ', () => {
+    const day = '2026-03-01'
+    expect(wordProgress({})).toMatchObject({ learned: 0, total: LEARNABLE.length, left: LEARNABLE.length })
+    expect(wordProgress({}).academic.total).toBeGreaterThan(150)
+    expect(wordProgress({}).common.total + wordProgress({}).academic.total).toBe(LEARNABLE.length)
+    let state = reduce(EMPTY, { type: 'words', cards: nextWords({}).map((w) => wordCard(w.w)) }, day)
+    expect(wordProgress(state.cards)).toMatchObject({ learned: 10, left: LEARNABLE.length - 10, strong: 0 })
+    expect(wordsExhausted(state.cards)).toBe(false)
+    // Còn từ mới thì luôn là những từ chưa học đầu danh sách.
+    expect(nextWords(state.cards).every((w) => !(wordCard(w.w) in state.cards))).toBe(true)
+    // Học hết kho: mười từ bất kỳ, giống nhau trong cùng một buổi, khác nhau giữa các buổi, tính là đã học trong ngày.
+    const all = { ...state, cards: Object.fromEntries(LEARNABLE.map((w) => [wordCard(w.w), { box: 1, due: '2026-03-09' }])) }
+    expect(wordsExhausted(all.cards)).toBe(true)
+    const a = nextWords(all.cards, 10, '2026-03-02:1:0').map((w) => w.w)
+    expect(a).toHaveLength(10)
+    expect(new Set(a).size).toBe(10)
+    expect(nextWords(all.cards, 10, '2026-03-02:1:0').map((w) => w.w)).toEqual(a)
+    expect(nextWords(all.cards, 10, '2026-03-03:1:0').map((w) => w.w)).not.toEqual(a)
+    const day2 = '2026-03-02'
+    expect(plan(all, day2).wordsDone).toBe(false)
+    const again = reduce(all, { type: 'words', cards: a.map(wordCard), review: true }, day2)
+    expect(plan(again, day2).wordsDone).toBe(true)
+    expect(again.days[day2]!.words).toBe(10)
+    // Bấm lại cùng lượt không tính hai lần; từ đã học không bị đặt lại lịch ôn.
+    expect(reduce(again, { type: 'words', cards: a.map(wordCard), review: true }, day2)).toBe(again)
+    expect(again.cards[wordCard(a[0]!)]).toEqual(all.cards[wordCard(a[0]!)])
+    // Còn lẻ vài từ mới thì lấy hết rồi bù bằng từ bất kỳ cho đủ mười.
+    const nearly = { ...all, cards: Object.fromEntries(Object.entries(all.cards).filter(([id]) => id !== wordCard(LEARNABLE[5]!.w) && id !== wordCard(LEARNABLE[9]!.w))) }
+    const mix = nextWords(nearly.cards, 10, 'x')
+    expect(mix.slice(0, 2).map((w) => w.w)).toEqual([LEARNABLE[5]!.w, LEARNABLE[9]!.w])
+    expect(mix).toHaveLength(10)
   })
 
   it('đi hết lộ trình: mỗi buổi đổi qua nhiều bài, chương theo thứ tự, vừa sức', () => {

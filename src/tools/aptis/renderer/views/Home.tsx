@@ -6,7 +6,7 @@ import { PATH, TOPICS, topicOf } from '../../shared/content/path'
 import { sessionMinutes } from '../../shared/drill'
 import { plan, streak } from '../../shared/progress'
 import { estimateMinutes, tierOf } from '../../shared/review'
-import { NEW_WORDS } from '../../shared/words'
+import { NEW_WORDS, wordsExhausted } from '../../shared/words'
 import { CloveFace } from '../components/CloveFace'
 import { PAGE } from '../components/ui'
 import { speak } from '../speech'
@@ -22,6 +22,7 @@ export function Home() {
   const [seed] = useState(() => new Date().getDate() + new Date().getHours())
 
   const tier = tierOf(progress)
+  const revising = wordsExhausted(progress.cards)
   const whole = TOPICS.filter((t) => t.chapters.every((c) => c.id in progress.learned)).length
   const study = async () => {
     await act({ type: 'session' })
@@ -36,7 +37,7 @@ export function Home() {
         : `${name} · ~${sessionMinutes(chapters, withWords)} phút`
   const rows: Row[] = [
     ...chapters.map((c) => ({ key: c.id, done: c.id in progress.learned, emoji: topicOf(c.id)?.emoji ?? '', title: c.title, note: topicOf(c.id)?.title ?? '' })),
-    ...(withWords && chapters.length ? [{ key: 'words', done: wordsDone, emoji: '📖', title: `${NEW_WORDS} từ mới`, note: 'Theo độ thông dụng' }] : [])
+    ...(withWords && chapters.length ? [{ key: 'words', done: wordsDone, emoji: '📖', title: revising ? `${NEW_WORDS} từ bất kỳ` : `${NEW_WORDS} từ mới`, note: revising ? 'Ôn từ cũ, từ học thuật…' : 'Theo độ thông dụng' }] : [])
   ]
 
   const tasks: Task[] = [
@@ -48,7 +49,7 @@ export function Home() {
       title: lessonTitle, icon: BookOpen, done: finished, rows,
       // Xong rồi thì mở bảng tổng kết của buổi; học thêm là nút riêng bên dưới.
       run: !chapters.length ? null : finished ? () => open({ name: 'daily' }) : study,
-      detail: !chapters.length ? 'Bạn đã học hết lộ trình 🎉' : `Học từng bước ${chapters.length} chương nhỏ${withWords ? ` và ${NEW_WORDS} từ mới` : ''}, bài tập ở cuối buổi`
+      detail: !chapters.length ? 'Bạn đã học hết lộ trình 🎉' : `Học từng bước ${chapters.length} chương nhỏ${withWords ? ` và ${NEW_WORDS} từ ${revising ? 'bất kỳ' : 'mới'}` : ''}, bài tập ở cuối buổi`
     }
   ]
   const upNext = tasks.find((t) => !t.done && t.run)

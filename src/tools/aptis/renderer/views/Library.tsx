@@ -12,7 +12,7 @@ import { WordCard } from './WordCard'
 
 const matches = (lesson: Lesson, needle: string) =>
   [lesson.title, ...(lesson.notes ?? []), ...(lesson.rows ?? []).flatMap((r) => [r.label, r.note]), ...(lesson.unit?.phrases.flat() ?? []), ...(lesson.words ?? []).flatMap((w) => [w.en, w.vi]), ...(lesson.families ?? []).flatMap((f) => [f.base, f.vi])].some((t) => t.toLowerCase().includes(needle))
-const findWords = (needle: string) =>
+export const findWords = (needle: string) =>
   WORDS.filter((w) => [w.w, ...w.f].some((f) => f.startsWith(needle)) || w.v?.toLowerCase().includes(needle) || w.m?.some((m) => m[0] === needle))
     .sort((a, b) => Number(b.w === needle) - Number(a.w === needle))
 
@@ -110,7 +110,7 @@ function Item({ lesson }: { lesson: Lesson }) {
   return <Tile emoji={emoji} title={lesson.voa ? lesson.voa.title : lesson.title} done={lesson.id in progress.learned} doing={statusOf(progress, lesson.id) === 'doing'} onClick={() => open({ name: 'lesson', id: lesson.id })} />
 }
 
-function Word({ name }: { name: string }) {
+export function Word({ name }: { name: string }) {
   const learned = useAptis((s) => wordCard(name) in s.progress.cards)
   const [open, setOpen] = useState(false)
   const word = WORDS.find((w) => w.w === name)!

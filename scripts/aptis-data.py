@@ -325,6 +325,8 @@ for word in headwords:
         item['t'] = verb_forms(word, forms[word])
     if word in FUNCTION:
         item['s'] = 1
+    if word not in ngsl_forms:
+        item['a'] = 1  # từ học thuật (NAWL), xếp sau mọi từ thông dụng
     words.append(item)
 
 # ---------- Giáo trình VOA Let's Learn English – Level 1 ----------

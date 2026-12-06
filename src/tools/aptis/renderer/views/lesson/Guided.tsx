@@ -15,14 +15,16 @@ import { posTone, Rows, Tree, WordGrid } from './Reading'
 // Rời bài giữa chừng rồi quay lại thì đúng thẻ đang xem.
 const places = new Map<string, number>()
 
-export function Guided({ lesson, memo, onDone, doneLabel = 'Xong phần học' }: { lesson: Lesson; memo: string; onDone: () => void; doneLabel?: string }) {
+/** `start` và `onStep`: bước đã lưu và nơi lưu bước mới, để tắt giữa chừng rồi vẫn học tiếp đúng chỗ. */
+export function Guided({ lesson, memo, onDone, doneLabel = 'Xong phần học', start, onStep }: { lesson: Lesson; memo: string; onDone: () => void; doneLabel?: string; start?: number; onStep?: (at: number) => void }) {
   const specs = useMemo(() => guidePlan(lesson), [lesson])
-  const [at, setAt] = useState(() => Math.min(places.get(memo) ?? 0, specs.length - 1))
+  const [at, setAt] = useState(() => Math.min(places.get(memo) ?? start ?? 0, specs.length - 1))
   const spec = specs[at]!
   const last = at === specs.length - 1
   const go = (next: number) => {
     stopSpeaking()
     places.set(memo, next)
+    onStep?.(next)
     setAt(next)
   }
   return (

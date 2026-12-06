@@ -21,13 +21,15 @@ export const progressSchema = z.object({
   drafts: z.record(text, draft),
   parts: z.record(text, z.array(text)),
   scores: z.record(text, z.record(text, z.tuple([count, count]))),
-  session: z.object({ date: text, chapters: z.array(text), round: count }).nullable()
+  session: z.object({ date: text, chapters: z.array(text), round: count }).nullable(),
+  steps: z.record(text, count).optional()
 })
 
 export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('lesson'), id: text, done: z.boolean(), cards: z.array(text).max(600), minutes: count.max(600) }),
-  z.object({ type: z.literal('words'), cards: z.array(text).max(100) }),
+  z.object({ type: z.literal('words'), cards: z.array(text).max(100), review: z.boolean().optional() }),
   z.object({ type: z.literal('session') }),
+  z.object({ type: z.literal('step'), id: text, at: count.max(200) }),
   z.object({ type: z.literal('part'), id: text, part: text, correct: count.max(600).optional(), total: count.max(600).optional() }),
   z.object({ type: z.literal('answer'), results: z.array(z.object({ card: text, correct: z.boolean(), skill })).max(200) }),
   z.object({ type: z.literal('finish'), kind, label: text, correct: count, total: count, level }),

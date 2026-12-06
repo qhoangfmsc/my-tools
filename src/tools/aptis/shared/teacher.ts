@@ -163,6 +163,18 @@ export const gate = (): Beat => ({
   text: 'Học xong rồi nè! Giờ tới bài tập cuối buổi: nhớ lại những gì vừa học nha. Đúng thì cô khen tới tấp, sai thì cô cà khịa nhẹ rồi thương tiếp. Sẵn sàng chưa?'
 })
 
+const SAVED = [
+  'Xong rồi! Cô tick “đã học” cho bạn rồi nha, mai cô hỏi lại cho nhớ dai.',
+  'Đẹp! Nội dung này vào sổ rồi, không ai giật được đâu. Mai ôn là chắc.',
+  'Hết một nội dung! Cô ghi sổ liền tay luôn, khỏi sợ quên.'
+]
+
+/** Lời Clove ngay sau khi học xong một nội dung (đã tick), trước lúc qua nội dung kế. */
+export const saved = ({ next, at }: { next?: string; at: number }): Beat => ({
+  face: at % 2 ? 'wink' : 'love', effect: 'hop',
+  text: `${SAVED[at % SAVED.length]} ${next ? 'Bận thì dừng ở đây cũng được, còn lại để lần sau.' : ''}`.trim()
+})
+
 /** Lời Clove giữa hai chặng của buổi học. */
 export function breather({ ticked, next, at }: { ticked: boolean; next?: string; at: number }): Beat {
   if (!ticked) return { face: 'normal', text: 'Không sao, chương này mình để dành. Qua phần khác cho đỡ ngán nha.' }
