@@ -49,3 +49,5 @@ export type CoreEvent =
   | { type: 'lock'; state: LockState }
   | { type: 'update'; status: UpdateStatus }
   | { type: 'activity'; toolId: string; state: Activity }
+  /** Người dùng bấm vào thông báo của tool. */
+  | { type: 'open-tool'; toolId: string }

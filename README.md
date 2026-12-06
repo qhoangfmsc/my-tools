@@ -7,6 +7,7 @@ App máy tính chứa nhiều tool cá nhân. Mở app là tới màn chào đ�
 | Dịch giọng nói | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
 | Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
 | Nhân vật | Clove 2D chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
+| Ôn Aptis | Tiếng Anh từ bảng chữ cái đến B2: bài thực hành, giáo trình VOA, 3000 từ, ôn mỗi ngày, nói chuyện với Clove, luyện đề Aptis |
 
 ## Cài đặt (macOS 14.2+)
 
@@ -28,7 +29,7 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn tool, tách riêng khỏi menu của từng tool ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
 - **Cài đặt chung** (từ màn chào): đánh sao tool quan trọng để nó đứng đầu, và kéo thả để đổi thứ tự.
 - **Khoá tool** (ổ khoá trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi tool chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
-- Tool chỉ khởi động khi được mở lần đầu; phím tắt của tool có hiệu lực từ lúc đó.
+- Tool chỉ khởi động khi được mở lần đầu; phím tắt của tool có hiệu lực từ lúc đó. Riêng việc nhắc học của Ôn Aptis chạy từ lúc mở app.
 
 | Phím | Tác dụng |
 |---|---|
@@ -59,6 +60,24 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - Phím tắt chỉ có hiệu lực khi cửa sổ nhân vật đang mở. Micro chỉ dùng để đo độ to, không ghi lại.
 - Đổi ảnh gốc `resources/icons/source.png` thì chạy `npm run avatar` để tách lại lớp (toạ độ khuôn mặt nằm trong `scripts/make-avatar.swift`).
 
+### Ôn Aptis
+
+- **Học** (màn đầu): hai việc mỗi ngày, việc nên làm tiếp được tô đậm: **Ôn tập** và **Học bài mới**. Xong hai việc là đủ; muốn thêm thì bấm **Bài mới hôm nay**.
+- **Học bài mới** (khoảng 15–30 phút): **học từng bước trước, bài tập ở cuối buổi**. Mỗi chương nhỏ được cắt thành các thẻ ngắn (`shared/guide.ts`): mục tiêu → ý cần biết → xem bảng và nghe → ví dụ → mẫu câu đổi từ → **thử ngay** (tự nói to rồi xem câu mẫu, ví dụ đánh vần tên mình; đề ở `shared/content/tries.ts`) → ghi nhớ lại; thẻ nào cũng có dòng “👉 việc của bạn” nói rõ phải làm gì và không có câu chấm điểm. Thứ tự: học chương 1 → học 10 từ mới → học chương 2 → Clove báo → **bài tập cuối buổi** (luyện nhanh từng chương, bài tập 10 từ, trộn lại). Làm xong bài tập chương nào thì tick chương đó. Nghỉ giữa chừng được, quay lại đúng chỗ.
+- **Lộ trình**: sổ học, không phải chỗ học chính. Mục **Đã học** liệt kê bài đã học theo ngày; mục **Toàn bộ bài** là 30 chủ đề, 128 chương đi từ chữ cái, số, ngày tháng, địa chỉ, ghép câu, trường học, mô tả người và cảnh, chỉ đường, part 1 lên tới B2. Mỗi chủ đề và chương có cờ **Chưa học / Đang học / Đã học**; bấm vào chương để xem lại toàn bộ nội dung, nút tự học nằm ở cuối. Bài mỗi ngày là chương chưa học đầu tiên theo thứ tự trong `shared/content/path.ts`, nên tự học chương phía sau không làm lệch bài.
+- **Tự học một chương** (mở từ Lộ trình hoặc Kho học): các bước học có hướng dẫn như trên → **luyện từ, luyện câu, bài tập** (mỗi thẻ hỏi nhiều lượt, khó dần; đúng tự sang câu, sai hỏi lại cuối lượt; ví dụ trong bài quay lại thành bài điền) → câu mới do Claude soạn tương tự → nói, viết. Làm xong phần nào lưu phần đó; đủ các phần thì chương tự thành **Đã học** (bỏ đánh dấu được). Chương làm đúng dưới 60% được gợi ý làm lại. Bài VOA vẫn học theo video và lời thoại.
+- **Cô Clove hơi bựa**: lúc ôn tập hay học bài mới, đúng thì khen và cổ vũ, sai thì cà khịa nhẹ rồi động viên (lời thoại trong `shared/teacher.ts`).
+- **Ôn tập với cô Clove** (khoảng 15–30 phút, 46–90 câu theo 5 cấp độ khó): Clove dặn dò (bài đã học, bài được chọn hôm nay, số câu), đếm 3-2-1, mỗi câu 30 giây, hết giờ có gợi ý và thêm 10 giây; nhận xét xong tự sang câu, câu sai hỏi lại cuối buổi. Chia thành vòng ngắn (trắc nghiệm có ghép cặp, nghe, viết, nói) và nghỉ vài giây giữa các vòng. Clove nói tiếng Việt (giọng Linh của macOS) kèm biểu cảm của tool Nhân vật.
+- Đề ôn chọn theo lịch lặp lại (1, 2, 4, 7, 15, 30 ngày) và chỗ hay sai; **từ vựng đã học ngày nào cũng được kiểm**; một phần là hỏi lại cùng thẻ theo cách khác. Toàn câu kiểu quiz và trò chơi: trắc nghiệm, nghe chọn nghĩa, điền chỗ trống, xếp câu, **điền chữ còn thiếu** (b _ n _ n _), **xếp chữ cái thành từ**, ghép từ với nghĩa. Claude soạn thêm câu mới và gợi ý mỗi ngày; không có Claude thì ôn bằng đề dựng trên máy.
+- **Kho học**: sáu ngăn để tự chọn: Cơ bản nhất (chữ cái, đánh vần, đọc số, giờ, ngày, địa chỉ, màu, đại từ, giới từ…, luyện nghe số và đánh vần), Giao tiếp, Ngữ pháp, Từ vựng (3000 từ, chủ đề, họ từ), Giáo trình VOA Let's Learn English – Level 1 (52 bài có video, audio, lời thoại; nằm ngoài lộ trình), Viết & mẹo thi.
+- **Clove**: trò chuyện tiếng Anh bằng giọng nói hoặc gõ, có sửa lỗi. Nhắc học lúc 12:30 và 20:30 nếu hôm đó chưa học (app phải đang chạy, đóng cửa sổ vẫn tính là đang chạy).
+- **Luyện thi**: chỉ có đề: Core 50 câu/25 phút, Reading, Listening (giọng đọc của macOS), Writing và Speaking có AI chấm; nút **Đề mới** nhờ AI soạn thêm.
+- **Tiến độ**: đúng theo kỹ năng, thử sức xếp cấp, lịch điểm danh, chỗ hay sai. Cài đặt chỉ có **Xoá dữ liệu học**.
+- Luyện nói dùng Whisper trên máy (model `ggml-small.bin`, cài bằng `npm run setup`). Chấm nói dựa trên lời chép lại nên **không chấm được phát âm**; điểm AI chỉ để tham khảo.
+- Cần mạng cho audio/video VOA và cho Claude (đề ôn mới, chấm bài, trò chuyện, soạn đề; nội dung bài viết và lời đã chép được gửi đi). Bản ghi âm chỉ nằm trong bộ nhớ.
+- Đề tự soạn hoặc AI soạn theo định dạng Aptis General (không phải đề thật). Nguồn và giấy phép dữ liệu: `src/tools/aptis/shared/data/SOURCES.md`; sinh lại bằng `scripts/aptis-data.py`.
+- Dùng lại hình nhân vật của tool Nhân vật và bộ chép lời Whisper của tool Dịch giọng nói.
+
 ## Cấu trúc
 
 ```
@@ -81,7 +100,7 @@ prisma/schema/          base.prisma + mỗi tool một file
 ## Thêm tool mới
 
 1. Tạo `src/tools/<ma-tool>/info.ts` xuất một `ToolInfo` (mã chỉ gồm chữ thường và gạch nối).
-2. Phần nền `main/index.ts`: xuất `MainTool` có `activate(context)`, trả về `{ dispose() }`. `context` cho sẵn IPC, gửi sự kiện, báo trạng thái bận và phím tắt. Thêm vào `src/tools/main.ts`.
+2. Phần nền `main/index.ts`: xuất `MainTool` có `activate(context)`, trả về `{ dispose() }`. `context` cho sẵn IPC, gửi sự kiện, báo trạng thái bận và phím tắt. Cần việc nhẹ chạy từ lúc mở app (nhắc giờ) thì thêm `background(context)`. Thêm vào `src/tools/main.ts`.
 3. Nếu giao diện cần gọi phần nền: viết `preload.ts` (xem tool giọng nói), thêm vào `src/tools/preload.ts`.
 4. Giao diện `renderer/index.ts`: xuất `RendererTool`; module của nó có `Screen` (đặt `<AppHeader>` trên cùng) và `start()`. Thêm vào `src/tools/renderer.ts`, tool sẽ tự hiện ở Dashboard.
 5. Nếu cần lưu dữ liệu: tạo `prisma/schema/<ma-tool>.prisma` (tên model có tiền tố của tool) rồi chạy

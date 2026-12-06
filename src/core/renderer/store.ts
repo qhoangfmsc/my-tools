@@ -93,6 +93,7 @@ export const useCore = create<State>((set, get) => ({
   handle(event) {
     if (event.type === 'update') set({ update: event.status })
     else if (event.type === 'lock') set({ lock: event.state })
+    else if (event.type === 'open-tool') void get().openTool(event.toolId)
     else set((s) => ({ activity: { ...s.activity, [event.toolId]: event.state } }))
   }
 }))

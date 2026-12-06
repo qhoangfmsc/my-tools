@@ -20,8 +20,15 @@ export interface ToolInstance {
   dispose(): void
 }
 
+export interface BackgroundContext {
+  /** Thông báo của hệ điều hành; bấm vào thì mở app đúng tool này. */
+  notify(message: { title: string; body: string }): void
+}
+
 export interface MainTool {
   info: ToolInfo
   /** Chỉ gọi khi người dùng mở tool lần đầu, nên tool chưa dùng không tốn tài nguyên. */
   activate(context: ToolContext): Promise<ToolInstance>
+  /** Việc rất nhẹ cần chạy từ lúc mở app, ví dụ nhắc giờ. */
+  background?(context: BackgroundContext): ToolInstance
 }

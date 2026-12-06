@@ -1,4 +1,4 @@
-import { app, Menu, shell, Tray } from 'electron'
+import { app, Menu, Notification, shell, Tray } from 'electron'
 import { z } from 'zod'
 import { mainTools } from '../../tools/main'
 import { PERMISSION_PANES, PERMISSION_URLS } from '../shared/permissions'
@@ -112,6 +112,22 @@ async function run() {
   updater.start()
   applySettings()
 
+  // Giữ tham chiếu tới thông báo, nếu không nó bị dọn trước khi kịp bấm.
+  const notices = new Set<Notification>()
+  const background = mainTools.flatMap((tool) => tool.background?.({
+    notify: (message) => {
+      const notice = new Notification(message)
+      notices.add(notice)
+      notice.on('click', () => {
+        notices.delete(notice)
+        main.show()
+        emit({ type: 'open-tool', toolId: tool.info.id })
+      })
+      notice.on('close', () => notices.delete(notice))
+      notice.show()
+    }
+  }) ?? [])
+
   applyDockIcon()
   const tray = new Tray(trayIcon())
   tray.setToolTip(APP_TITLE)
@@ -130,6 +146,7 @@ async function run() {
     edgeTab?.dispose()
     shortcuts.dispose()
     updater.dispose()
+    background.forEach((b) => b.dispose())
     host.dispose()
     lock.dispose()
     tray.destroy()
