@@ -1,10 +1,6 @@
 import { app, nativeImage, type NativeImage } from 'electron'
 import appIconPath from '../../../../build/icon.png?asset'
-import splashPath from '../../../../resources/icons/splash.png?asset'
 import trayPath from '../../../../resources/icons/tray.png?asset'
-
-/** Hình Clove trong suốt, không lót nền, cho màn khởi động. */
-export const splashImage = () => nativeImage.createFromPath(splashPath)
 
 export const appIcon = () => nativeImage.createFromPath(appIconPath)
 

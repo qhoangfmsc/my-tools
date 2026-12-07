@@ -12,7 +12,7 @@ const SENSITIVE_MINUTES = 5
 /** Xác minh đúng chủ máy: Touch ID, máy không có thì hộp thoại mật khẩu quản trị của macOS. */
 async function verifyOwner() {
   if (systemPreferences.canPromptTouchID()) return systemPreferences.promptTouchID('đặt lại mật khẩu khoá app')
-  await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Clove Help muốn đặt lại mật khẩu khoá app." with administrator privileges'])
+  await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Our Globe muốn đặt lại mật khẩu khoá app." with administrator privileges'])
 }
 
 export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (state: ReturnType<LockService['state']>) => void) {

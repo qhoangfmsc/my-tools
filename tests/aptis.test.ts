@@ -224,7 +224,7 @@ describe('ôn tập và quiz', () => {
   })
 })
 
-describe('buổi ôn với cô Clove', () => {
+describe('buổi ôn với cô Globe', () => {
   const learn = (n: number) => LESSONS.slice(0, n).reduce((state, l) => reduce(state, { type: 'lesson', id: l.id, done: true, cards: cardsOf(l), minutes: l.minutes }, '2026-01-01'), EMPTY)
 
   it('học càng nhiều thì đề càng dài, càng khó, không quá 15 phút', () => {
@@ -269,7 +269,7 @@ describe('buổi ôn với cô Clove', () => {
     const fromFocus = plan.questions.filter((q) => q.kind !== 'match' && groupOf(q.card) === groupOf(card))
     expect(fromFocus.length).toBeGreaterThan(1)
   })
-  it('Clove dặn dò đủ: bài đã học, bài kiểm hôm nay, thời gian, độ khó, các phần', () => {
+  it('Globe dặn dò đủ: bài đã học, bài kiểm hôm nay, thời gian, độ khó, các phần', () => {
     const plan = buildReview(learn(12), '2026-01-02', [], seeded(8))
     const speech = briefing(plan, 3).map((b) => plain(b.text)).join(' ')
     for (const title of plan.focus.slice(0, 3)) expect(speech).toContain(title)
@@ -397,7 +397,7 @@ describe('AI và nhắc học', () => {
     parsed.map((p) => aiQuestion(p, seeded(4))).forEach(sound)
     expect(() => parseReview(JSON.stringify({ questions: bad }), items)).toThrow('chưa đạt')
   })
-  it('đọc kết quả chấm bài và lời Clove', () => {
+  it('đọc kết quả chấm bài và lời Globe', () => {
     expect(parseGrade('```json\n{"level":"B1","summary":"ok","fixes":[],"improved":"x"}\n```')).toMatchObject({ level: 'B1', scores: [] })
     expect(() => parseGrade('xin lỗi')).toThrow('sai định dạng')
     expect(parseChat('{"reply":"Hi!","vi":"Chào!","correction":"không","mood":"lạ"}')).toEqual({ reply: 'Hi!', vi: 'Chào!', correction: null, mood: 'normal' })
@@ -682,7 +682,7 @@ describe('lộ trình và chương', () => {
     expect(review.questions.length).toBeGreaterThanOrEqual(20)
   })
 
-  it('cô Clove đúng thì khen, sai thì cà khịa nhẹ rồi động viên', () => {
+  it('cô Globe đúng thì khen, sai thì cà khịa nhẹ rồi động viên', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const wrong = reaction({ ok: false, combo: 0, answer: 'I am fine.' }, seeded(seed))
       expect(wrong.text).toContain('Đáp án là [[I am fine.]].')

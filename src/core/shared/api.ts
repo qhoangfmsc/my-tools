@@ -1,6 +1,6 @@
 import type { LockOptions, LockState } from './lock'
 import type { PermissionPane } from './permissions'
-import type { Activity, CoreEvent, CoreSettings, Diagnostic, ShortcutStatus, UpdateStatus } from './types'
+import type { Activity, CoreEvent, CoreSettings, Diagnostic, ShortcutStatus, StorageSize, UpdateStatus } from './types'
 
 export interface CoreApi {
   tools: {
@@ -26,6 +26,7 @@ export interface CoreApi {
     shortcuts(): Promise<ShortcutStatus[]>
   }
   diagnostics: { run(): Promise<Diagnostic[]> }
+  storage: { size(): Promise<StorageSize> }
   update: {
     check(): Promise<UpdateStatus>
     install(): Promise<void>

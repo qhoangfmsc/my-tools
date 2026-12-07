@@ -1,4 +1,4 @@
-// Tách nhân vật Clove từ logo thành các lớp để cử động: nền mặt đã xóa mắt, miệng, mày và từng bộ phận rời.
+// Tách nhân vật Clove từ hình gốc (resources/clove.png) thành các lớp để cử động: nền mặt đã xóa mắt, miệng, mày và từng bộ phận rời.
 // Chạy từ thư mục gốc: npm run avatar
 import AppKit
 
@@ -6,7 +6,7 @@ let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let rgba = CGImageAlphaInfo.premultipliedLast.rawValue
 let output = "src/tools/avatar/renderer/assets"
 
-guard let source = NSImage(contentsOfFile: "resources/icons/source.png")?
+guard let source = NSImage(contentsOfFile: "resources/clove.png")?
   .cgImage(forProposedRect: nil, context: nil, hints: nil) else { fatalError("Không đọc được ảnh gốc") }
 let w = source.width, h = source.height
 precondition(w == 1024 && h == 1024, "Toạ độ khuôn mặt tính cho ảnh 1024×1024")

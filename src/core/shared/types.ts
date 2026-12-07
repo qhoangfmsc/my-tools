@@ -44,6 +44,14 @@ export interface ShortcutStatus {
   ok: boolean
 }
 
+/** Chỗ app chiếm trên đĩa, tính bằng byte. */
+export interface StorageSize {
+  /** Gói app đã cài; null ở bản chạy thử. */
+  app: number | null
+  /** Thư mục dữ liệu: cơ sở dữ liệu, model, bản ghi âm, bộ nhớ đệm. */
+  data: number
+}
+
 export interface UpdateStatus {
   /** unsupported: bản dev, hoặc không tìm thấy thư mục dự án. */
   state: 'unsupported' | 'current' | 'available' | 'updating' | 'failed'

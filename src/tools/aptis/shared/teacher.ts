@@ -1,5 +1,5 @@
 /**
- * Lời thoại của cô giáo Clove trong buổi ôn, viết theo kiểu kịch bản của tool Nhân vật:
+ * Lời thoại của cô giáo Globe trong buổi ôn, viết theo kiểu kịch bản của tool Nhân vật:
  * mỗi đoạn gồm câu nói, biểu cảm và cử động. Chữ trong [[...]] được đọc bằng giọng tiếng Anh.
  */
 import type { Effect, Expression } from '../../avatar/shared/types'
@@ -35,7 +35,7 @@ export function briefing(plan: ReviewPlan, streak: number): Beat[] {
   const { tier, learned, focus, parts, questions, minutes } = plan
   const chosen = learned.length > focus.length
   return [
-    { face: 'happy', effect: 'hop', text: `Chào bạn, cô Clove đây! ${streak > 1 ? `Chuỗi ${streak} ngày rồi, giỏi quá. ` : ''}Giờ cô kiểm tra bài cũ của bạn bằng vài câu hỏi nhanh nha.` },
+    { face: 'happy', effect: 'hop', text: `Chào bạn, cô Globe đây! ${streak > 1 ? `Chuỗi ${streak} ngày rồi, giỏi quá. ` : ''}Giờ cô kiểm tra bài cũ của bạn bằng vài câu hỏi nhanh nha.` },
     { face: 'normal', text: chosen ? `Bạn đã học ${listing(learned)}. Hôm nay cô chọn ${listing(focus)} để kiểm tra.` : `Hôm nay cô kiểm tra hết những gì bạn đã học: ${listing(focus)}.` },
     { face: 'wink', text: `Đề có ${questions.length} câu, gồm ${listing(parts.map(([p, n]) => `${n} câu ${PARTS[p]}`))}. Cô chia thành ${plan.rounds.length} vòng ngắn, mỗi vòng một kiểu, khoảng ${minutes} phút.` },
     { face: 'surprised', effect: 'jump', text: `Độ khó hôm nay là cấp ${tier.level} trên 5, ${tier.name}. ${TIER_WORDS[tier.level - 1]}` },
@@ -65,7 +65,7 @@ const RESTS: Beat[] = [
   { face: 'sleepy', text: 'Cô cũng thở một cái đây.' }
 ]
 
-/** Lời Clove lúc nghỉ giữa hai vòng; `next` là kiểu câu của vòng sắp tới, rỗng nghĩa là lượt hỏi lại. */
+/** Lời Globe lúc nghỉ giữa hai vòng; `next` là kiểu câu của vòng sắp tới, rỗng nghĩa là lượt hỏi lại. */
 export function rest(correct: number, total: number, round: number, next: Part | null): Beat {
   const share = total ? correct / total : 1
   const praise = share >= 0.8 ? 'Vòng này cháy quá trời!' : share >= 0.5 ? 'Vòng này tạm được, cô chấm bảy điểm duyên dáng.' : 'Vòng này te tua ghê, nhưng cô chưa bỏ cuộc đâu.'
@@ -157,7 +157,7 @@ const BREAKS: Beat[] = [
   { face: 'happy', effect: 'hop', text: 'Đẹp! Đầu óc còn tỉnh không? Chặng sau đổi gió luôn.' }
 ]
 
-/** Lời Clove khi vừa học xong các bước, trước lúc làm bài tập cuối buổi. */
+/** Lời Globe khi vừa học xong các bước, trước lúc làm bài tập cuối buổi. */
 export const gate = (): Beat => ({
   face: 'wink', effect: 'hop',
   text: 'Học xong rồi nè! Giờ tới bài tập cuối buổi: nhớ lại những gì vừa học nha. Đúng thì cô khen tới tấp, sai thì cô cà khịa nhẹ rồi thương tiếp. Sẵn sàng chưa?'
@@ -169,13 +169,13 @@ const SAVED = [
   'Hết một nội dung! Cô ghi sổ liền tay luôn, khỏi sợ quên.'
 ]
 
-/** Lời Clove ngay sau khi học xong một nội dung (đã tick), trước lúc qua nội dung kế. */
+/** Lời Globe ngay sau khi học xong một nội dung (đã tick), trước lúc qua nội dung kế. */
 export const saved = ({ next, at }: { next?: string; at: number }): Beat => ({
   face: at % 2 ? 'wink' : 'love', effect: 'hop',
   text: `${SAVED[at % SAVED.length]} ${next ? 'Bận thì dừng ở đây cũng được, còn lại để lần sau.' : ''}`.trim()
 })
 
-/** Lời Clove giữa hai chặng của buổi học. */
+/** Lời Globe giữa hai chặng của buổi học. */
 export function breather({ ticked, next, at }: { ticked: boolean; next?: string; at: number }): Beat {
   if (!ticked) return { face: 'normal', text: 'Không sao, chương này mình để dành. Qua phần khác cho đỡ ngán nha.' }
   const base = BREAKS[at % BREAKS.length]!

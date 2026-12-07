@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { AvatarState } from '../shared/types'
-import { Clove } from './Clove'
+import { Character } from './Character'
 import { useMic } from './useMic'
 
 declare global {
@@ -16,7 +16,7 @@ function Stage() {
   useEffect(() => window.avatarStage.onState(setState), [])
   const { level } = useMic(state?.settings.deviceId ?? '', !!state)
   if (!state) return null
-  return <Clove settings={state.settings} expression={state.expression} demo={state.demo} level={level} />
+  return <Character settings={state.settings} expression={state.expression} demo={state.demo} level={level} />
 }
 
 createRoot(document.getElementById('root')!).render(<Stage />)

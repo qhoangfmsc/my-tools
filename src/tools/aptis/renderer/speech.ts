@@ -1,4 +1,4 @@
-/** Đọc tiếng Anh, và tiếng Việt cho cô Clove, bằng giọng có sẵn của hệ điều hành: không cần mạng. */
+/** Đọc tiếng Anh, và tiếng Việt cho cô Globe, bằng giọng có sẵn của hệ điều hành: không cần mạng. */
 import { segments, type Beat } from '../shared/teacher'
 const FEMALE = ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena', 'Kate', 'Martha']
 const MALE = ['Daniel', 'Arthur', 'Rishi', 'Aaron', 'Oliver']
@@ -56,7 +56,7 @@ export const hasVietnameseVoice = () => !!vietnamese()
 let held: SpeechSynthesisUtterance[] = []
 
 /**
- * Đọc một đoạn thoại của Clove rồi gọi `onDone` đúng một lần, kể cả khi bị ngắt giữa chừng
+ * Đọc một đoạn thoại của Globe rồi gọi `onDone` đúng một lần, kể cả khi bị ngắt giữa chừng
  * hoặc giọng đọc không báo xong, để buổi học không bao giờ đứng. Trả về hàm huỷ (không gọi `onDone`).
  */
 export function narrate(beat: Beat, onDone: () => void = () => {}): () => void {

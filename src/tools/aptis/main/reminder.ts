@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import type { BackgroundContext, ToolInstance } from '../../../core/main/tools/types'
 import { aptis } from '../info'
-import { remindLine } from '../shared/clove'
+import { remindLine } from '../shared/globe'
 import { dateKey, EMPTY, streak, type Progress } from '../shared/progress'
 import { progressSchema } from './schema'
 
@@ -30,7 +30,7 @@ export function startReminder({ notify }: BackgroundContext): ToolInstance {
     const key = dueReminder(now, today in state.days, (await sent.load()).last)
     if (!key) return
     await sent.update({ last: key })
-    notify({ title: 'Clove nhắc học tiếng Anh', body: remindLine(streak(state.days, today).current, now.getDate() + now.getHours()) })
+    notify({ title: 'Globe nhắc học tiếng Anh', body: remindLine(streak(state.days, today).current, now.getDate() + now.getHours()) })
   }
   const run = () => void check().catch((error) => console.error('Không nhắc học được', error))
   const first = setTimeout(run, 20_000)

@@ -1,11 +1,31 @@
 import { RotateCw } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { StorageSize } from '../../shared/types'
 import { core } from '../api'
 import { AppHeader } from '../components/AppHeader'
 import { DiagnosticsSection, ShortcutField, ShortcutSection } from '../components/settings'
 import { AppLayout } from '../components/AppLayout'
 import { IconButton } from '../components/ui/IconButton'
 import { useCore } from '../store'
+
+/** Đơn vị theo kiểu Finder: 1 GB = 1000 MB. */
+const readable = (bytes: number) => {
+  const [value, unit] = bytes >= 1e9 ? [bytes / 1e9, 'GB'] : [bytes / 1e6, 'MB']
+  return `${value.toLocaleString('vi-VN', { maximumFractionDigits: unit === 'GB' ? 2 : 0 })} ${unit}`
+}
+
+function Storage() {
+  const report = useCore((s) => s.report)
+  const [size, setSize] = useState<StorageSize | null>(null)
+  useEffect(() => void core.storage.size().then(setSize).catch(report), [])
+  return (
+    <p className="text-neutral-500">
+      {!size ? 'Đang tính dung lượng…'
+        : size.app === null ? `Dữ liệu chiếm ${readable(size.data)}`
+        : `Dung lượng ${readable(size.app + size.data)} · app ${readable(size.app)}, dữ liệu ${readable(size.data)}`}
+    </p>
+  )
+}
 
 function Version() {
   const update = useCore((s) => s.update)
@@ -23,6 +43,7 @@ function Version() {
             : update.state === 'available' ? 'Có bản cập nhật mới'
             : `Đóng gói ${new Date(update.builtAt).toLocaleString('vi-VN')}${checked && update.state === 'current' ? ' · đang là bản mới nhất' : ''}`}
         </p>
+        <Storage />
       </div>
       {update.state !== 'unsupported' && (
         <IconButton icon={RotateCw} size={14} className="ib-mini" align="right" tip={{ title: 'Kiểm tra cập nhật' }} onClick={check} />

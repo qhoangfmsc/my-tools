@@ -14,7 +14,7 @@ const MIN_ANSWERS = 5
 
 function advice(stats: Record<Skill, [number, number]>) {
   const measured = (Object.entries(stats) as [Skill, [number, number]][]).filter(([, s]) => s[0] >= MIN_ANSWERS).sort((a, b) => percent(a[1]) - percent(b[1]))
-  if (!measured.length) return 'Chưa đủ dữ liệu. Làm thêm vài lượt ôn để Clove chỉ ra chỗ yếu.'
+  if (!measured.length) return 'Chưa đủ dữ liệu. Làm thêm vài lượt ôn để Globe chỉ ra chỗ yếu.'
   const [skill, value] = measured[0]!
   const missing = (['listening', 'speaking'] as const).find((s) => stats[s][0] < MIN_ANSWERS)
   const weak = percent(value) >= 80 ? 'Các kỹ năng đã đo đều từ 80% trở lên.' : `Yếu nhất lúc này: ${SKILLS[skill]} (${percent(value)}%). Ưu tiên luyện phần này.`
@@ -94,7 +94,7 @@ export function ProgressView() {
               )
             })}
           </div>
-          {progress.history.slice(0, 10).map((h, i) => <p key={i} className="flex justify-between gap-2 rounded-2xl bg-petal px-3 py-2"><span className="truncate">{h.label}</span><span className="shrink-0 text-neutral-500">{result(h)}{h.total > 0 && h.level ? ` · ${h.level}` : ''} · {h.date}</span></p>)}
+          {progress.history.slice(0, 10).map((h, i) => <p key={i} className="flex justify-between gap-2 rounded-2xl bg-petal px-3 py-2"><span className="truncate">{h.label.replace('Clove', 'Globe')}</span><span className="shrink-0 text-neutral-500">{result(h)}{h.total > 0 && h.level ? ` · ${h.level}` : ''} · {h.date}</span></p>)}
         </Fold>
       )}
 

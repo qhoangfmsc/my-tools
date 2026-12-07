@@ -57,6 +57,8 @@ export class MainWindow {
       }
     })
     this.configure()
+    // Mở app thì cửa sổ thường luôn về cỡ mặc định, ra giữa màn hình chính. Overlay vẫn ở chỗ người dùng đặt.
+    if (mode === 'window') this.centre()
 
     const window = this.window
     const scheduleSave = () => {
@@ -85,6 +87,17 @@ export class MainWindow {
     const devUrl = process.env.ELECTRON_RENDERER_URL
     if (devUrl) void window.loadURL(devUrl)
     else void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+  }
+
+  /** Không dùng window.center(): trên macOS nó đặt cửa sổ lệch lên trên. */
+  private centre() {
+    const { workArea } = screen.getPrimaryDisplay()
+    const [width, height] = MODES.window.min
+    this.window.setBounds({
+      width, height,
+      x: workArea.x + Math.max(0, Math.round((workArea.width - width) / 2)),
+      y: workArea.y + Math.max(0, Math.round((workArea.height - height) / 2))
+    })
   }
 
   show(): void {

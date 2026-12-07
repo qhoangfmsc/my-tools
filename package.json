@@ -10,7 +10,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "package": "electron-vite build && electron-builder --mac --dir",
-    "app": "npm run db:migrate && npm run package && open dist/mac-arm64/Clove\\ Help.app",
+    "app": "npm run db:migrate && npm run package && open dist/mac-arm64/Our\\ Globe.app",
     "install-app": "bash scripts/install.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

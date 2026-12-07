@@ -10,7 +10,7 @@ export const THINK_SECONDS = 30
 export const EXTRA_SECONDS = 10
 /** Trần của cả buổi ôn. */
 export const MAX_MINUTES = 30
-/** Phút làm bài cho một câu (đọc, trả lời, nghe Clove nhận xét), không tính lúc ngồi suy nghĩ. */
+/** Phút làm bài cho một câu (đọc, trả lời, nghe Globe nhận xét), không tính lúc ngồi suy nghĩ. */
 const MINUTES_PER_QUESTION = 0.33
 /** Phần câu nói tối đa trong đề. */
 const SPEAK_SHARE = 0.1

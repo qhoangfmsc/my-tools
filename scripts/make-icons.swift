@@ -87,5 +87,4 @@ func export(_ path: String, canvas: Int, fill: CGFloat, plate: Bool = false) {
 // macOS không cho icon app trong suốt: nó tự lót một tấm xám, nên ta lót nền trắng.
 export("build/icon.png", canvas: 1024, fill: 0.7, plate: true) // icon app
 export("src/core/renderer/assets/app-icon.png", canvas: 256, fill: 1) // trong giao diện và tab mép màn hình
-export("resources/icons/splash.png", canvas: 512, fill: 1) // màn khởi động: chỉ có hình, trong suốt
 export("resources/icons/tray.png", canvas: 36, fill: 1)    // menu bar, 18pt @2x

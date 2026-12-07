@@ -14,7 +14,7 @@ function EdgeButton() {
   const [{ out, side, dragging, activity }, setState] = useState<EdgeState>({ out: false, side: 'right', dragging: false, activity: 'idle' })
   useEffect(() => window.edge.onState(setState), [])
   return (
-    <button type="button" aria-label="Mở lại Clove Help" title={dragging ? undefined : 'Bấm để mở, kéo để dời chỗ'}
+    <button type="button" aria-label="Mở lại Our Globe" title={dragging ? undefined : 'Bấm để mở, kéo để dời chỗ'}
       className={`edge edge-${side} ${out ? 'edge-out' : ''} ${dragging ? 'edge-drag' : ''}`}
       onPointerDown={(e) => {
         if (e.button !== 0) return

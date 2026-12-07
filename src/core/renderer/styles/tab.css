@@ -10,7 +10,7 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: trans
 }
 .edge-right { right: 4px; transform: translateX(22px); }
 .edge-left { left: 4px; transform: translateX(-22px); }
-.edge-out { transform: translateX(0); opacity: 1; box-shadow: 0 0 0 2px #3b72c4, 0 3px 9px rgb(0 0 0 / 0.3); }
+.edge-out { transform: translateX(0); opacity: 1; box-shadow: 0 0 0 2px #479fd8, 0 3px 9px rgb(0 0 0 / 0.3); }
 .edge-drag { cursor: grabbing; transition: none; }
 .edge img { display: block; pointer-events: none; }
 .dot { position: absolute; top: -2px; left: -2px; width: 10px; height: 10px; border-radius: 50%; background: #fbbf24; border: 2px solid #fff; }

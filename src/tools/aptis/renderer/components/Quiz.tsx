@@ -10,7 +10,7 @@ import { useAptis, type Session } from '../store'
 import { Back, Bar, clock, PAGE, Say, useCountdown } from './ui'
 import { Heard, MicButton } from './Voice'
 import { plain, reaction, type Beat } from '../../shared/teacher'
-import { CloveFace } from './CloveFace'
+import { GlobeFace } from './GlobeFace'
 
 export interface Outcome {
   ok: boolean
@@ -50,7 +50,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
   const latest = useRef(results)
   latest.current = results
   const [queue, setQueue] = useState(session.questions)
-  // Lúc học liền mạch, cô Clove khen hoặc cà khịa sau mỗi câu.
+  // Lúc học liền mạch, cô Globe khen hoặc cà khịa sau mỗi câu.
   const [beat, setBeat] = useState<Beat | null>(null)
   const combo = useRef(0)
   // Khung chấm dài ra thì cuộn theo, không để nút "Câu tiếp" khuất dưới mép.
@@ -128,7 +128,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
           <p className="flex items-center gap-1.5 font-semibold">{skipped ? 'Đã bỏ qua' : outcome.ok ? <><Check size={16} />Chính xác</> : <><X size={16} />Chưa đúng, câu này sẽ vào phần ôn lại</>}</p>
           {beat && (
             <div className="flex items-center gap-2">
-              <CloveFace mood={beat.face} effect={beat.effect} className="w-[64px] shrink-0" />
+              <GlobeFace mood={beat.face} effect={beat.effect} className="w-[64px] shrink-0" />
               <p className="rounded-2xl rounded-bl-sm bg-white px-3 py-2 text-ink">{plain(beat.text)}</p>
             </div>
           )}
@@ -264,7 +264,7 @@ interface BodyProps {
   onBusy?: (busy: boolean) => void
 }
 
-/** Đề bài và chỗ trả lời, dùng chung cho quiz thường và buổi ôn với Clove. */
+/** Đề bài và chỗ trả lời, dùng chung cho quiz thường và buổi ôn với Globe. */
 export function QuestionBody({ question, outcome, onAnswer, removed, onBusy }: BodyProps) {
   return (
     <div className="space-y-3">

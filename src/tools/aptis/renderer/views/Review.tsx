@@ -1,4 +1,4 @@
-/** Buổi ôn với cô Clove: dặn dò, đếm 3-2-1, hỏi từng câu có gợi ý, rồi nhận xét. */
+/** Buổi ôn với cô Globe: dặn dò, đếm 3-2-1, hỏi từng câu có gợi ý, rồi nhận xét. */
 import { Check, LoaderCircle, Play, SkipForward, Timer, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '../../../../core/renderer/store'
@@ -7,7 +7,7 @@ import { streak } from '../../shared/progress'
 import type { Question } from '../../shared/quiz'
 import { buildReview, EXTRA_SECONDS, PARTS, partOf, THINK_SECONDS, type Part, type ReviewPlan } from '../../shared/review'
 import { briefing, closing, COUNTDOWN, cue, hint, plain, reaction, rest, REST_SECONDS, type Beat } from '../../shared/teacher'
-import { CloveFace } from '../components/CloveFace'
+import { GlobeFace } from '../components/GlobeFace'
 import { grade, QuestionBody, rightAnswer, Summary, type Outcome } from '../components/Quiz'
 import { Back, Bar, clock, PAGE, Say, useCountdown } from '../components/ui'
 import { hasVietnameseVoice, narrate, speak, stopSpeaking } from '../speech'
@@ -58,11 +58,11 @@ export function Review() {
   return <End plan={stage.plan} results={stage.results} onClose={leave} />
 }
 
-/** Clove và bong bóng lời thoại. */
+/** Globe và bong bóng lời thoại. */
 function Teacher({ beat, mood, size = 'w-[190px]' }: { beat: Beat; mood?: Beat['face']; size?: string }) {
   return (
     <div className="flex items-end gap-3 rounded-[24px] bg-gradient-to-b from-blush to-petal px-3 pt-2">
-      <CloveFace mood={mood ?? beat.face} effect={mood ? undefined : beat.effect} className={size} />
+      <GlobeFace mood={mood ?? beat.face} effect={mood ? undefined : beat.effect} className={size} />
       <p role="status" className="mb-3 min-w-0 flex-1 self-center rounded-2xl rounded-bl-sm bg-white px-3.5 py-2.5 text-[13px] leading-relaxed">{plain(beat.text)}</p>
     </div>
   )
@@ -75,7 +75,7 @@ function Loading({ onSkip, onExit }: { onSkip: () => void; onExit: () => void })
   useEffect(() => narrate(beat), [])
   return (
     <div className={`${PAGE} text-center`}>
-      <div className="text-left"><Back onClick={onExit}>Ôn bài với cô Clove</Back></div>
+      <div className="text-left"><Back onClick={onExit}>Ôn bài với cô Globe</Back></div>
       <Teacher beat={beat} />
       <p className="flex items-center justify-center gap-2"><LoaderCircle size={14} className="animate-spin" />AI đang soạn câu mới, thường mất khoảng 1 phút.</p>
       <button type="button" className="btn btn-soft" onClick={onSkip}>Không đợi, dùng đề có sẵn</button>
@@ -91,7 +91,7 @@ function Briefing({ plan, error, onRetry, onReady, onExit }: { plan: ReviewPlan;
   const ai = plan.questions.filter((q) => q.ai).length
   return (
     <div className={`${PAGE} text-center`}>
-      <div className="text-left"><Back onClick={onExit}>Ôn bài với cô Clove</Back></div>
+      <div className="text-left"><Back onClick={onExit}>Ôn bài với cô Globe</Back></div>
       <Teacher beat={beats[at]!} />
       <div className="flex items-center justify-center gap-1.5">
         {beats.map((_, i) => <button key={i} type="button" aria-label={`Lời dặn ${i + 1}`} onClick={() => setAt(i)} className={`h-1.5 w-6 cursor-pointer rounded-full ${i <= at ? 'bg-brand' : 'bg-blush'}`} />)}
@@ -105,7 +105,7 @@ function Briefing({ plan, error, onRetry, onReady, onExit }: { plan: ReviewPlan;
         <p className="text-[12px] text-neutral-500">Mỗi câu {THINK_SECONDS} giây, hết giờ có gợi ý và thêm {EXTRA_SECONDS} giây.</p>
       </div>
       {error && <p className="rounded-2xl bg-amber-50 p-2.5 text-amber-800">Chưa soạn được câu mới nên hôm nay dùng đề có sẵn: {error} <button type="button" className="chip" onClick={onRetry}>Thử soạn lại</button></p>}
-      {!hasVietnameseVoice() && <p className="text-[11px] text-neutral-500">Máy chưa có giọng tiếng Việt nên Clove chỉ hiện chữ. Cài thêm ở System Settings → Accessibility → Spoken Content.</p>}
+      {!hasVietnameseVoice() && <p className="text-[11px] text-neutral-500">Máy chưa có giọng tiếng Việt nên Globe chỉ hiện chữ. Cài thêm ở System Settings → Accessibility → Spoken Content.</p>}
       <button type="button" className="btn w-full !py-3 !text-[15px]" onClick={onReady}><Play size={16} />Mình sẵn sàng!</button>
     </div>
   )
@@ -125,7 +125,7 @@ function Countdown({ onDone }: { onDone: () => void }) {
   }, [at])
   return (
     <div className={`${PAGE} flex flex-1 flex-col items-center justify-center`}>
-      <CloveFace mood={beat.face} effect={beat.effect} className="w-[260px]" />
+      <GlobeFace mood={beat.face} effect={beat.effect} className="w-[260px]" />
       <p key={at} aria-live="assertive" className="text-[64px] font-bold text-brand">{3 - at > 0 ? 3 - at : 'Bắt đầu!'}</p>
     </div>
   )
@@ -148,7 +148,7 @@ function Lesson({ plan, onExit, onDone }: { plan: ReviewPlan; onExit: () => void
     if (ended.current) return
     ended.current = true
     const counted = results.current.slice(0, first).filter((r) => r.cards.length)
-    if (counted.length) void act({ type: 'finish', kind: 'review', label: 'Ôn với cô Clove', correct: counted.filter((r) => r.ok).length, total: counted.length })
+    if (counted.length) void act({ type: 'finish', kind: 'review', label: 'Ôn với cô Globe', correct: counted.filter((r) => r.ok).length, total: counted.length })
   }
   const leave = () => {
     // Đã làm quá nửa thì vẫn tính là hôm nay có ôn.
@@ -204,7 +204,7 @@ function Rest({ beat, done, total, counted, onNext, onStop }: { beat: Beat; done
   useEffect(() => narrate(beat), [])
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood={beat.face} effect={beat.effect} className="mx-auto w-[180px]" />
+      <GlobeFace mood={beat.face} effect={beat.effect} className="mx-auto w-[180px]" />
       <p role="status" className="rounded-2xl bg-blush px-4 py-3 leading-relaxed">{plain(beat.text)}</p>
       <p className="text-[12px] text-neutral-500">Xong {Math.min(done, total)}/{total} vòng</p>
       <Bar value={Math.min(done, total)} max={total} label="Vòng đã xong" />
@@ -252,7 +252,7 @@ function Turn({ questions, index, part, first, onAnswer, onNext }: { questions: 
     return narrate(beat, () => (phase === 'done' ? setSpoken(true) : setPhase((p) => (p === 'cue' ? 'think' : p === 'hint' ? 'extra' : p))))
   }, [beat])
 
-  // Buổi ôn chạy một mạch: Clove nhận xét xong thì tự sang câu.
+  // Buổi ôn chạy một mạch: Globe nhận xét xong thì tự sang câu.
   const advance = useRef(onNext)
   advance.current = onNext
   useEffect(() => {
@@ -340,7 +340,7 @@ function End({ plan, results, onClose }: { plan: ReviewPlan; results: Outcome[];
   return (
     <div className={`${FRAME} min-h-0 flex-1`}>
       <Teacher beat={beat} size="w-[140px]" />
-      <Summary session={{ kind: 'review', label: 'Ôn với cô Clove', questions: plan.questions.slice(0, results.length) }} results={results.slice(0, plan.questions.length)} onClose={onClose} closeLabel="Về màn chính" />
+      <Summary session={{ kind: 'review', label: 'Ôn với cô Globe', questions: plan.questions.slice(0, results.length) }} results={results.slice(0, plan.questions.length)} onClose={onClose} closeLabel="Về màn chính" />
     </div>
   )
 }

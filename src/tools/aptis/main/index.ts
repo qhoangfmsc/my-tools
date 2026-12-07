@@ -103,11 +103,11 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     return work
   })
 
-  // Giữ một tiến trình Claude cho cuộc trò chuyện đang diễn ra để Clove đáp nhanh.
+  // Giữ một tiến trình Claude cho cuộc trò chuyện đang diễn ra để Globe đáp nhanh.
   const chatter = provider(DEFAULT_MODEL, CHATTER, 60_000)
   let chatting = false
   handle('ai:chat', [chatInput], ({ conversation, ...input }) => track(async () => {
-    if (chatting) throw new Error('Clove đang trả lời, đợi một chút')
+    if (chatting) throw new Error('Globe đang trả lời, đợi một chút')
     chatting = true
     try {
       const { text } = await chatter.send({ appSessionId: conversation, claudeSessionId: null, prompt: JSON.stringify({ ...input, turns: input.turns.slice(-8) }), onDelta: () => {} })

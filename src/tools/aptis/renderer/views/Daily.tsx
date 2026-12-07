@@ -12,7 +12,7 @@ import { NEW_WORDS, wordsExhausted } from '../../shared/words'
 import { plan, sessionFinished, streak, wordsDone } from '../../shared/progress'
 import { aiQuestion, type Question } from '../../shared/quiz'
 import { breather, gate, saved } from '../../shared/teacher'
-import { CloveFace } from '../components/CloveFace'
+import { GlobeFace } from '../components/GlobeFace'
 import type { Outcome } from '../components/Quiz'
 import { Back, Bar, PAGE } from '../components/ui'
 import { narrate, stopSpeaking } from '../speech'
@@ -166,7 +166,7 @@ export function Daily() {
 
 const Fill = ({ children }: { children: React.ReactNode }) => <div className="flex min-h-0 flex-1 flex-col">{children}</div>
 
-/** Vừa học xong một nội dung: đã tick, Clove khen; học tiếp hoặc dừng ở đây đều được. */
+/** Vừa học xong một nội dung: đã tick, Globe khen; học tiếp hoặc dừng ở đây đều được. */
 function Saved({ legs, at, onNext, onStop }: { legs: Leg[]; at: number; onNext: () => void; onStop: () => void }) {
   const progress = useAptis((s) => s.progress)
   const today = useAptis((s) => s.today)
@@ -176,10 +176,10 @@ function Saved({ legs, at, onNext, onStop }: { legs: Leg[]; at: number; onNext: 
   const done = legs.filter((leg) => (leg === null ? wordsDone(progress, today) : leg in progress.learned)).length
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
+      <GlobeFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
       <p role="status" className="rounded-2xl bg-blush px-4 py-3 leading-relaxed">{beat.text}</p>
       <p className="flex items-center justify-center gap-2 text-[15px] font-semibold"><span className="grid size-5 place-items-center rounded-full bg-emerald-500 text-white"><Check size={13} /></span>Đã học: {legName(legs[at]!)}</p>
-      <p className="text-[12px] text-neutral-500">Đã vào sổ ôn, mai Clove sẽ hỏi lại · {done}/{legs.length} nội dung của buổi</p>
+      <p className="text-[12px] text-neutral-500">Đã vào sổ ôn, mai Globe sẽ hỏi lại · {done}/{legs.length} nội dung của buổi</p>
       <button type="button" className="btn w-full !py-3" onClick={onNext}>Học tiếp: {after === undefined ? '' : legName(after)}<ArrowRight size={15} /></button>
       <button type="button" className="btn btn-soft" onClick={onStop}>Dừng ở đây, phần còn lại để lần sau</button>
     </div>
@@ -195,7 +195,7 @@ function Pausing({ legs, drilling, onBack, onExercises, onStop }: { legs: Leg[];
   const left = rows.length - learnedCount
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood="normal" className="mx-auto w-[130px]" />
+      <GlobeFace mood="normal" className="mx-auto w-[130px]" />
       <p className="text-[18px] font-semibold">{left ? 'Dừng học ở đây nhé?' : 'Học xong hết rồi'}</p>
       <p className="text-neutral-500">{left ? `Đã học ${learnedCount}/${rows.length} nội dung. Nội dung đã học đã được tick và nằm trong sổ ôn; phần chưa học sẽ được học đầu tiên ở lần sau.` : 'Mọi nội dung của buổi đều đã tick.'}</p>
       <ul className="space-y-1.5 text-left">
@@ -214,13 +214,13 @@ function Pausing({ legs, drilling, onBack, onExercises, onStop }: { legs: Leg[];
   )
 }
 
-/** Học xong các bước: Clove báo sắp tới bài tập cuối buổi. */
+/** Học xong các bước: Globe báo sắp tới bài tập cuối buổi. */
 function Gate({ onNext, onRest }: { onNext: () => void; onRest: () => void }) {
   const [beat] = useState(gate)
   useEffect(() => narrate(beat), [])
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
+      <GlobeFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
       <p role="status" className="rounded-2xl bg-blush px-4 py-3 leading-relaxed">{beat.text}</p>
       <button type="button" className="btn w-full !py-3" onClick={onNext}>Làm bài tập<ArrowRight size={15} /></button>
       <button type="button" className="btn btn-soft" onClick={onRest}>Nghỉ chút, lát làm tiếp</button>
@@ -239,7 +239,7 @@ function Break({ lesson, at, after, onNext, onRest }: { lesson: Lesson; at: numb
   useEffect(() => narrate(beat), [])
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
+      <GlobeFace mood={beat.face} effect={beat.effect} className="mx-auto w-[170px]" />
       <p role="status" className="rounded-2xl bg-blush px-4 py-3 leading-relaxed">{beat.text}</p>
       <p className="text-[15px] font-semibold">{ticked ? `✓ Xong chương “${lesson.title}”` : `Chương “${lesson.title}” để lần sau`}</p>
       {topic && (
@@ -272,7 +272,7 @@ function Mix({ lessons, run }: { lessons: Lesson[]; run: Run }) {
   if (questions) return <Drill label="Trộn lại cho nhớ" questions={questions} run={run} />
   return (
     <div className={`${PAGE} text-center`}>
-      <p className="flex items-center justify-center gap-2 py-4"><LoaderCircle size={15} className="animate-spin" />Clove đang trộn đề, đợi vài giây thôi.</p>
+      <p className="flex items-center justify-center gap-2 py-4"><LoaderCircle size={15} className="animate-spin" />Globe đang trộn đề, đợi vài giây thôi.</p>
       <button type="button" className="btn btn-soft" onClick={() => setQuestions(mixDrill(lessons, []))}>Làm luôn bằng câu có sẵn</button>
     </div>
   )
@@ -287,7 +287,7 @@ function Finish({ lessons, again, resume }: { lessons: Lesson[]; again: () => vo
   }
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood={finished ? 'love' : 'happy'} className="mx-auto w-[160px]" />
+      <GlobeFace mood={finished ? 'love' : 'happy'} className="mx-auto w-[160px]" />
       <p className="text-[18px] font-semibold">{finished ? 'Hôm nay học vậy là đủ rồi 🎉' : `Đã học ${ticked}/${lessons.length} chương`}</p>
       <p className="text-neutral-500">Chuỗi {streak(progress.days, today).current} ngày.{finished ? ' Mai mình học tiếp nha.' : ' Phần chưa học sẽ được học đầu tiên lần sau.'}</p>
       {withWords && <p className="rounded-2xl bg-petal p-2.5">{worded ? '✓' : '○'} 📖 {NEW_WORDS} từ{worded ? ' đã vào sổ ôn' : ' chưa học'}</p>}

@@ -51,7 +51,7 @@ const shadow = (list: [string, string?][]) => <Carousel items={list.map(([en, vi
 
 function TalkButton({ title, hints }: { title: string; hints: string[] }) {
   const open = useAptis((s) => s.open)
-  return <button type="button" className="btn btn-soft w-full !py-2.5" onClick={() => open({ name: 'talk', topic: { title, hints } })}><MessageCircle size={14} />Trò chuyện tự do với Clove về chủ đề này</button>
+  return <button type="button" className="btn btn-soft w-full !py-2.5" onClick={() => open({ name: 'talk', topic: { title, hints } })}><MessageCircle size={14} />Trò chuyện tự do với Globe về chủ đề này</button>
 }
 
 /** Một lượt luyện liền mạch: đúng tự sang câu, sai thì hỏi lại. */
@@ -85,7 +85,7 @@ function Fresh({ lesson, run }: { lesson: Lesson; run: Run }) {
     <div className={`${PAGE} text-center`}>
       {state.error
         ? <p className="rounded-2xl bg-amber-50 p-3 text-amber-800">Chưa soạn được câu mới: {state.error}</p>
-        : <p className="flex items-center justify-center gap-2 py-4"><LoaderCircle size={15} className="animate-spin" />Clove đang soạn câu mới giống bài vừa học, thường mất khoảng 1 phút.</p>}
+        : <p className="flex items-center justify-center gap-2 py-4"><LoaderCircle size={15} className="animate-spin" />Globe đang soạn câu mới giống bài vừa học, thường mất khoảng 1 phút.</p>}
       <div className="flex justify-center gap-2">
         {state.error && <button type="button" className="btn" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>}
         <button type="button" className="btn btn-soft" onClick={() => setState({ local: true })}>Không đợi, luyện thêm bằng đề có sẵn</button>

@@ -1,13 +1,13 @@
-/** Màn đầu: Clove chào và hai việc của hôm nay, ôn tập và học bài mới; việc nên làm tiếp được tô đậm. */
+/** Màn đầu: Globe chào và hai việc của hôm nay, ôn tập và học bài mới; việc nên làm tiếp được tô đậm. */
 import { BookOpen, Check, ChevronRight, Circle, Flame, MessageCircle, Plus, RotateCcw, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { greeting } from '../../shared/clove'
+import { greeting } from '../../shared/globe'
 import { PATH, TOPICS, topicOf } from '../../shared/content/path'
 import { sessionMinutes } from '../../shared/drill'
 import { plan, streak } from '../../shared/progress'
 import { estimateMinutes, tierOf } from '../../shared/review'
 import { NEW_WORDS, wordsExhausted } from '../../shared/words'
-import { CloveFace } from '../components/CloveFace'
+import { GlobeFace } from '../components/GlobeFace'
 import { PAGE } from '../components/ui'
 import { speak } from '../speech'
 import { useAptis } from '../store'
@@ -43,7 +43,7 @@ export function Home() {
   const tasks: Task[] = [
     {
       title: reviewable ? `Ôn tập · ~${estimateMinutes(tier.size)} phút` : 'Ôn tập', icon: RotateCcw, done: reviewed, run: reviewable ? () => open({ name: 'review' }) : null,
-      detail: !reviewable ? 'Mở ra sau bài đầu tiên của bạn' : reviewed ? 'Đã ôn hôm nay · bấm để ôn thêm' : `Bài cũ và từ đã học, cùng cô Clove · độ khó ${tier.level}/5 “${tier.name}”`
+      detail: !reviewable ? 'Mở ra sau bài đầu tiên của bạn' : reviewed ? 'Đã ôn hôm nay · bấm để ôn thêm' : `Bài cũ và từ đã học, cùng cô Globe · độ khó ${tier.level}/5 “${tier.name}”`
     },
     {
       title: lessonTitle, icon: BookOpen, done: finished, rows,
@@ -64,7 +64,7 @@ export function Home() {
   return (
     <div className={PAGE}>
       <div className="flex items-end gap-3 rounded-[24px] bg-gradient-to-b from-blush to-petal p-3 pb-0">
-        <CloveFace mood={allDone ? 'love' : checkedIn ? 'happy' : 'normal'} className="w-[150px]" />
+        <GlobeFace mood={allDone ? 'love' : checkedIn ? 'happy' : 'normal'} className="w-[150px]" />
         <div className="min-w-0 flex-1 space-y-2 pb-3">
           <button type="button" title="Nghe" className="block cursor-pointer rounded-2xl rounded-bl-sm bg-white px-3 py-2 text-left text-[13px] leading-relaxed" onClick={() => line.startsWith('Good') && speak(line.split('!')[0]!)}>{line}</button>
           <p className="flex items-center gap-1.5 text-[12px] text-neutral-600">
@@ -80,14 +80,14 @@ export function Home() {
           return (
             <li key={i} className="space-y-1.5">
               <button type="button" disabled={!task.run} onClick={() => task.run?.()} aria-current={marked ? 'step' : undefined}
-                className={`w-full cursor-pointer space-y-2.5 rounded-[22px] p-3.5 text-left transition disabled:cursor-default disabled:opacity-60 ${marked ? 'bg-brand text-white hover:brightness-110' : 'bg-petal enabled:hover:bg-blush'}`}>
+                className={`w-full cursor-pointer space-y-2.5 rounded-[22px] p-3.5 text-left transition disabled:cursor-default disabled:opacity-60 ${marked ? 'bg-blush ring-2 ring-brand/40 ring-inset hover:ring-brand/70' : 'bg-petal enabled:hover:bg-blush'}`}>
                 <span className="flex items-center gap-3">
                   <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${task.done ? 'bg-emerald-500 text-white' : 'bg-white text-brand'}`}>{task.done ? <Check size={18} /> : <task.icon size={18} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-semibold">{task.title}</span>
-                    <span className={`block truncate text-[12px] ${marked ? 'text-white/85' : 'text-neutral-500'}`}>{task.detail}</span>
+                    <span className={`block truncate text-[12px] ${marked ? 'text-ink/70' : 'text-neutral-500'}`}>{task.detail}</span>
                   </span>
-                  {marked && <ChevronRight size={18} className="shrink-0" />}
+                  {marked && <ChevronRight size={18} className="shrink-0 text-brand" />}
                 </span>
                 {task.rows?.map((row) => (
                   <span key={row.key} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-1.5 text-ink">
@@ -109,7 +109,7 @@ export function Home() {
         })}
       </ol>
 
-      <button type="button" className="btn btn-soft w-full !py-2.5" onClick={() => open({ name: 'talk', topic: null })}><MessageCircle size={15} />Nói chuyện tiếng Anh với Clove</button>
+      <button type="button" className="btn btn-soft w-full !py-2.5" onClick={() => open({ name: 'talk', topic: null })}><MessageCircle size={15} />Nói chuyện tiếng Anh với Globe</button>
     </div>
   )
 }

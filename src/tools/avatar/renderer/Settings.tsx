@@ -9,10 +9,10 @@ import { useAvatar } from './store'
 
 /** Ô caro: ký hiệu quen thuộc của nền trong suốt. */
 export const CHECKER = 'repeating-conic-gradient(#d4d4d8 0 25%, #fff 0 50%) 0 0 / 14px 14px'
-const TALK = '#3b72c4'
+const TALK = '#479fd8'
 const COLORS = ['#d97706', '#e11d48', '#9333ea', '#0d9488', '#65a30d', '#475569']
 
-/** Thanh âm lượng với các mốc: vượt vạch nào thì Clove phản ứng theo vạch đó. */
+/** Thanh âm lượng với các mốc: vượt vạch nào thì nhân vật phản ứng theo vạch đó. */
 function Meter({ level, marks }: { level: { current: number }; marks: { at: number; color: string; label: string }[] }) {
   const [value, setValue] = useState(0)
   useEffect(() => {
@@ -91,7 +91,7 @@ export function ReactionPanel() {
             className={`flex-1 cursor-pointer rounded-full px-2 py-1.5 text-[12px] font-medium ${settings.auto === auto ? 'bg-brand text-white' : 'text-neutral-500'}`}>{label}</button>
         ))}
       </div>
-      <p className="text-[11px] text-neutral-500">Bật tắt nhanh khi Clove đang ở ngoài màn hình: {keys(AUTO_KEY)}</p>
+      <p className="text-[11px] text-neutral-500">Bật tắt nhanh khi nhân vật đang ở ngoài màn hình: {keys(AUTO_KEY)}</p>
       {settings.auto && (
         <>
           {settings.rules.map((rule) => (
@@ -132,8 +132,8 @@ export function LookPanel() {
             style={{ background: b.id === 'none' ? CHECKER : b.color }} onClick={() => update({ background: b.id })} />
         ))}
       </div>
-      <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="size-4 accent-brand" checked={settings.onTop} onChange={(e) => update({ onTop: e.target.checked })} />Clove luôn nổi trên các cửa sổ khác</label>
-      {settings.background === 'none' && <p className="text-[11px] leading-relaxed text-neutral-500">Chỉ còn mình Clove trên màn hình, kéo đặt đâu cũng được. Nếu đưa vào OBS mà phía sau bị đen thì đặt thêm một ảnh nền bên dưới, hoặc dùng nền xanh lá kèm bộ lọc Chroma Key.</p>}
+      <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="size-4 accent-brand" checked={settings.onTop} onChange={(e) => update({ onTop: e.target.checked })} />Nhân vật luôn nổi trên các cửa sổ khác</label>
+      {settings.background === 'none' && <p className="text-[11px] leading-relaxed text-neutral-500">Chỉ còn mình nhân vật trên màn hình, kéo đặt đâu cũng được. Nếu đưa vào OBS mà phía sau bị đen thì đặt thêm một ảnh nền bên dưới, hoặc dùng nền xanh lá kèm bộ lọc Chroma Key.</p>}
     </Fold>
   )
 }

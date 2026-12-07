@@ -1,13 +1,12 @@
 appId: local.my-tools
 # Giữ tên không dấu: Electron sập khi khởi động nếu tên gói có dấu tiếng Việt.
-productName: Clove Help
+productName: Our Globe
 directories:
   output: dist
 files:
   - out/**
   - package.json
   - resources/icons/tray.png
-  - resources/icons/splash.png
   # electron-builder mặc định bỏ qua thư mục client do Prisma sinh ra.
   - from: node_modules/.prisma
     to: node_modules/.prisma

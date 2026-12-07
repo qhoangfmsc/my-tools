@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { core } from './api'
-import { Splash } from './components/Splash'
+import { Flight } from './components/Flight'
 import { ErrorToast } from './components/ErrorToast'
 import { ToolScreen } from './components/LockGate'
 import { isLocked } from '../shared/lock'
@@ -10,7 +10,8 @@ import { CoreSettingsView } from './views/CoreSettings'
 import { Home } from './views/Home'
 
 export function App() {
-  const { screen, errors, dismiss, init, opening } = useCore()
+  const { screen, errors, dismiss, init, opening, places } = useCore()
+  const destination = rendererTools.find((t) => t.info.id === opening)
   const wide = useCore((s) => s.settings.windowMode === 'window')
   // Tool cần cửa sổ rộng hơn thì phóng to khi vào, ra khỏi tool thì về cỡ cũ.
   const size = rendererTools.find((t) => screen.name === 'tool' && t.info.id === screen.id)?.info.windowSize
@@ -38,7 +39,7 @@ export function App() {
   return (
     <main className={`phone ${wide ? 'wide' : ''}`}>
       {screen.name === 'tool' ? <ToolScreen key={screen.id} id={screen.id} /> : screen.name === 'settings' ? <CoreSettingsView /> : <Home />}
-      {opening && <Splash text={`Chờ Clove chuẩn bị ${rendererTools.find((t) => t.info.id === opening)?.info.name ?? 'app'} cho Sếp nha…`} />}
+      {opening && <Flight name={destination?.info.name ?? 'app'} place={places[opening]} icon={destination?.icon} />}
       {errors.length > 0 && (
         <div className="absolute inset-x-3 top-14 z-40 space-y-1.5">
           {errors.map((error, i) => <ErrorToast key={error} message={error} onClose={() => dismiss(i)} />)}

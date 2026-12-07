@@ -6,7 +6,7 @@ import { topicOf } from '../../shared/content/path'
 import { chapterCards, chapterMinutes } from '../../shared/drill'
 import { chapterScore, statusOf, streak } from '../../shared/progress'
 import { cardsOf } from '../../shared/quiz'
-import { CloveFace } from '../components/CloveFace'
+import { GlobeFace } from '../components/GlobeFace'
 import type { Outcome } from '../components/Quiz'
 import { Back, PAGE } from '../components/ui'
 import { stopSpeaking } from '../speech'
@@ -104,7 +104,7 @@ function Finish({ id, steps, jump }: { id: string; steps: Step[]; jump: (at: num
 
   return (
     <div className={`${PAGE} text-center`}>
-      <CloveFace mood={learned ? 'love' : 'happy'} className="mx-auto w-[180px]" />
+      <GlobeFace mood={learned ? 'love' : 'happy'} className="mx-auto w-[180px]" />
       <p className="text-[18px] font-semibold">{learned ? 'Chương này: Đã học ✓' : missing.length ? 'Còn vài phần chưa làm' : 'Đang lưu…'}</p>
       {score !== null && <p>Bài tập đúng <b>{Math.round(score * 100)}%</b>{score < 0.6 && ' — nên làm lại phần luyện trước khi đi tiếp.'}</p>}
       {learned

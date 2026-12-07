@@ -11,6 +11,7 @@ import { createIpc } from './ipc'
 import { createLock } from './lock'
 import { createCoreSettings } from './settings'
 import { ShortcutManager } from './shortcuts'
+import { storageSize } from './storage'
 import { ToolHost } from './tools/host'
 import { Updater } from './update/updater'
 import { EdgeTab } from './windows/edge-tab'
@@ -18,9 +19,9 @@ import { applyDockIcon, trayIcon } from './windows/icons'
 import { configurePermissions, MainWindow } from './windows/main-window'
 import { showSplash } from './windows/splash'
 
-const APP_TITLE = 'Clove Help'
-/** Màn khởi động hiện cố định chừng này rồi mới vào app. */
-const SPLASH_MS = 1800
+const APP_TITLE = 'Our Globe'
+/** Màn khởi động hiện chừng này, rồi tới đoạn kết lao vào trái đất và mở app. */
+const SPLASH_MS = 4000
 
 // Tên nội bộ quyết định thư mục dữ liệu: giữ nguyên dù tên hiển thị đổi.
 app.setName('my-tools')
@@ -99,6 +100,7 @@ async function run() {
   })
   ipc.handle('core:settings:shortcuts', [], () => shortcuts.status)
   ipc.handle('core:diagnostics:run', [], () => coreDiagnostics())
+  ipc.handle('core:storage:size', [], () => storageSize())
   ipc.handle('core:update:check', [], () => updater.check())
   ipc.handle('core:update:install', [], () => {
     if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi cập nhật')
@@ -109,7 +111,8 @@ async function run() {
   ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(PERMISSION_URLS[pane]))
 
   configurePermissions()
-  main = new MainWindow(settings.current.windowMode, () => quitting, splash.ready, () => splash.close())
+  const intro = splash.ready.then(() => splash.dive(main.window.getBounds()))
+  main = new MainWindow(settings.current.windowMode, () => quitting, intro, () => splash.close())
   // Ẩn app (ở chế độ nào cũng vậy) thì để lại tab nép mép màn hình; hiện lại thì cất tab.
   edgeTab = new EdgeTab(() => main.show())
   main.window.on('hide', () => !quitting && edgeTab?.show(main.window.getBounds()))

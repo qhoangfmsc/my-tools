@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemo } from '../src/tools/avatar/shared/demo'
+import { effective, toStored, type StoredSettings } from '../src/tools/avatar/shared/profile'
 import { DEFAULT_SETTINGS, type Rule } from '../src/tools/avatar/shared/types'
 import { createMouth, createReaction, limits, meterLevel, meterPosition, threshold } from '../src/tools/avatar/renderer/mouth'
 
@@ -55,5 +56,22 @@ describe('tự đổi trạng thái theo ngưỡng', () => {
   it('đổi qua lại giữa âm lượng và vị trí trên thanh', () => {
     expect(meterPosition(meterLevel(62))).toBeCloseTo(62)
     expect(meterPosition(5)).toBe(100)
+  })
+})
+
+describe('cài đặt riêng từng nhân vật', () => {
+  const old: StoredSettings = { ...DEFAULT_SETTINGS, sensitivity: 33, profiles: {} }
+  const save = (stored: StoredSettings, patch: Record<string, unknown>) => ({ ...stored, ...toStored(stored, patch) }) as StoredSettings
+
+  it('chỉnh nhân vật này không đụng nhân vật kia; chưa chỉnh thì lấy cài đặt cũ', () => {
+    const edited = save(old, { sensitivity: 80 })
+    expect(effective(edited).sensitivity).toBe(80)
+    expect(effective(save(edited, { character: 'clove' })).sensitivity).toBe(33)
+  })
+
+  it('micro dùng chung cho mọi nhân vật', () => {
+    const edited = save(old, { deviceId: 'mic' })
+    expect(effective(save(edited, { character: 'clove' })).deviceId).toBe('mic')
+    expect(edited.profiles).toEqual({})
   })
 })

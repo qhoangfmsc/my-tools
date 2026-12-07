@@ -47,12 +47,12 @@ export type ReviewItem = { card: string; why: string; hint?: string } & (
   | { type: 'speak'; prompt: string; target: string }
 )
 
-export interface Turn { who: 'clove' | 'me'; text: string }
+export interface Turn { who: 'globe' | 'me'; text: string }
 
 export interface ChatInput {
   conversation: string
   topic: string
-  /** Câu mẫu của chủ đề, để Clove hỏi đúng tầm. */
+  /** Câu mẫu của chủ đề, để Globe hỏi đúng tầm. */
   hints: string[]
   turns: Turn[]
 }

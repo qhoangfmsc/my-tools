@@ -58,9 +58,9 @@ export function TimeAxis({ items }: { items: Timeline[] }) {
             <text x="200" y="42" textAnchor="middle" fontSize="10" fill="#222a39">bây giờ</text>
             <text x="8" y="42" fontSize="10" fill="#737a88">quá khứ</text>
             <text x="392" y="42" textAnchor="end" fontSize="10" fill="#737a88">tương lai</text>
-            {item.span && <rect x={item.span[0] * 4} y="15" width={(item.span[1] - item.span[0]) * 4} height="14" rx="7" fill="#3b72c4" opacity="0.28" />}
-            {item.span && item.wave && <path d={`M${item.span[0] * 4 + 4} 22 ${'q4 -7 8 0 t8 0 '.repeat(Math.floor(((item.span[1] - item.span[0]) * 4 - 8) / 16))}`} fill="none" stroke="#3b72c4" strokeWidth="2" />}
-            {item.points?.map((p) => <circle key={p} cx={p * 4} cy="22" r="6" fill="#3b72c4" />)}
+            {item.span && <rect x={item.span[0] * 4} y="15" width={(item.span[1] - item.span[0]) * 4} height="14" rx="7" fill="#479fd8" opacity="0.28" />}
+            {item.span && item.wave && <path d={`M${item.span[0] * 4 + 4} 22 ${'q4 -7 8 0 t8 0 '.repeat(Math.floor(((item.span[1] - item.span[0]) * 4 - 8) / 16))}`} fill="none" stroke="#479fd8" strokeWidth="2" />}
+            {item.points?.map((p) => <circle key={p} cx={p * 4} cy="22" r="6" fill="#479fd8" />)}
           </svg>
           <figcaption className="text-[11px] text-neutral-500">{item.label}</figcaption>
         </figure>

@@ -105,20 +105,20 @@ export function parseReview(text: string, items: Material[]): ReviewItem[] {
   return good
 }
 
-// ---------- Trò chuyện với Clove ----------
+// ---------- Trò chuyện với Globe ----------
 
 export const chatInput = z.object({
   conversation: z.string().uuid(),
   topic: z.string().max(200),
   hints: z.array(z.string().max(300)).max(20),
-  turns: z.array(z.object({ who: z.enum(['clove', 'me']), text: z.string().max(1000) })).max(40)
+  turns: z.array(z.object({ who: z.enum(['globe', 'me']), text: z.string().max(1000) })).max(40)
 }).strict()
 
-export const CHATTER = `Bạn là Clove, cô bạn hoạt hình vui tính, đang luyện nói tiếng Anh với một người Việt trình độ A1–B1 về chủ đề "topic". "hints" là câu mẫu cùng chủ đề để bạn hỏi đúng tầm.
+export const CHATTER = `Bạn là Globe, bạn trái đất hoạt hình vui tính, đang luyện nói tiếng Anh với một người Việt trình độ A1–B1 về chủ đề "topic". "hints" là câu mẫu cùng chủ đề để bạn hỏi đúng tầm.
 Đầu vào có "turns": lịch sử trò chuyện, lượt "me" cuối là điều người học vừa nói (máy chép lời nên có thể sai chính tả). Nếu chưa có lượt nào, hãy chào và mở đầu bằng một câu hỏi dễ.
 Quy tắc: trả lời bằng tiếng Anh đơn giản, tối đa 2 câu ngắn, phản hồi ý người học rồi hỏi tiếp MỘT câu. Người học nói tiếng Việt hoặc bí thì gợi ý họ một câu tiếng Anh mẫu. Giữ nội dung phù hợp để học.
 ${JSON_ONLY}
-{"reply":"câu tiếng Anh của Clove","vi":"bản dịch tiếng Việt của reply","correction":{"better":"cách nói đúng, tự nhiên hơn cho câu vừa rồi của người học","why":"giải thích ngắn tiếng Việt"},"mood":"normal|happy|surprised|wink|love"}
+{"reply":"câu tiếng Anh của Globe","vi":"bản dịch tiếng Việt của reply","correction":{"better":"cách nói đúng, tự nhiên hơn cho câu vừa rồi của người học","why":"giải thích ngắn tiếng Việt"},"mood":"normal|happy|surprised|wink|love"}
 "correction" là null nếu câu của người học đã ổn hoặc chưa nói gì. Không bắt lỗi dấu câu, viết hoa. ${DATA_ONLY}`
 
 const chatSchema = z.object({

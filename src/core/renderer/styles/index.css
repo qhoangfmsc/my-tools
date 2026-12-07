@@ -11,11 +11,14 @@
   /* Nền trung tính, trắng là chính. */
   --color-ink: #222a39;
   --color-mist: #f5f6f8;
-  /* Primary (xanh dương): thao tác và trạng thái đang chọn / đang bật. */
-  --color-brand: #3b72c4;
-  --color-petal: #f4f8fd; /* nền thẻ, mục */
-  --color-blush: #e6f0fc; /* nền mục đang chọn, nút đang bật */
-  /* Secondary (hồng): chỉ dành cho những gì AI soạn ra. */
+  /* Primary (xanh trời): thao tác và trạng thái đang chọn / đang bật. */
+  --color-brand: #479fd8;
+  --color-petal: #f2f9fe; /* nền thẻ, mục */
+  --color-blush: #e1f3fd; /* nền mục đang chọn, nút đang bật */
+  /* Xanh lá cây cỏ, đi cùng xanh trời: nút phụ, tiêu đề mục, tên vùng đất. */
+  --color-leaf: #2f8a4c;
+  --color-leaf-soft: #e6f6e1;
+  /* Hồng: chỉ dành cho những gì AI soạn ra. */
   --color-accent: #b8436f;
   --color-accent-soft: #fdf1f5;
   --color-accent-line: #f5d5e1;
@@ -57,7 +60,7 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 
 
   .btn { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-[12px] font-semibold text-white transition active:scale-95 disabled:cursor-default disabled:opacity-50; }
-  .btn-soft { @apply bg-blush text-brand; }
+  .btn-soft { @apply bg-leaf-soft text-leaf; }
   .chip { @apply cursor-pointer rounded-full border border-black/10 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-500; }
   .chip-on { @apply border-brand/30 bg-blush text-brand; }
   .panel { @apply space-y-2 rounded-[20px] bg-petal p-3; }
@@ -74,17 +77,35 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
   .scroll::-webkit-scrollbar { width: 4px; }
   .scroll::-webkit-scrollbar-thumb { background: rgb(0 0 0 / 0.15); border-radius: 4px; }
   h1 { @apply text-[19px] font-semibold; }
-  h2 { @apply pt-1 text-[10px] font-semibold tracking-wider text-brand uppercase; }
+  h2 { @apply pt-1 text-[10px] font-semibold tracking-wider text-leaf uppercase; }
 
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
-/* Màn chờ: Clove nhún nhẹ, ba chấm nhảy lần lượt, cả màn hiện dần. */
-.splash { animation: fade 0.18s ease-out; }
-.hop { animation: hop 0.9s ease-in-out infinite; }
-.dot { animation: dot 0.9s ease-in-out infinite; }
+/* Cảnh đầu trang chủ: tia nắng quay, mây trôi, Globe bồng bềnh. */
+.scene-rays { transform-origin: 40px 40px; animation: scene-turn 18s linear infinite; }
+.scene-cloud { animation: scene-drift linear infinite; }
+.scene-bob { animation: scene-bob 3s ease-in-out infinite; }
+/* Câu hỏi mới trôi nhẹ vào. */
+.scene-say { animation: scene-say 0.25s ease-out; }
+@keyframes scene-say { from { opacity: 0; translate: 0 6px; } }
+@keyframes scene-turn { to { transform: rotate(360deg); } }
+@keyframes scene-drift { from { translate: -60px 0; } to { translate: 900px 0; } }
+@keyframes scene-bob { 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .scene-rays, .scene-cloud, .scene-bob, .scene-say { animation: none; } }
+
+/* Màn chuyển cảnh: mây trôi ngược, máy bay dập dềnh, đảo đích trôi vào. */
+.flight { animation: fade 0.35s ease-out; background: linear-gradient(#cfe6fd, #f5f6f8 85%); }
+.flight-cloud { animation: flight-cloud linear infinite; }
+.flight-plane { animation: flight-plane 1.1s ease-in-out infinite; }
+.flight-trail { animation: flight-trail 0.35s linear infinite; }
+.flight-land { animation: flight-land 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.flight-arrive { animation: flight-arrive 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes fade { from { opacity: 0; } }
-@keyframes hop { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.04); } }
-@keyframes dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .hop, .dot { animation: none; } }
+@keyframes flight-cloud { from { transform: translateX(330px); } to { transform: translateX(-60px); } }
+@keyframes flight-plane { 50% { transform: translateY(-7px) rotate(-1.5deg); } }
+@keyframes flight-trail { to { stroke-dashoffset: 12; } }
+@keyframes flight-land { from { opacity: 0; transform: translateX(110px); } }
+@keyframes flight-arrive { from { opacity: 0; transform: translate(-90px, 18px); } }
+@media (prefers-reduced-motion: reduce) { .flight-cloud, .flight-plane, .flight-trail, .flight-land, .flight-arrive { animation: none; } }

@@ -1,4 +1,4 @@
-# Clove Help
+# Our Globe
 
 App máy tính chứa nhiều mini app cá nhân. Mở app là tới màn chào để chọn app; mọi mini app dùng chung cửa sổ, chế độ overlay, menu bar, phím tắt và tự cập nhật.
 
@@ -6,8 +6,8 @@ App máy tính chứa nhiều mini app cá nhân. Mở app là tới màn chào 
 |---|---|
 | Dịch giọng nói | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
 | Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
-| Nhân vật | Clove 2D chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
-| Ôn Aptis | Tiếng Anh từ bảng chữ cái đến B2: bài thực hành, giáo trình VOA, 3000 từ, ôn mỗi ngày, nói chuyện với Clove, luyện đề Aptis |
+| Nhân vật | Globe hoặc Clove chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
+| Ôn Aptis | Tiếng Anh từ bảng chữ cái đến B2: bài thực hành, giáo trình VOA, 3000 từ, ôn mỗi ngày, nói chuyện với Globe, luyện đề Aptis |
 
 ## Cài đặt (macOS 14.2+)
 
@@ -18,16 +18,16 @@ npm run setup        # whisper.cpp, ffmpeg, model (~1 GB), thư viện, cơ sở
 npm run install-app  # đóng gói, cài vào /Applications và mở
 ```
 
-Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở **Clove Help** như mọi app khác. Khi mã nguồn trong thư mục này thay đổi, app hiện **"Có bản cập nhật mới"**.
+Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở **Our Globe** như mọi app khác. Khi mã nguồn trong thư mục này thay đổi, app hiện **"Có bản cập nhật mới"**.
 
 `npm run dev` dùng khi phát triển. Âm thanh hệ thống thường không ghi được ở chế độ này vì macOS gắn quyền cho Terminal/IDE.
 
 ## Cách dùng
 
-- **Cửa sổ thường** (mặc định): như mọi app.
+- **Cửa sổ thường** (mặc định): như mọi app. Mỗi lần mở app là cỡ 850×700 ở giữa màn hình.
 - **Overlay** (bật bằng nút ở góc phải trên): khung nhỏ luôn nổi. App nhớ chế độ đã chọn.
 - **Ẩn app** (ở cả hai chế độ) thì còn lại icon núp ở mép màn hình: rê chuột để nhô ra, bấm để mở, kéo để dời.
-- Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn app, tách riêng khỏi menu của từng app ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
+- Nút logo ở góc trái trên ("Về nhà") đưa về màn chọn app, tách riêng khỏi menu của từng app ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
 - **Bố cục ứng dụng** (Cài đặt chung): lưới 3 cột, kéo mini app để đổi thứ tự, app tự dồn lại không chừa ô trống; thêm thư mục rồi kéo app vào (app chỉ nằm ở một nơi, mặc định là "Tất cả"). Màn chào hiện đúng bố cục này.
 - **Khoá app** (ổ khoá của từng app trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi app chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
 - Mini app chỉ khởi động khi được mở lần đầu; phím tắt của nó có hiệu lực từ lúc đó. Riêng việc nhắc học của Ôn Aptis chạy từ lúc mở app.
@@ -54,9 +54,10 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 
 ### Nhân vật
 
-- **Thả Clove ra màn hình** mở một cửa sổ 16:9 không viền. Trong OBS: thêm "macOS Screen Capture" → Window Capture → cửa sổ "Clove Avatar" → Fit to screen → **Start Virtual Camera**; app gọi video chọn "OBS Virtual Camera" (hướng dẫn đầy đủ ngay trong tool).
+- Chọn nhân vật: **Globe** (linh vật của app) hoặc **Clove** (đóng thế khi stream game). Mỗi nhân vật nhớ riêng độ nhạy, các mốc cảm xúc, nền và cỡ; micro dùng chung.
+- **Thả nhân vật ra màn hình** mở một cửa sổ 16:9 không viền. Trong OBS: thêm "macOS Screen Capture" → Window Capture → cửa sổ "Avatar" → Fit to screen → **Start Virtual Camera**; app gọi video chọn "OBS Virtual Camera" (hướng dẫn đầy đủ ngay trong tool).
 - 8 biểu cảm. Chọn tay (⌃⌥1…8) hoặc **tự đổi theo ngưỡng**: tối đa 6 mốc âm lượng, mỗi mốc chọn biểu cảm và chuyển động; chỉnh thời gian giữ mặt và trạng thái khi im lặng lâu. ⌃⌥0 bật tắt tự đổi.
-- Nền: trong suốt (chỉ còn Clove trên màn hình) hoặc các màu; mỗi mục cài đặt thu gọn được.
+- Nền: trong suốt (chỉ còn Globe trên màn hình) hoặc các màu; mỗi mục cài đặt thu gọn được.
 - **Xem thử** diễn lần lượt theo đúng các mốc đang cài, có giọng đọc của macOS.
 - Phím tắt chỉ có hiệu lực khi cửa sổ nhân vật đang mở. Micro chỉ dùng để đo độ to, không ghi lại.
 - Đổi ảnh gốc `resources/icons/source.png` thì chạy `npm run avatar` để tách lại lớp (toạ độ khuôn mặt nằm trong `scripts/make-avatar.swift`).
@@ -64,14 +65,14 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 ### Ôn Aptis
 
 - **Học** (màn đầu): hai việc mỗi ngày, việc nên làm tiếp được tô đậm: **Ôn tập** và **Học bài mới**. Xong hai việc là đủ; muốn thêm thì bấm **Bài mới hôm nay**.
-- **Học bài mới** (khoảng 15–30 phút): **học từng bước trước, bài tập ở cuối buổi**. Mỗi chương nhỏ được cắt thành các thẻ ngắn (`shared/guide.ts`): mục tiêu → ý cần biết → xem bảng và nghe → ví dụ → mẫu câu đổi từ → **thử ngay** (tự nói to rồi xem câu mẫu, ví dụ đánh vần tên mình; đề ở `shared/content/tries.ts`) → ghi nhớ lại; thẻ nào cũng có dòng “👉 việc của bạn” nói rõ phải làm gì và không có câu chấm điểm. Thứ tự: học chương 1 → học 10 từ mới → học chương 2 → Clove báo → **bài tập cuối buổi** (luyện nhanh từng chương, bài tập 10 từ, trộn lại). **Học xong nội dung nào là tick “đã học” và đưa vào sổ ôn ngay** (Clove báo ở màn “Đã học”), không đợi tới bài tập. Có nút **Dừng học** ở mọi lúc: nội dung đã học giữ tick, nội dung đang dở được lưu tới bước nào (`steps` trong tiến độ), phần chưa học thành nội dung đầu tiên của lần học kế tiếp (cùng ngày hoặc hôm sau). Có thể làm bài tập riêng cho phần đã học rồi nghỉ. **Từ vựng**: tab Lộ trình có mục “Từ vựng” (`WordBook.tsx`) cho biết đã học bao nhiêu trên tổng số từ (thông dụng và học thuật riêng), liệt kê từ đã học và chưa học. Hết kho thì mỗi ngày 10 từ bất kỳ (từ cũ, từ học thuật…), vẫn tính là xong phần từ của ngày.
+- **Học bài mới** (khoảng 15–30 phút): **học từng bước trước, bài tập ở cuối buổi**. Mỗi chương nhỏ được cắt thành các thẻ ngắn (`shared/guide.ts`): mục tiêu → ý cần biết → xem bảng và nghe → ví dụ → mẫu câu đổi từ → **thử ngay** (tự nói to rồi xem câu mẫu, ví dụ đánh vần tên mình; đề ở `shared/content/tries.ts`) → ghi nhớ lại; thẻ nào cũng có dòng “👉 việc của bạn” nói rõ phải làm gì và không có câu chấm điểm. Thứ tự: học chương 1 → học 10 từ mới → học chương 2 → Globe báo → **bài tập cuối buổi** (luyện nhanh từng chương, bài tập 10 từ, trộn lại). **Học xong nội dung nào là tick “đã học” và đưa vào sổ ôn ngay** (Globe báo ở màn “Đã học”), không đợi tới bài tập. Có nút **Dừng học** ở mọi lúc: nội dung đã học giữ tick, nội dung đang dở được lưu tới bước nào (`steps` trong tiến độ), phần chưa học thành nội dung đầu tiên của lần học kế tiếp (cùng ngày hoặc hôm sau). Có thể làm bài tập riêng cho phần đã học rồi nghỉ. **Từ vựng**: tab Lộ trình có mục “Từ vựng” (`WordBook.tsx`) cho biết đã học bao nhiêu trên tổng số từ (thông dụng và học thuật riêng), liệt kê từ đã học và chưa học. Hết kho thì mỗi ngày 10 từ bất kỳ (từ cũ, từ học thuật…), vẫn tính là xong phần từ của ngày.
 - **Lộ trình**: sổ học, không phải chỗ học chính. Mục **Đã học** liệt kê bài đã học theo ngày; mục **Toàn bộ bài** là 30 chủ đề, 128 chương đi từ chữ cái, số, ngày tháng, địa chỉ, ghép câu, trường học, mô tả người và cảnh, chỉ đường, part 1 lên tới B2. Mỗi chủ đề và chương có cờ **Chưa học / Đang học / Đã học**; bấm vào chương để xem lại toàn bộ nội dung, nút tự học nằm ở cuối. Bài mỗi ngày là chương chưa học đầu tiên theo thứ tự trong `shared/content/path.ts`, nên tự học chương phía sau không làm lệch bài.
 - **Tự học một chương** (mở từ Lộ trình hoặc Kho học): các bước học có hướng dẫn như trên → **luyện từ, luyện câu, bài tập** (mỗi thẻ hỏi nhiều lượt, khó dần; đúng tự sang câu, sai hỏi lại cuối lượt; ví dụ trong bài quay lại thành bài điền) → câu mới do Claude soạn tương tự → nói, viết. Làm xong phần nào lưu phần đó; đủ các phần thì chương tự thành **Đã học** (bỏ đánh dấu được). Chương làm đúng dưới 60% được gợi ý làm lại. Bài VOA vẫn học theo video và lời thoại.
-- **Cô Clove hơi bựa**: lúc ôn tập hay học bài mới, đúng thì khen và cổ vũ, sai thì cà khịa nhẹ rồi động viên (lời thoại trong `shared/teacher.ts`).
-- **Ôn tập với cô Clove** (khoảng 15–30 phút, 46–90 câu theo 5 cấp độ khó): Clove dặn dò (bài đã học, bài được chọn hôm nay, số câu), đếm 3-2-1, mỗi câu 30 giây, hết giờ có gợi ý và thêm 10 giây; nhận xét xong tự sang câu, câu sai hỏi lại cuối buổi. Chia thành vòng ngắn (trắc nghiệm có ghép cặp, nghe, viết, nói) và nghỉ vài giây giữa các vòng. Clove nói tiếng Việt (giọng Linh của macOS) kèm biểu cảm của tool Nhân vật.
+- **Cô Globe hơi bựa**: lúc ôn tập hay học bài mới, đúng thì khen và cổ vũ, sai thì cà khịa nhẹ rồi động viên (lời thoại trong `shared/teacher.ts`).
+- **Ôn tập với cô Globe** (khoảng 15–30 phút, 46–90 câu theo 5 cấp độ khó): Globe dặn dò (bài đã học, bài được chọn hôm nay, số câu), đếm 3-2-1, mỗi câu 30 giây, hết giờ có gợi ý và thêm 10 giây; nhận xét xong tự sang câu, câu sai hỏi lại cuối buổi. Chia thành vòng ngắn (trắc nghiệm có ghép cặp, nghe, viết, nói) và nghỉ vài giây giữa các vòng. Globe nói tiếng Việt (giọng Linh của macOS) kèm biểu cảm của tool Nhân vật.
 - Đề ôn chọn theo lịch lặp lại (1, 2, 4, 7, 15, 30 ngày) và chỗ hay sai; **từ vựng đã học ngày nào cũng được kiểm**; một phần là hỏi lại cùng thẻ theo cách khác. Toàn câu kiểu quiz và trò chơi: trắc nghiệm, nghe chọn nghĩa, điền chỗ trống, xếp câu, **điền chữ còn thiếu** (b _ n _ n _), **xếp chữ cái thành từ**, ghép từ với nghĩa. Claude soạn thêm câu mới và gợi ý mỗi ngày; không có Claude thì ôn bằng đề dựng trên máy.
 - **Kho học**: sáu ngăn để tự chọn: Cơ bản nhất (chữ cái, đánh vần, đọc số, giờ, ngày, địa chỉ, màu, đại từ, giới từ…, luyện nghe số và đánh vần), Giao tiếp, Ngữ pháp, Từ vựng (3000 từ, chủ đề, họ từ), Giáo trình VOA Let's Learn English – Level 1 (52 bài có video, audio, lời thoại; nằm ngoài lộ trình), Viết & mẹo thi.
-- **Clove**: trò chuyện tiếng Anh bằng giọng nói hoặc gõ, có sửa lỗi. Nhắc học lúc 12:30 và 20:30 nếu hôm đó chưa học (app phải đang chạy, đóng cửa sổ vẫn tính là đang chạy).
+- **Globe**: trò chuyện tiếng Anh bằng giọng nói hoặc gõ, có sửa lỗi. Nhắc học lúc 12:30 và 20:30 nếu hôm đó chưa học (app phải đang chạy, đóng cửa sổ vẫn tính là đang chạy).
 - **Luyện thi**: chỉ có đề: Core 50 câu/25 phút, Reading, Listening (giọng đọc của macOS), Writing và Speaking có AI chấm; nút **Đề mới** nhờ AI soạn thêm.
 - **Tiến độ**: đúng theo kỹ năng, thử sức xếp cấp, lịch điểm danh, chỗ hay sai. Cài đặt chỉ có **Xoá dữ liệu học**.
 - Luyện nói dùng Whisper trên máy (model `ggml-small.bin`, cài bằng `npm run setup`). Chấm nói dựa trên lời chép lại nên **không chấm được phát âm**; điểm AI chỉ để tham khảo.

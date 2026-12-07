@@ -1,43 +1,42 @@
 import { BrowserWindow, screen } from 'electron'
-import { splashImage } from './icons'
-
-const SIZE = 280
+import { DIVE_MS, FADE_MS, globeHtml } from './globe'
 
 /**
- * Màn khởi động kiểu phần mềm âm nhạc: chỉ một hình Clove giữa màn hình, không khung, không nền.
- * `ready` xong sau `minMs` kể từ lúc hiện, để màn chờ luôn đủ lâu cho người dùng thấy.
+ * Màn khởi động: hành tinh tí hon giữa màn hình trên một cửa sổ trong suốt phủ cả màn, không chặn chuột.
+ * `ready` xong sau `minMs` kể từ lúc hình hiện ra; `dive` chạy đoạn kết dẫn vào cửa sổ app; `close` mờ dần.
  */
 export function showSplash(minMs: number) {
-  const { workArea } = screen.getPrimaryDisplay()
   const window = new BrowserWindow({
-    width: SIZE, height: SIZE,
-    x: workArea.x + Math.round((workArea.width - SIZE) / 2),
-    y: workArea.y + Math.round((workArea.height - SIZE) / 2),
+    ...screen.getPrimaryDisplay().workArea,
     frame: false, transparent: true, hasShadow: false, resizable: false, movable: false,
     minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false,
     alwaysOnTop: true, show: false, backgroundColor: '#00000000'
   })
   window.setIgnoreMouseEvents(true)
-  // Không đọc được hình thì thà bỏ qua màn khởi động còn hơn hiện một khung ảnh lỗi.
-  const picture = splashImage()
-  if (picture.isEmpty()) {
-    window.destroy()
-    return { ready: Promise.resolve(), close() {} }
-  }
-  const image = picture.toDataURL()
-  const html = `<!doctype html><meta charset="utf-8"><style>
-    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; display: grid; place-items: center; }
-    img { width: 220px; height: 220px; animation: in 0.5s ease-out, breathe 1.6s ease-in-out 0.5s infinite; }
-    @keyframes in { from { opacity: 0; transform: scale(0.85); } }
-    @keyframes breathe { 50% { transform: scale(1.05); } }
-  </style><img src="${image}">`
-  void window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
-  window.once('ready-to-show', () => window.showInactive())
+  // Phải nằm trên cả cửa sổ overlay thì app mới hiện ra phía sau lúc mờ dần.
+  window.setAlwaysOnTop(true, 'pop-up-menu')
+  void window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(globeHtml())}`)
+  // Tính giờ từ lúc người dùng thấy hình, không phải lúc bắt đầu nạp.
+  const ready = new Promise<void>((resolve) => window.once('ready-to-show', () => {
+    window.showInactive()
+    setTimeout(resolve, minMs)
+  }))
+  const run = (script: string) => window.webContents.executeJavaScript(script).catch(() => {})
   return {
-    /** Đã hiện đủ `minMs` chưa. */
-    ready: new Promise<void>((resolve) => setTimeout(resolve, minMs)),
+    ready,
+    async dive(target: Electron.Rectangle) {
+      if (window.isDestroyed()) return
+      const own = window.getBounds()
+      const to = { x: target.x - own.x, y: target.y - own.y, width: target.width, height: target.height }
+      // App nằm ở màn hình khác thì không có cổng để giãn tới.
+      const inside = to.x >= 0 && to.y >= 0 && to.x + to.width <= own.width && to.y + to.height <= own.height
+      // Hẹn giờ dự phòng: hoạt ảnh trục trặc cũng không được giữ app lại.
+      await Promise.race([run(`dive(${JSON.stringify(inside ? to : null)})`), new Promise((resolve) => setTimeout(resolve, DIVE_MS + 500))])
+    },
     close() {
-      if (!window.isDestroyed()) window.close()
+      if (window.isDestroyed()) return
+      void run("document.body.classList.add('bye')")
+      setTimeout(() => !window.isDestroyed() && window.close(), FADE_MS)
     }
   }
 }

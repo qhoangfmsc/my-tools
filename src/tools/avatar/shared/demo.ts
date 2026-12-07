@@ -1,8 +1,8 @@
-import { EXPRESSIONS, type AvatarSettings, type Expression, type Rule } from './types'
+import { characterName, EXPRESSIONS, type AvatarSettings, type Expression, type Rule } from './types'
 
 export interface DemoStep {
   caption: string
-  /** Câu Clove đọc lên; rỗng là đoạn im lặng. */
+  /** Câu nhân vật đọc lên; rỗng là đoạn im lặng. */
   say: string
   /** Giả giọng: im, nói thường, hoặc vượt mốc của một quy tắc. */
   voice: 'silent' | 'talk' | Rule
@@ -20,10 +20,10 @@ const TOUR: Record<Expression, string> = {
 }
 
 /** Kịch bản xem thử dựng theo đúng các mốc đang cài. */
-export function buildDemo({ rules, idleAfter, idleFace }: AvatarSettings): DemoStep[] {
+export function buildDemo({ character, rules, idleAfter, idleFace }: AvatarSettings): DemoStep[] {
   return [
     { caption: 'Im lặng', say: '', voice: 'silent' },
-    { caption: 'Nói bình thường', say: 'Xin chào, mình là Clove đây.', voice: 'talk' },
+    { caption: 'Nói bình thường', say: `Xin chào, mình là ${characterName(character)} đây.`, voice: 'talk' },
     ...ordered(rules).map((rule, i): DemoStep => ({ caption: `Vượt mốc ${i + 1}: ${faceLabel(rule.face)}`, say: LINES[i % LINES.length]!, voice: rule })),
     ...(idleAfter ? [{ caption: `Im lặng quá ${idleAfter} giây: ${faceLabel(idleFace)}`, say: '', voice: 'silent', face: idleFace } as DemoStep] : []),
     ...EXPRESSIONS.map((e): DemoStep => ({ caption: `Biểu cảm ${e.label}`, say: TOUR[e.id], voice: 'talk', face: e.id }))

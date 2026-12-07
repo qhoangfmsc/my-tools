@@ -18,6 +18,13 @@ export const EFFECTS = [
 ] as const
 export type Effect = (typeof EFFECTS)[number]['id']
 
+export const CHARACTERS = [
+  { id: 'globe', name: 'Globe' },
+  { id: 'clove', name: 'Clove' }
+] as const
+export type CharacterId = (typeof CHARACTERS)[number]['id']
+export const characterName = (id: CharacterId) => CHARACTERS.find((c) => c.id === id)!.name
+
 export const BACKGROUNDS = [
   { id: 'none', label: 'Không nền (trong suốt)', color: 'transparent' },
   { id: 'blue', label: 'Xanh nhạt', color: '#dcebfb' },
@@ -42,6 +49,7 @@ export const faceKey = (face: Expression) => key(EXPRESSIONS.find((e) => e.id ==
 export const AUTO_KEY = key('0')
 
 export interface AvatarSettings {
+  character: CharacterId
   /** Rỗng: micro mặc định của máy. */
   deviceId: string
   /** 0–100, càng cao càng dễ mấp máy miệng. */
@@ -61,6 +69,7 @@ export interface AvatarSettings {
 }
 
 export const DEFAULT_SETTINGS: AvatarSettings = {
+  character: 'globe',
   deviceId: '', sensitivity: 60, background: 'blue', scale: 100, onTop: false,
   auto: true,
   rules: [

@@ -1,20 +1,25 @@
 import { LoaderCircle, Lock, Star } from 'lucide-react'
+import { useEffect } from 'react'
+import { rendererTools } from '../../../tools/renderer'
 import { ROOT } from '../../shared/arrange'
 import { AppHeader } from '../components/AppHeader'
 import { useAppLayout } from '../components/AppLayout'
+import { Scenery } from '../components/Scenery'
+import { pickPlaces } from '../places'
 import { useCore } from '../store'
 
 const BUSY = { recording: ['Đang ghi', 'bg-red-500'], processing: ['Đang xử lý', 'bg-sky-500'] } as const
 
 export function Home() {
   const { activity, opening, openTool, settings, lock } = useCore()
+  // Mỗi lần về trang chủ là một chuyến mới: đặt lại tên vùng đất cho màn máy bay.
+  useEffect(() => useCore.setState({ places: pickPlaces(rendererTools.map((t) => t.info.id)) }), [])
   const containers = useAppLayout().containers.filter((c) => c.apps.length > 0)
   return (
     <>
-      <AppHeader title="Clove Help" />
+      <AppHeader title="Our Globe" />
       <div className="sheet scroll @container mx-auto w-full max-w-[920px]">
-        <h1>Chào Sếp,</h1>
-        <p className="mt-0.5 text-[12px] text-neutral-500">Clove có thể giúp gì cho Sếp ạ?</p>
+        <Scenery />
         {containers.map(({ id: folder, name, apps }) => (
           <section key={folder} className="mt-4">
             {/* Chưa có thư mục nào thì không cần tên "Tất cả". */}
