@@ -1,5 +1,7 @@
+import { closeStream, openMic } from '../../../core/renderer/audio/mic'
+import { rms } from '../../../core/shared/audio'
+import { encodeWav } from '../../../core/shared/wav'
 import { LIMITS } from '../shared/types'
-import { encodeWav } from '../shared/wav'
 
 export interface Capture {
   /** Dừng và trả về bản ghi. */
@@ -13,7 +15,7 @@ export interface Capture {
  * `onLevel` gọi liên tục với độ to 0..1; `onLimit` khi chạm giới hạn thời gian.
  */
 export async function startCapture(onLevel: (level: number) => void, onLimit: () => void): Promise<Capture> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+  const stream = await openMic({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
   const context = new AudioContext()
   await context.resume()
   const source = context.createMediaStreamSource(stream)
@@ -27,9 +29,7 @@ export async function startCapture(onLevel: (level: number) => void, onLimit: ()
     const data = event.inputBuffer.getChannelData(0)
     chunks.push(data.slice())
     frames += data.length
-    let sum = 0
-    for (const v of data) sum += v * v
-    onLevel(Math.min(1, Math.sqrt(sum / data.length) * 4))
+    onLevel(Math.min(1, rms(data) * 4))
     if (!limited && frames >= context.sampleRate * LIMITS.takeSeconds) {
       limited = true
       onLimit()
@@ -45,7 +45,7 @@ export async function startCapture(onLevel: (level: number) => void, onLimit: ()
     node.onaudioprocess = null
     source.disconnect()
     node.disconnect()
-    stream.getTracks().forEach((t) => t.stop())
+    closeStream(stream)
     void context.close()
     onLevel(0)
   }

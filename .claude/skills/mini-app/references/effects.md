@@ -1,0 +1,37 @@
+# Chuyển cảnh, hiệu ứng, tài nguyên
+
+## Có sẵn, app mới không phải làm gì
+- **Chuyển cảnh** khi mở app (`components/Flight.tsx`): tự chạy, dùng `info.name`, icon và bối cảnh người dùng chọn
+  (`flights.tsx`). Thêm mùa lễ mới: thêm một mục trong `flights.tsx` và `effects.tsx`.
+- `.sheet` tự trượt nhẹ lên khi hiện; `.pop` cho cửa sổ nảy ra.
+
+## Làm hiệu ứng riêng
+Máy tốn theo **số khung hình mỗi giây**, không theo số vật đang động. Màn Mac chạy tới 120 khung/giây, nên cả app
+đi chung một nhịp ở `core/renderer/motion/`:
+
+| File | Dùng để |
+|---|---|
+| `clock.ts` | nhịp chung `onFrame(tick)`: đang bấm 30 khung/giây, chỉ ngắm 20, sang app khác 10, ẩn cửa sổ thì dừng |
+| `css.ts` | tự cầm lái mọi `animation: … infinite` (đã bật sẵn, cứ viết CSS như thường) |
+| `canvas.ts` | `animate(canvas, painters, view?, rate?)` và đồ vẽ: `sprite`, `stamp`, `glowSprite`, `dotSprite`, `starSprite`, `cycle`, `track`, `rand` |
+| `MotionCanvas.tsx` | `<MotionCanvas painters={…} />` cho React |
+
+Chọn cách vẽ:
+1. **Nhiều hạt** (mưa, tuyết, sao, đốm sáng, lửa, mây): một `<MotionCanvas>`, mỗi nét là hàm của thời gian.
+   Hình phức tạp vẽ một lần bằng `sprite()` rồi `stamp()`. Cảnh trôi chậm thì thêm `rate={SLOW_FPS}`.
+   Mẫu: `tools/garden/renderer/art/Backdrop.tsx`, `potEffects.ts`; `Falling`, `Stars` trong `components/effects.tsx`.
+2. **Một vài vật** lắc, trôi, nhún: CSS trên **phần tử HTML**, chỉ đổi `transform`/`translate`/`scale`/`rotate`/`opacity`.
+3. **Nét bên trong SVG** (đuôi vẫy, ngực thở): được, nhưng đắt vì phải vẽ lại cả hình nên app chỉ đẩy 12 lần/giây.
+4. **Phản hồi một lần khi bấm** (nảy, "vươn vai", lấp lánh): `element.animate()` hoặc một canvas rồi gỡ đi.
+   Đừng đổi `key` để chạy lại hoạt hoạ: React dựng lại cả cây con, hiệu ứng khác bị giật.
+
+Không tự gọi `requestAnimationFrame`/`setInterval` để vẽ (test quy ước chặn rAF), không animate `left`, `top`,
+`width`, và không cho thứ có `blur()` chuyển động. Luôn có `@media (prefers-reduced-motion: reduce)`.
+
+Cửa sổ chính đặt `backgroundThrottling: false` (để ghi âm khi ẩn): **timer riêng của bạn vẫn chạy khi cửa sổ ẩn**,
+còn mọi thứ đi qua nhịp chung thì tự dừng. Cửa sổ phụ (tab mép) không có nhịp chung: dùng `steps()`.
+
+## Đo trước, đoán sau
+`<UsagePanel />` hiện CPU, GPU cả máy, RAM với bốn mức màu (ngưỡng ở `core/shared/usage.ts`);
+phần đo ở `core/main/usage.ts`, gọi qua `core.system.usage()`.
+Đo thì để cửa sổ **nhìn thấy được**: bị che hoặc màn hình tắt thì macOS không vẽ, CPU ra gần 0.

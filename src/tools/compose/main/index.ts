@@ -1,4 +1,4 @@
-import { dialog, session, systemPreferences } from 'electron'
+import { dialog, session } from 'electron'
 import { z } from 'zod'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { compose } from '../info'
@@ -28,7 +28,7 @@ const url = z.string().trim().min(1, 'Hãy dán link YouTube').max(LIMITS.url)
  * Trang nạp từ file:// không gửi nguồn tham chiếu, nên YouTube từ chối nhúng (lỗi 153). Thêm một nguồn https bất kỳ
  * cho đúng địa chỉ nhúng video. Không dùng chính youtube.com: YouTube coi đó là tự nhúng và báo lỗi 152.
  */
-const EMBED_REFERER = 'https://clove-help.local/'
+const EMBED_REFERER = 'https://our-globe.local/'
 function allowYoutubeEmbeds() {
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/embed/*', 'https://www.youtube.com/embed/*'] }, (details, done) => {
     done({ requestHeaders: { ...details.requestHeaders, Referer: EMBED_REFERER } })
@@ -86,7 +86,6 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     return { van: rhymes.map((r) => r.van), words: lookupRhymes(index, selection) }
   })
 
-  handle('mic:allow', [], () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone'))
   handle('mic:recording', [z.boolean()], (on) => {
     if (on) tool.assertNotUpdating()
     tool.setActivity(on ? 'recording' : 'idle')

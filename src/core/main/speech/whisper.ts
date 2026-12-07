@@ -1,7 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { cleanTranscript, encodeWav } from './text'
+import { SAMPLE_RATE } from '../../shared/audio'
+import { encodeWav } from '../../shared/wav'
+import { cleanTranscript } from './transcript'
 
 export interface Transcription {
   text: string
@@ -83,7 +85,7 @@ export class WhisperServer implements SpeechToTextProvider {
   async transcribe(samples: Float32Array, language: string): Promise<Transcription> {
     const url = await this.start()
     const form = new FormData()
-    form.append('file', new Blob([new Uint8Array(encodeWav(samples))], { type: 'audio/wav' }), 'segment.wav')
+    form.append('file', new Blob([new Uint8Array(encodeWav(samples, SAMPLE_RATE))], { type: 'audio/wav' }), 'segment.wav')
     form.append('response_format', 'verbose_json')
     form.append('language', language)
     form.append('temperature', '0')

@@ -1,7 +1,7 @@
 import type { VoiceEvent, AudioSource, RecordingState, Settings } from '../../shared/types'
 import { decodeFile } from '../speech/import'
 import type { PipelineRun, TranscriptionPipeline } from '../speech/pipeline'
-import type { WhisperServer } from '../speech/whisper'
+import type { WhisperServer } from '../../../../core/main/speech/whisper'
 import type { ChatService } from './chat'
 
 /** Đến hẹn mà còn đang nói hoặc đang bận thì chờ thêm chừng này rồi xét lại. */

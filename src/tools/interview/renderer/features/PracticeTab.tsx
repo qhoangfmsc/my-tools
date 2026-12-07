@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useCore } from '../../../../core/renderer/store'
 import { BATCH, GROUPS, KINDS, LEVELS, LIMITS, type Group, type Question, type Topic } from '../../shared/types'
 import { Delete } from '../../../../core/renderer/components/ui/Delete'
-import { Action } from '../components/ui'
+import { Action } from '../../../../core/renderer/components/ui/Action'
 import { STARRED, useInterview } from '../store'
 
 function Card({ question: q, label, forced }: { question: Question; label: string; forced: boolean }) {

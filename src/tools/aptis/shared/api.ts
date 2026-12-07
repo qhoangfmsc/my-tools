@@ -84,8 +84,6 @@ export interface AptisApi {
     papers(): Promise<PaperSets>
   }
   speech: {
-    /** Xin quyền micro của macOS. */
-    allow(): Promise<boolean>
     /** PCM 16 kHz một kênh → lời tiếng Anh, chạy Whisper trên máy. */
     transcribe(samples: Float32Array): Promise<string>
   }

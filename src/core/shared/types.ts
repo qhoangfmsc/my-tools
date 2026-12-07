@@ -69,3 +69,5 @@ export type CoreEvent =
   | { type: 'activity'; toolId: string; state: Activity }
   /** Người dùng bấm vào thông báo của tool. */
   | { type: 'open-tool'; toolId: string }
+  /** Cửa sổ chính vừa ẩn hay hiện, để giao diện dừng hoạt ảnh khi không ai thấy. */
+  | { type: 'window'; shown: boolean }

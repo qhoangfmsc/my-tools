@@ -11,6 +11,5 @@ export const avatarBridge: AvatarApi = {
   express: (expression) => invoke('express', expression),
   setOpen: (open) => invoke('setOpen', open),
   demo: (step) => invoke('demo', step),
-  requestMic: () => invoke('requestMic'),
   onState: (listener) => subscribe(toolChannel(avatar.id, 'event'), listener)
 }

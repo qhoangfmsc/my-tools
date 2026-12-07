@@ -1,5 +1,6 @@
 import type { LockOptions, LockState } from './lock'
 import type { PermissionPane } from './permissions'
+import type { Usage } from './usage'
 import type { Activity, CoreEvent, CoreSettings, Diagnostic, ShortcutStatus, StorageSize, UpdateStatus } from './types'
 
 export interface CoreApi {
@@ -30,11 +31,19 @@ export interface CoreApi {
     check(): Promise<UpdateStatus>
     install(): Promise<void>
   }
+  system: {
+    /** Tài nguyên app đang dùng; xem `UsagePanel`. */
+    usage(): Promise<Usage>
+  }
   window: {
     hide(): Promise<void>
     /** Phóng cửa sổ thường lên cỡ này (không thu nhỏ); null là trả về cỡ cũ. */
     fit(size: { width: number; height: number } | null): Promise<void>
   }
-  permissions: { openSettings(pane: PermissionPane): Promise<void> }
+  permissions: {
+    openSettings(pane: PermissionPane): Promise<void>
+    /** Xin quyền micro của macOS; false nếu bị từ chối. Thường không gọi trực tiếp: `openMic` đã lo. */
+    askMicrophone(): Promise<boolean>
+  }
   onEvent(listener: (event: CoreEvent) => void): () => void
 }

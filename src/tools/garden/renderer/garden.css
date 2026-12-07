@@ -1,0 +1,57 @@
+/*
+ * Chuyển động lặp mãi viết bình thường: app tự đẩy theo nhịp chung (core/renderer/motion).
+ * Mưa, tuyết, mây, sao và hào quang vẽ trên canvas, không nằm ở đây.
+ */
+.garden-can { transform-origin: 60% 60%; animation: garden-pour 1.6s ease-in-out both; }
+.garden-drop { opacity: 0; animation: garden-drop 0.55s ease-in 0.35s 2; }
+/* Lửa lò sưởi bập bùng. */
+.garden-twinkle { animation: garden-twinkle 2.2s linear infinite; }
+.garden-spin { animation: garden-turn 14s linear infinite; }
+.garden-swing { animation: garden-swing 1.2s linear infinite alternate; }
+
+@layer components {
+  /* Chữ và icon đặt thẳng lên phòng, không khung: viền sáng mờ cho dễ đọc trên mọi màu tường. */
+  .garden-ink { @apply font-bold text-[#46302a]; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 8px rgb(255 255 255 / 0.7); }
+  .garden-icon { @apply relative grid size-8 shrink-0 cursor-pointer place-items-center text-[19px] leading-none; }
+  /* Nút trong cửa sổ nhỏ. */
+  .garden-button { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold text-white transition hover:brightness-105 active:translate-y-px disabled:cursor-default disabled:opacity-50; }
+}
+.garden-breathe { transform-origin: 62px 96px; animation: garden-breathe 3.2s linear infinite; }
+.garden-z { opacity: 0; animation: garden-z 3s linear infinite; }
+.garden-nod { animation: garden-nod 0.7s linear infinite; }
+.garden-roll { transform-box: fill-box; transform-origin: center; animation: garden-roll 1.6s linear infinite alternate; }
+.garden-wag { transform-box: fill-box; transform-origin: 0 100%; animation: garden-sway 1.8s linear infinite alternate; }
+.garden-bob { animation: garden-bob 1.4s ease-in-out infinite; }
+.garden-confetti { animation: garden-confetti 1.8s ease-in forwards; }
+.garden-wheel { transition: rotate 3.2s cubic-bezier(0.12, 0.7, 0.1, 1); }
+
+@keyframes garden-sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+@keyframes garden-turn { to { rotate: 360deg; } }
+@keyframes garden-twinkle { 50% { opacity: 0.25; } }
+@keyframes garden-pour { 0% { opacity: 0; rotate: 0deg; } 15% { opacity: 1; } 30%, 80% { opacity: 1; rotate: -32deg; } 100% { opacity: 0; rotate: 0deg; } }
+@keyframes garden-drop { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: -6px 52px; } }
+@keyframes garden-swing { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes garden-breathe { 50% { scale: 1.03 1.06; } }
+@keyframes garden-z { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -10px -22px; } }
+@keyframes garden-nod { 50% { translate: 0 4px; } }
+@keyframes garden-roll { from { translate: 0 0; rotate: 0deg; } to { translate: -13px 0; rotate: -150deg; } }
+@keyframes garden-bob { 50% { translate: 0 -7px; } }
+@keyframes garden-confetti { to { translate: var(--dx, 0) 420px; rotate: 640deg; opacity: 0; } }
+
+/*
+ * Khung chậu: `.pot-box` giữ đúng tỉ lệ để canvas hiệu ứng khớp hình ở mọi cỡ.
+ */
+.pot-box { display: grid; place-items: center; container-type: size; overflow: clip; }
+.pot-frame { position: relative; width: min(100cqw, calc(100cqh * var(--ratio))); aspect-ratio: var(--ratio); }
+.pot-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Gốc cây ở (100, 150) trong khung 200×230. */
+.pot-grow, .pot-sway { position: absolute; inset: 0; transform-origin: 50% 65.2%; }
+.pot-sway { animation: pot-sway 4s ease-in-out infinite alternate; }
+@keyframes pot-sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pot-sway, .garden-twinkle, .garden-spin, .garden-swing, .garden-breathe, .garden-nod, .garden-roll, .garden-wag, .garden-bob { animation: none; }
+  .garden-confetti { display: none; }
+  .garden-z { animation: none; opacity: 1; }
+  .garden-wheel { transition: none; }
+}

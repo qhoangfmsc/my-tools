@@ -1,13 +1,14 @@
-import { systemPreferences } from 'electron'
 import { ClaudeProvider, type ClaudeConfig } from '../../../core/main/ai/claude'
-import { claudeBinary, claudeWorkdir, findBinary } from '../../../core/main/env'
+import { claudeBinary, claudeWorkdir, findBinary, whisperModel } from '../../../core/main/env'
+import { askMicrophone } from '../../../core/main/permissions'
+import { WhisperServer } from '../../../core/main/speech/whisper'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { voiceAssistant } from '../info'
 import { DEFAULT_MODEL } from '../../../core/shared/models'
 import type { ShortcutAction, VoiceEvent } from '../shared/types'
 import { SYSTEM_PROMPT } from './ai/prompt'
 import { createSileroVad } from './audio/vad'
-import { vadModel, whisperModel } from './env'
+import { vadModel } from './env'
 import { registerIpc } from './ipc'
 import { messages, segments } from './repositories'
 import { ChatService } from './sessions/chat'
@@ -16,7 +17,6 @@ import { Recorder } from './sessions/recorder'
 import { Translator, TRANSLATOR_PROMPT } from './sessions/translator'
 import { createVoiceSettings } from './settings'
 import { TranscriptionPipeline } from './speech/pipeline'
-import { WhisperServer } from './speech/whisper'
 
 /** Im lặng chừng này thì ngắt thành một câu. */
 const SILENCE_MS = 600
@@ -33,7 +33,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   const settings = createVoiceSettings()
   await settings.load()
   await messages.failStale()
-  if (process.platform === 'darwin') void systemPreferences.askForMediaAccess('microphone')
+  void askMicrophone()
 
   const whisper = new WhisperServer(() => ({
     binary: findBinary('whisper-server'),

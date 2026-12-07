@@ -75,7 +75,6 @@ export const useAvatar = create<State>((set, get) => ({
   async init() {
     api.onState((state) => set(state))
     set(await api.get())
-    if (!(await api.requestMic())) reportError('Micro bị từ chối quyền. Mở System Settings → Privacy & Security → Microphone.')
   },
   update(patch) {
     set((s) => ({ settings: { ...s.settings, ...patch } }))

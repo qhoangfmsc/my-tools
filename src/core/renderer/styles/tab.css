@@ -15,5 +15,5 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; background: trans
 .edge img { display: block; pointer-events: none; }
 .dot { position: absolute; top: -2px; left: -2px; width: 10px; height: 10px; border-radius: 50%; background: #fbbf24; border: 2px solid #fff; }
 .edge-left .dot { left: auto; right: -2px; }
-.dot-live { background: #ef4444; animation: pulse 1.2s infinite; }
+.dot-live { background: #ef4444; animation: pulse 1.2s steps(4) infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }

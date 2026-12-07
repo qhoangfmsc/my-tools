@@ -8,6 +8,7 @@ App máy tính chứa nhiều mini app cá nhân. Mở app là tới màn chào 
 | Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
 | Nhân vật | Globe hoặc Clove chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
 | Ôn Aptis | Tiếng Anh từ bảng chữ cái đến B2: bài thực hành, giáo trình VOA, 3000 từ, ôn mỗi ngày, nói chuyện với Globe, luyện đề Aptis |
+| Vườn cây | Game trồng cây trong nhà: săn hạt hiếm, vòng quay, điểm danh, dự báo thời tiết |
 
 ## Cài đặt (macOS 14.2+)
 
@@ -80,6 +81,61 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - Đề tự soạn hoặc AI soạn theo định dạng Aptis General (không phải đề thật). Nguồn và giấy phép dữ liệu: `src/tools/aptis/shared/data/SOURCES.md`; sinh lại bằng `scripts/aptis-data.py`.
 - Dùng lại hình nhân vật của app Nhân vật và bộ chép lời Whisper của app Dịch giọng nói.
 
+### Vườn cây
+
+Cả game nằm trên một màn: một căn phòng có cây ở giữa, cửa sổ nhìn ra trời đổi theo buổi và thời tiết thật. Giờ, nhiệt kế, ví và các icon nhỏ nằm ở góc, bấm vào mở cửa sổ nhỏ; chấm đỏ nghĩa là có quà đang chờ.
+
+- **Nuôi cây:** lần đầu được tặng một cây Common. Cây lớn theo giờ thật. Tưới rút ngắn 1/10 thời gian (cách nhau 1/5), phân bón bớt nửa thời gian còn lại. Không có chuyện cây chết.
+- **Hạt:** gieo lần lượt theo thứ tự trong túi, trùng loại cũ vẫn được; hết hạt thì nhặt một hạt Common miễn phí. Kiếm hạt qua vòng quay, điểm danh, thành tựu, quà lên cấp, túi hạt ở tiệm, hoặc thu hoạch (35% rơi thêm).
+- **Độ hiếm:** tỉ lệ của mỗi bậc chia đều cho các món cùng bậc. Cây và chậu tới **Epic** kiếm được qua chơi thường ngày; **Legend và Mythic chỉ có ở vòng quay may mắn**.
+
+| Bậc | Tỉ lệ hạt, chậu ngẫu nhiên | Thời gian lớn | Vàng | Kim cương | Kinh nghiệm |
+|---|---|---|---|---|---|
+| Common (trắng) | 45% | 10 phút | 20 | 1 | 10 |
+| Uncommon (xanh lá) | 30% | 20 phút | 35 | 1 | 18 |
+| Rare (xanh dương) | 18% | 45 phút | 60 | 2 | 35 |
+| Epic (tím) | 7% | 90 phút | 100 | 3 | 60 |
+| Legend (vàng) | chỉ vòng quay | 3 giờ | 180 | 5 | 110 |
+| Mythic (đỏ) | chỉ vòng quay | 6 giờ | 300 | 8 | 200 |
+
+Ba cột cuối là phần luôn nhận được khi thu hoạch.
+
+- **Kinh nghiệm và kỹ năng:** cấp 1 lên 2 cần 40, mỗi cấp thêm 10, dừng ở 400. Mỗi cấp tự mở một kỹ năng theo vòng: tưới nhanh → may mắn → quà kim cương → tưới nhanh → học hỏi, lặp mãi. Kỹ năng kiểu tỉ lệ có trần (tưới nhanh −1% mỗi bậc, tối đa 30%; may mắn tối đa 20 bậc), đầy thì rút khỏi vòng; quà kim cương (+10) và học hỏi (+2 kinh nghiệm mỗi lần thu) không giới hạn. Lên cấp còn được quà: một hạt, cấp chia hết cho 5 được chậu Rare, chia hết cho 10 được chậu Epic.
+- **Thành tựu (🏆):** việc nhỏ làm đi làm lại. Đủ số lần thì bấm Nhận, đếm lại vòng mới (làm dư được tính sang) và ghi thêm một lần hoàn thành. Mỗi lần nhận được vàng và một món ngẫu nhiên, nửa là hạt, nửa là chậu:
+
+| Mức | Việc | Chắc chắn có | Bậc của món |
+|---|---|---|---|
+| Dễ | tưới 5 lần, bón 2 lần | 30 vàng | Common 70% · Uncommon 30% |
+| Vừa | thu hoạch 3 cây, quay 5 lần | 80 vàng | Uncommon 60% · Rare 40% |
+| Khó | tưới 40 lần, thu hoạch 15 cây, điểm danh 7 lần | 150 vàng, 5 kim cương | Rare 80% · Epic 20% |
+
+- **Vòng quay:** cứ 4 giờ một lượt miễn phí, ngoài ra 100 vàng một lượt. Mười ô vẽ bằng nhau nhưng tỉ lệ khác nhau: 30 vàng 28% · hạt thường 20% · chậu thường 16,8% · 150 vàng 12% · phân bón 12% · 5 kim cương 9% · hạt Legend 1% · chậu Legend 1% · hạt Mythic 0,1% · chậu Mythic 0,1% ("thường" là Common tới Epic theo bảng trên). Mỗi bậc may mắn bớt tỉ lệ ô 30 vàng để chia cho 150 vàng, kim cương và các ô Legend, Mythic.
+- **Thú cưng:** chó, mèo, thỏ, hamster, vẹt (18 con, mỗi con một tên) ở góc phòng; sáng chơi (bóng, vòng quay, xích đu), trưa ăn, chiều rửa mặt, tối ngủ, trời mưa thì ngắm mưa.
+- **Điểm danh:** chu kỳ 28 ngày tính từ lần đầu, gồm bảng tuần (7 ô) và bảng tháng (28 ô), một lần bấm lấp cả hai. Ô lấp theo số lần điểm danh, không theo lịch; ngày lỡ phải **điểm danh bù** (50 vàng, sau khi đã điểm danh hôm nay). Ngày thường được vàng, hạt, chậu, phân bón; kim cương cùng hạt, chậu Rare và Epic ở các mốc 7 ngày.
+- **Sổ sưu tầm:** hai ngăn. *Cây* (món chính): loại nào đã trồng và trồng bao nhiêu cây; 2 cây trùng đổi 1 hạt bậc trên (cao nhất là Epic), vẫn giữ lại 1 cây. *Chậu*: cấp, hiệu ứng và chậu đang dùng.
+- **Hiệu ứng cây:** Common, Uncommon không có; Rare lấp lánh nhẹ, rồi Epic, Legend, Mythic lộng lẫy dần. Tưới hay bón xong, cây "vươn vai" và lấp lánh một chút.
+- **Chậu:** 12 cái, mỗi bậc 2 cái. Từ Rare trở lên có hiệu ứng riêng (cả hình lẫn chỉ số), chỉ chậu đang dùng mới tính. Có lần đầu là cấp 1, lên cấp 2 cần thêm 2 cái, cấp 3 thêm 3 cái…; mỗi cấp thêm 0,1%.
+
+| Chậu | Bậc | Hiệu ứng ở cấp 1 | Cách có |
+|---|---|---|---|
+| Đất nung, Bạc hà | Common | – | có sẵn / tiệm, quà |
+| Sọc biển, Chấm bi dâu | Uncommon | – | tiệm, quà |
+| Dưa hấu | Rare | +4% cơ hội rơi hạt | tiệm, quà |
+| Thùng gỗ | Rare | +5% vàng | tiệm, quà |
+| Nắng mai | Epic | +8% kinh nghiệm | quà, vòng quay |
+| Đêm sao | Epic | chờ tưới ngắn hơn 7% | quà, vòng quay |
+| Cầu vồng | Legend | +10% cơ hội rơi hạt | chỉ vòng quay |
+| Hoàng gia | Legend | +12% vàng | chỉ vòng quay |
+| Phượng hoàng | Mythic | +18% kinh nghiệm | chỉ vòng quay |
+| Ngân hà | Mythic | 20% được gấp đôi kim cương | chỉ vòng quay |
+
+- **Tiệm:** vàng và kim cương mua túi hạt, phân bón, và đồ cho phòng: chậu, giấy tường, sàn, đèn trần, thú cưng, đồ lớn ở góc; loại nào cũng có từ 10 món.
+- **Thông báo:** ghé thăm cây buổi sáng (7–10 giờ) và chiều tối (18–21 giờ); điểm danh từ 12 giờ nếu hôm đó chưa điểm danh; tưới khi đất đã khô 10 phút (7–22 giờ, mỗi lần khô nhắc một lần). Bấm thông báo mở thẳng vườn. App phải đang chạy, và vườn đã được mở ít nhất một lần.
+- **⚙️ Vườn của bạn:** ngày bắt đầu, đã làm vườn bao lâu, số cây đã trồng…; ở cuối là **Trồng lại vườn mới**, xoá toàn bộ dữ liệu vườn (giữ nơi xem thời tiết). Ngăn **Máy đang tốn** cho xem CPU, RAM của app (tính như Activity Monitor) và GPU cả máy theo bốn mức màu (xanh ổn, vàng hơi bất thường, cam gần ngưỡng, đỏ nên chú ý), cùng những thứ đang chạy trong vườn.
+- **Thời tiết:** hiện tại, 24 giờ tới, hôm nay và ngày mai, từ [Open-Meteo](https://open-meteo.com) (không cần key, nhớ tạm 30 phút). Chọn trong 22 thành phố (mặc định TP. Hồ Chí Minh) hoặc **Vị trí hiện tại**.
+- **Riêng tư:** Open-Meteo chỉ nhận toạ độ nơi đã chọn. Riêng khi chọn Vị trí hiện tại, app hỏi [ipwho.is](https://ipwho.is) vị trí ước đoán từ địa chỉ mạng (chỉ đúng cỡ thành phố, bật VPN thì sai).
+- Con số để chỉnh ở `shared/catalog.ts`, `attendance.ts`, `wheel.ts`, `level.ts`, `pots.ts`, `achievements.ts`; giờ nhắc ở `main/reminder.ts`; luật chơi ở `shared/game.ts`; hình vẽ ở `renderer/art/`.
+
 ## Cấu trúc
 
 ```
@@ -99,7 +155,15 @@ src/
 prisma/schema/          base.prisma + mỗi tool một file
 ```
 
+**Hoạt ảnh:** cả app đi chung một nhịp (`core/renderer/motion/`): 30 khung/giây khi đang bấm, 20 khi chỉ ngắm, 10 khi bạn sang app khác, dừng hẳn khi cửa sổ ẩn. Nhiều hạt thì vẽ trên canvas.
+
 ## Thêm tool mới
+
+```bash
+npm run new-tool -- <ma-tool> "<Tên>" "<Mô tả>"
+```
+
+Lệnh này tạo khung và đăng ký sẵn. Cách dùng những phần chung (thông báo, micro, danh sách, popup, hiệu ứng, lưu dữ liệu) ghi ở `.claude/skills/mini-app/`; `tests/conventions.test.ts` kiểm tra tự động vài quy ước. Làm tay thì theo các bước sau.
 
 1. Tạo `src/tools/<ma-tool>/info.ts` xuất một `ToolInfo` (mã chỉ gồm chữ thường và gạch nối).
 2. Phần nền `main/index.ts`: xuất `MainTool` có `activate(context)`, trả về `{ dispose() }`. `context` cho sẵn IPC, gửi sự kiện, báo trạng thái bận và phím tắt. Cần việc nhẹ chạy từ lúc mở app (nhắc giờ) thì thêm `background(context)`. Thêm vào `src/tools/main.ts`.

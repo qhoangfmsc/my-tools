@@ -18,7 +18,7 @@ export function MicButton({ max, label = 'Bấm để nói', onResult, onBusy, d
   if (phase === 'recording') {
     return <button type="button" className="btn !bg-rose-600" onClick={stop}><Square size={12} />Xong <span className="tabular-nums opacity-80">{clock(left)}</span></button>
   }
-  if (phase === 'reading') return <button type="button" className="btn" disabled><LoaderCircle size={14} className="animate-spin" />Đang nghe lại…</button>
+  if (phase === 'working') return <button type="button" className="btn" disabled><LoaderCircle size={14} className="animate-spin" />Đang nghe lại…</button>
   return <button type="button" className="btn" disabled={disabled} onClick={start}><Mic size={14} />{label}</button>
 }
 

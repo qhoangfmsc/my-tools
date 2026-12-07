@@ -1,5 +1,5 @@
 import { SAMPLE_RATE, Segmenter, type SpeechProbability, type SpeechSegment } from '../audio/segmenter'
-import type { SpeechToTextProvider } from './whisper'
+import type { SpeechToTextProvider } from '../../../../core/main/speech/whisper'
 import type { AudioSource } from '../../shared/types'
 
 export interface TranscribedSegment {

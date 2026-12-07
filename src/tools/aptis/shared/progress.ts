@@ -1,4 +1,5 @@
 /** Toàn bộ tiến độ học và các quy tắc đổi nó. Hàm thuần: main lưu, test chạy được không cần Electron. */
+import { dateKey } from '../../../core/shared/date'
 import { LESSONS, type Lesson } from './content'
 import { PATH, TOPICS } from './content/path'
 import { NEW_WORDS } from './words'
@@ -71,8 +72,7 @@ export type Action =
   | { type: 'draft'; id: string; text: string }
   | { type: 'reset' }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-export const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export { dateKey }
 
 export function addDays(day: string, n: number): string {
   const [y = 0, m = 1, d = 1] = day.split('-').map(Number)

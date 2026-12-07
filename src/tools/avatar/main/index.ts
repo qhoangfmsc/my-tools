@@ -1,4 +1,4 @@
-import { BrowserWindow, systemPreferences } from 'electron'
+import { BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { SettingsStore } from '../../../core/main/database/settings-store'
@@ -109,7 +109,6 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     broadcast()
   })
   handle('setOpen', [z.boolean()], (open) => (open ? openStage() : stage?.close()))
-  handle('requestMic', [], () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone'))
 
   return {
     dispose() {

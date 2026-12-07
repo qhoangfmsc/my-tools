@@ -3,7 +3,8 @@ import { CLAUDE_MODELS } from '../../../../core/shared/models'
 import { LIMITS, type Language } from '../../shared/types'
 import { Delete } from '../../../../core/renderer/components/ui/Delete'
 import { ListItem } from '../../../../core/renderer/components/ui/List'
-import { Action, PAGE } from '../components/ui'
+import { Action } from '../../../../core/renderer/components/ui/Action'
+import { PAGE } from '../components/ui'
 import { useInterview } from '../store'
 
 export function AnalysisInput() {

@@ -11,7 +11,7 @@ import { parseReply } from '../src/tools/voice-assistant/shared/reply'
 import { createSileroVad } from '../src/tools/voice-assistant/main/audio/vad'
 import { decodeFile } from '../src/tools/voice-assistant/main/speech/import'
 import { TranscriptionPipeline, type TranscribedSegment } from '../src/tools/voice-assistant/main/speech/pipeline'
-import { WhisperServer } from '../src/tools/voice-assistant/main/speech/whisper'
+import { WhisperServer } from '../src/core/main/speech/whisper'
 
 const models = resolve(__dirname, '../resources/whisper/models')
 const bin = (name: string) => execFileSync('which', [name]).toString().trim()

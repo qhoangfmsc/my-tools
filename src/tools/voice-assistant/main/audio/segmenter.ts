@@ -1,4 +1,6 @@
-export const SAMPLE_RATE = 16000
+import { SAMPLE_RATE } from '../../../../core/shared/audio'
+
+export { SAMPLE_RATE }
 export const FRAME_SIZE = 512
 const FRAME_MS = (FRAME_SIZE / SAMPLE_RATE) * 1000
 

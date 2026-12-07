@@ -28,7 +28,6 @@ export const composeBridge: ComposeApi = {
     find: (selection) => invoke('rhymes:find', selection)
   },
   mic: {
-    allow: () => invoke('mic:allow'),
     recording: (on) => invoke('mic:recording', on)
   }
 }

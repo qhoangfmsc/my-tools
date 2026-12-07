@@ -1,7 +1,8 @@
 import { ArrowLeft, FileText, Gavel, GraduationCap, ListChecks, MessageCircle, RefreshCw, Target, Files } from 'lucide-react'
 import { GROUPS, type Job } from '../../shared/types'
 import { Delete } from '../../../../core/renderer/components/ui/Delete'
-import { Action, Block, Bullets, PAGE } from '../components/ui'
+import { Action } from '../../../../core/renderer/components/ui/Action'
+import { Block, Bullets, PAGE } from '../components/ui'
 import { useInterview } from '../store'
 
 const tone = (score: number) => (score >= 75 ? 'text-brand' : score >= 50 ? 'text-amber-600' : 'text-rose-600')

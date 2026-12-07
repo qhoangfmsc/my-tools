@@ -23,8 +23,9 @@ const core: CoreApi = {
   diagnostics: { run: () => call('core:diagnostics:run') },
   storage: { size: () => call('core:storage:size') },
   update: { check: () => call('core:update:check'), install: () => call('core:update:install') },
+  system: { usage: () => call('core:system:usage') },
   window: { hide: () => call('core:window:hide'), fit: (size) => call('core:window:fit', size) },
-  permissions: { openSettings: (pane) => call('core:permissions:open', pane) },
+  permissions: { openSettings: (pane) => call('core:permissions:open', pane), askMicrophone: () => call('core:permissions:microphone') },
   onEvent: (listener) => subscribe('core:event', listener)
 }
 

@@ -36,8 +36,6 @@ export interface ComposeApi {
     find(selection: string): Promise<Suggestion>
   }
   mic: {
-    /** Xin quyền micro của macOS. */
-    allow(): Promise<boolean>
     /** Báo cho khung app biết đang ghi (Home hiện nhãn, không tự cập nhật giữa chừng). */
     recording(on: boolean): Promise<void>
   }

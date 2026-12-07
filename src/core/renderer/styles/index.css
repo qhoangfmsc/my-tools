@@ -2,6 +2,7 @@
 @import "@fontsource-variable/work-sans";
 @import "../../../tools/voice-assistant/renderer/styles.css";
 @import "../../../tools/compose/renderer/compose.css";
+@import "../../../tools/garden/renderer/garden.css";
 
 /* Giao diện của tool nằm ngoài thư mục gốc của Vite nên phải chỉ cho Tailwind quét. */
 @source "../../../tools";
@@ -78,6 +79,10 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+/* Cửa sổ nhỏ nảy ra. */
+.pop { animation: pop 0.28s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes pop { from { scale: 0.6; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
 
 /* Cảnh đầu trang chủ: tia nắng quay, mây trôi, Globe bồng bềnh. */
 .scene-rays { transform-origin: 40px 40px; animation: scene-turn 18s linear infinite; }
@@ -90,14 +95,12 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 @keyframes scene-drift { from { translate: -60px 0; } to { translate: 900px 0; } }
 @keyframes scene-bob { 50% { translate: 0 -6px; } }
 /* Hiệu ứng lễ hội: tuyết / cánh hoa rơi, đèn lồng đung đưa, pháo hoa nổ, lân nhảy, dơi bay. */
-.scene-fall { animation: scene-fall linear infinite; }
 .scene-swing { transform-origin: top center; animation: scene-swing 3.2s ease-in-out infinite alternate; }
 .scene-twinkle { animation: scene-twinkle 1.8s ease-in-out infinite; }
 .scene-burst { animation: scene-burst 2.4s ease-out infinite; }
 .scene-dance { transform-origin: bottom center; animation: scene-dance 1.4s ease-in-out infinite; }
 .scene-flit { animation: scene-bob 2.2s ease-in-out infinite; }
 .scene-flap { animation: scene-flap 0.5s ease-in-out infinite; }
-@keyframes scene-fall { to { translate: 20px var(--fall, 185px); rotate: 260deg; } }
 @keyframes scene-swing { from { rotate: -6deg; } to { rotate: 6deg; } }
 @keyframes scene-twinkle { 50% { opacity: 0.55; } }
 @keyframes scene-burst { from { scale: 0.2; opacity: 0; } 30% { opacity: 1; } to { scale: 1.1; opacity: 0; } }

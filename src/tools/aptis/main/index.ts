@@ -1,20 +1,20 @@
 import { randomUUID } from 'node:crypto'
-import { systemPreferences } from 'electron'
 import { z } from 'zod'
 import { ClaudeProvider } from '../../../core/main/ai/claude'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
+import { createTranscriber } from '../../../core/main/speech/transcriber'
+import { SAMPLE_RATE } from '../../../core/shared/audio'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { DEFAULT_MODEL, type ClaudeModel } from '../../../core/shared/models'
 import { aptis } from '../info'
 import type { PaperSets, ReviewItem, Skill4 } from '../shared/api'
-import { MAX_SECONDS, SAMPLE_RATE } from '../shared/audio'
+import { MAX_SECONDS } from '../shared/audio'
 import { LISTENING, READING, SPEAKING, WRITING_SETS } from '../shared/content'
 import { dateKey, EMPTY, reduce, type Progress } from '../shared/progress'
 import { chatInput, CHATTER, gradeInput, GRADER, paperRequest, parseChat, parseGrade, parsePaper, parseReview, PRACTICER, practiceInput, REVIEWER, reviewInput } from './ai'
 import { startReminder } from './reminder'
 import { actionSchema, progressSchema } from './schema'
-import { createTranscriber } from './speech'
 
 /** Chấm bài và soạn đề cần chính xác; trò chuyện cần nhanh. */
 const CAREFUL: ClaudeModel = 'sonnet'
@@ -125,8 +125,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     return serial(() => papers.update({ [skill]: [...papers.current[skill], set].slice(-MAX_PAPERS) }))
   })
 
-  const transcriber = createTranscriber()
-  handle('speech:allow', [], () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone'))
+  const transcriber = createTranscriber('en')
   handle('speech:transcribe', [z.instanceof(Float32Array).refine((s) => s.length <= SAMPLE_RATE * (MAX_SECONDS + 5), 'Đoạn ghi âm quá dài')],
     (samples) => track(() => transcriber.transcribe(samples)))
 

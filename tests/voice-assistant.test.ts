@@ -9,7 +9,8 @@ import { dock, isHovering, nearestSide } from '../src/core/main/windows/edge-hov
 import { DEFAULT_SETTINGS } from '../src/tools/voice-assistant/shared/types'
 import { parseReply } from '../src/tools/voice-assistant/shared/reply'
 import { needsSubtitle, parseTranslations } from '../src/tools/voice-assistant/main/sessions/translator'
-import { cleanTranscript, encodeWav } from '../src/tools/voice-assistant/main/speech/text'
+import { cleanTranscript } from '../src/core/main/speech/transcript'
+import { encodeWav } from '../src/core/shared/wav'
 
 // Xác suất giả: frame có giá trị khác 0 coi là có tiếng.
 const fakeVad = async (f: Float32Array) => (f[0]! > 0 ? 0.9 : 0)
@@ -65,7 +66,7 @@ describe('text', () => {
     expect(cleanTranscript(' Hello\n there. ')).toBe('Hello there.')
   })
   it('tạo WAV hợp lệ', () => {
-    const wav = encodeWav(new Float32Array(10))
+    const wav = Buffer.from(encodeWav(new Float32Array(10), 16000))
     expect(wav.length).toBe(64)
     expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   })

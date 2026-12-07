@@ -9,7 +9,7 @@ import { buildIndex, lookupRhymes } from '../src/tools/compose/main/dictionary'
 import { suggestInput } from '../src/tools/compose/main/rhymeInput'
 import { rhymeOf, rhymesOf, rhymesWith } from '../src/tools/compose/shared/rhyme'
 import { defaultTitle, htmlToText, semitoneLabel, songName } from '../src/tools/compose/shared/text'
-import { encodeWav, isWav } from '../src/tools/compose/shared/wav'
+import { encodeWav, isWav } from '../src/core/shared/wav'
 import { youtubeId } from '../src/tools/compose/shared/youtube'
 
 const dir = mkdtempSync(join(tmpdir(), 'sang tac '))

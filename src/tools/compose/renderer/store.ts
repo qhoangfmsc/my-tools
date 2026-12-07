@@ -196,7 +196,6 @@ export const useCompose = create<State>((set, get) => {
 
     startRecording: async (songId, label) => void (await run('record', async () => {
       if (get().recording) return
-      if (!(await api.mic.allow())) throw new Error('Micro bị từ chối quyền. Mở System Settings → Privacy & Security → Microphone.')
       await api.mic.recording(true)
       try {
         capture = await startCapture((level) => set({ level }), () => void get().stopRecording())

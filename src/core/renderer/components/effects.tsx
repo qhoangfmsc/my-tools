@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { Effect } from '../../shared/types'
+import { breath, cycle, times, type Painter } from '../motion/canvas'
+import { MotionCanvas } from '../motion/MotionCanvas'
 
 /**
  * Cảnh của khung chào ở trang chủ. `back` và `front` là trang phục vẽ sau và trước Globe,
@@ -41,24 +43,46 @@ function Clouds() {
 }
 
 /** Hạt rơi suốt chiều cao khung: tuyết, cánh hoa. Vị trí tính theo số thứ tự nên không đổi giữa các lần vẽ. */
+function falling(count: number, color: string, petal?: boolean): Painter {
+  const items = times(count, (i) => ({ x: ((i * 37 + 5) % 100) / 100, size: 3 + (i % 3) * 1.5, seconds: 5 + (i % 5), offset: ((i * 1.3) % 9) / (5 + (i % 5)) }))
+  return (g, t, { width, height }) => {
+    g.fillStyle = color
+    for (const item of items) {
+      const p = cycle(t, item.seconds, item.offset)
+      g.save()
+      g.translate(item.x * width + 20 * p, p * (height + 17) - 8)
+      g.rotate(p * 4.5)
+      g.beginPath()
+      g.ellipse(0, 0, item.size / 2, (petal ? item.size * 1.5 : item.size) / 2, 0, 0, Math.PI * 2)
+      g.fill()
+      g.restore()
+    }
+  }
+}
+
 export function Falling({ count, color, petal }: { count: number; color: string; petal?: boolean }) {
-  return Array.from({ length: count }, (_, i) => {
-    const size = 3 + (i % 3) * 1.5
-    return (
-      <span key={i} aria-hidden className="scene-fall absolute -top-2"
-        style={{
-          left: `${(i * 37 + 5) % 100}%`, width: size, height: petal ? size * 1.5 : size, background: color,
-          borderRadius: petal ? '50% 0' : '50%', animationDuration: `${5 + (i % 5)}s`, animationDelay: `-${(i * 1.3) % 9}s`
-        }} />
-    )
-  })
+  const painters = useMemo(() => [falling(count, color, petal)], [count, color, petal])
+  return <MotionCanvas painters={painters} />
+}
+
+/** `height`: số là dải sao ở phía trên (điểm ảnh), chuỗi là rải khắp khung. */
+function starry(height: number | string): Painter {
+  const items = times(14, (i) => ({ x: ((i * 29 + 8) % 96) / 100, i }))
+  return (g, t, box) => {
+    g.fillStyle = '#fff6c8'
+    for (const { x, i } of items) {
+      const y = typeof height === 'number' ? ((i * 23) % height) + 6 : (((i * 23) % 90) + 4) / 100 * box.height
+      g.globalAlpha = 1 - 0.45 * breath(t + (i % 4) * 0.5, 1.8)
+      g.beginPath()
+      g.arc(x * box.width + 1.5, y + 1.5, 1.5, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
 }
 
 export function Stars({ height = 80 }: { height?: number | string }) {
-  return Array.from({ length: 14 }, (_, i) => (
-    <span key={i} aria-hidden className="scene-twinkle absolute size-[3px] rounded-full bg-[#fff6c8]"
-      style={{ left: `${(i * 29 + 8) % 96}%`, top: typeof height === 'number' ? (i * 23) % height + 6 : `${(i * 23) % 90 + 4}%`, animationDelay: `-${i % 4 * 0.5}s` }} />
-  ))
+  const painters = useMemo(() => [starry(height)], [height])
+  return <MotionCanvas painters={painters} />
 }
 
 function Tree({ className, pine, leaves = '#4fb477' }: { className: string; pine?: boolean; leaves?: string }) {

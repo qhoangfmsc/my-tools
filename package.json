@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "bash scripts/migrate.sh",
+    "new-tool": "node scripts/new-tool.mjs",
     "icons": "swift scripts/make-icons.swift",
     "avatar": "swift scripts/make-avatar.swift"
   },

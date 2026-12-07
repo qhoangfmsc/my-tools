@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { useCore } from '../store'
 import { FLIGHTS } from './flights'
 
@@ -8,7 +7,7 @@ export function Flight({ name, place, icon }: { name: string; place?: string; ic
   const [soil, grass] = scene.island
   return (
     <div role="status" aria-live="polite" className="flight absolute inset-0 z-50 grid place-content-center justify-items-center gap-3 overflow-hidden px-4"
-      style={{ background: scene.background, '--fall': '100vh' } as CSSProperties}>
+      style={{ background: scene.background }}>
       {scene.sky}
       <svg viewBox="0 0 320 180" className="relative w-full max-w-[380px] overflow-visible" aria-hidden>
         {scene.drift}

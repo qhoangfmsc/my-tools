@@ -9,11 +9,13 @@ import { coreDiagnostics } from './diagnostics'
 import { loadEnv } from './env'
 import { createIpc } from './ipc'
 import { createLock } from './lock'
+import { askMicrophone } from './permissions'
 import { createCoreSettings } from './settings'
 import { ShortcutManager } from './shortcuts'
 import { storageSize } from './storage'
 import { ToolHost } from './tools/host'
 import { Updater } from './update/updater'
+import { readUsage } from './usage'
 import { EdgeTab } from './windows/edge-tab'
 import { applyDockIcon, trayIcon } from './windows/icons'
 import { configurePermissions, MainWindow } from './windows/main-window'
@@ -106,9 +108,12 @@ async function run() {
     if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi cập nhật')
     updater.install()
   })
+  ipc.handle('core:system:usage', [], () => readUsage())
   ipc.handle('core:window:hide', [], () => main.hide())
   ipc.handle('core:window:fit', [z.object({ width: z.number().int().min(400).max(10000), height: z.number().int().min(400).max(10000) }).nullable()], (size) => main.fit(size))
   ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(PERMISSION_URLS[pane]))
+
+  ipc.handle('core:permissions:microphone', [], () => askMicrophone())
 
   configurePermissions()
   const intro = splash.ready.then(() => splash.dive(main.window.getBounds()))
@@ -121,6 +126,9 @@ async function run() {
     edgeTab?.hide()
     updater.check()
   })
+  // Giấu cả app (⌘H) không phát sự kiện ẩn cửa sổ, nên xem lại cả khi mất hay được chú ý.
+  const reportShown = () => !quitting && emit({ type: 'window', shown: main.window.isVisible() && !main.window.isMinimized() })
+  for (const name of ['show', 'hide', 'minimize', 'restore', 'focus', 'blur'] as const) main.window.on(name as 'show', reportShown)
   updater.start()
   applySettings()
 

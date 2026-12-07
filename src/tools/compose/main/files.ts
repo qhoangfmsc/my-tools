@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { AUDIO_TYPES, LIMITS } from '../shared/types'
-import { isWav } from '../shared/wav'
+import { isWav } from '../../../core/shared/wav'
 import { songs, takes } from './repositories'
 
 const mediaDir = () => join(app.getPath('userData'), 'compose-media')

@@ -1,0 +1,41 @@
+# Giao diện dùng chung (`core/renderer/`)
+
+## Khung màn hình
+```tsx
+<AppHeader tabs={[{ id, label, hint, icon }]} current={tab} onSelect={setTab} />  // app một màn: tabs={[]}
+<div className="sheet scroll min-h-0">…</div>
+```
+Lớp CSS có sẵn (`styles/index.css`): `.sheet`, `.card`, `.panel`, `.btn` `.btn-soft`, `.chip` `.chip-on`,
+`.field`, `.scroll`, `.ib` (nút icon), `.pill`, `.pop`. Màu: `brand`, `petal`, `blush`, `leaf`, `leaf-soft`, `ink`, `mist`.
+
+## Danh sách (bài hát, cuộc trò chuyện, bản phân tích…) — `components/ui/List.tsx`
+```tsx
+<ListPanel title="Sáng tác" total={items.length} shown={shown.length}
+  create={{ tip: { title: 'Bài mới' }, onClick: create, busy }}
+  search={{ label: 'Tìm', placeholder: 'Tìm theo tên', value: query, onChange: setQuery }}
+  filters={…} empty={{ icon: Music, text: 'Chưa có bài nào.' }}>
+  {shown.map((x) => (
+    <ListItem key={x.id} title={x.title} preview={x.preview} date={x.createdAt} active={x.id === current}
+      onOpen={() => open(x.id)} pin={{ pinned: x.pinned, onToggle }} onRename={rename}
+      remove={{ label: 'Xóa bài', onConfirm: () => remove(x.id) }} badges={…} />
+  ))}
+</ListPanel>
+```
+Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để gõ không dấu vẫn ra. Mẫu: `tools/compose/renderer/components/SongList.tsx`.
+
+## Mảnh nhỏ (`components/ui/`)
+| Thành phần | Dùng khi | Ghi chú |
+|---|---|---|
+| `Delete.tsx` | mọi nút xoá | bấm hai lần mới xoá |
+| `IconButton.tsx` | nút chỉ có icon | `tip={{ title, hint, keys }}`, `toggle`, `active` |
+| `Tooltip.tsx` | gợi ý khi rê chuột | tự né mép màn hình (`fit.ts`) |
+| `Action.tsx` | nút cho việc chậm | `busy` thì xoay và khoá |
+| `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; khung cha `relative`; Esc xử lý ở `escape()` |
+| `UsagePanel.tsx` | xem app tốn CPU/GPU/RAM | xem `effects.md` |
+| `AutoIcon.tsx` | icon bật/tắt chế độ tự động | |
+
+## Cài đặt (`components/settings.tsx`)
+`Section`, `Field`, `ShortcutSection` + `ShortcutField`, `DiagnosticsSection`.
+
+## Báo lỗi
+`reportError(error)` từ `core/renderer/store` (hiện toast chung). Không tự làm toast riêng.

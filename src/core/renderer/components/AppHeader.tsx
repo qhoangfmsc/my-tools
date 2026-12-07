@@ -15,7 +15,7 @@ export interface HeaderTab {
 }
 
 type Props =
-  /** Màn của tool: menu nội bộ của tool đó. */
+  /** Màn của tool: menu nội bộ của tool đó; để trống nếu tool chỉ có một màn. */
   | { tabs: HeaderTab[]; current: string; onSelect: (id: string) => void; title?: never }
   /** Màn của app (Dashboard, cài đặt chung): chỉ có tiêu đề. */
   | { title: string; tabs?: never; current?: never; onSelect?: never }
@@ -40,7 +40,7 @@ export function AppHeader({ tabs, current, onSelect, title }: Props) {
             </button>
           </Tooltip>
         </div>
-        {tabs ? (
+        {tabs ? tabs.length === 0 ? <span /> : (
           <nav className="card flex rounded-full p-1">
             {tabs.map(({ id, icon: Icon, label, hint }) => (
               <Tooltip key={id} side="bottom" tip={{ title: label, hint }}>

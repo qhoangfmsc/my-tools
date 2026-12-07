@@ -1,17 +1,5 @@
-import { ChevronDown, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { ChevronDown, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-
-/** Nút cho việc chậm: đang chạy thì xoay và khóa. */
-export function Action({ busy, icon: Icon, children, onClick, disabled, soft }: {
-  busy?: boolean; icon?: LucideIcon; children: ReactNode; onClick: () => void; disabled?: boolean; soft?: boolean
-}) {
-  return (
-    <button type="button" className={`btn ${soft ? 'btn-soft' : ''}`} disabled={busy || disabled} onClick={onClick}>
-      {busy ? <LoaderCircle size={15} className="animate-spin" /> : Icon && <Icon size={15} />}
-      {children}
-    </button>
-  )
-}
 
 /** Một khối nội dung có tiêu đề rõ ràng, thu gọn được. */
 export function Block({ title, icon: Icon, aside, closed, children }: {

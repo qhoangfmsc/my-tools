@@ -1,0 +1,58 @@
+# Cấu trúc một mini app
+
+```
+src/tools/<mã>/
+  info.ts          ToolInfo: id, name, description, windowSize? (cửa sổ tự nới khi vào app)
+  main/index.ts    MainTool { info, activate(tool), background?(context) }
+  preload.ts       <tên>Bridge: cầu IPC, thành window.<tên>
+  shared/          kiểu dữ liệu, luật thuần (không đụng Electron/DOM) để test được
+  renderer/        index.ts (RendererTool), module.tsx (ToolModule), Screen.tsx, store.ts (zustand), api.ts
+```
+Đăng ký ở `src/tools/{main,preload,renderer}.ts` (script `new-tool` làm sẵn). CSS riêng: thêm một dòng
+`@import` trong `src/core/renderer/styles/index.css`.
+
+## ToolModule (giao diện)
+- `Screen`: cả màn hình, tự đặt `<AppHeader>` trên cùng.
+- `start()`: chạy một lần khi mở app lần đầu.
+- `escape()`: trả `true` nếu đã tự xử lý Esc (đóng popup, quay lại màn trước).
+
+## ToolContext (phần chạy nền, chỉ khởi động khi người dùng mở app)
+- `ipc.handle('ten:viec', [zodSchema, …], fn)`: mọi tham số đều phải qua schema.
+- `emit(event)`: đẩy sự kiện lên giao diện (preload dùng `subscribe`).
+- `setActivity('recording' | 'processing' | 'idle')`: đang bận thì Home hiện nhãn và app không tự cập nhật.
+- `setShortcuts([{ action, accelerator, run }])`, `window()`, `assertNotUpdating()`.
+- Trả về `{ dispose() }`: tắt hết timer, tiến trình con.
+
+## Lưu dữ liệu
+Dữ liệu gọn (cài đặt, tiến độ, game): `SettingsStore`, không cần bảng mới.
+```ts
+const store = new SettingsStore<State>(info.id, zodObject, EMPTY)
+await store.load()                 // thiếu trường thì lấy mặc định
+await store.update({ count: 1 })   // chỉ nhận trường có trong schema
+```
+Chú ý: dữ liệu cũ **không khớp schema bị coi như chưa có gì**. Đổi hình dạng dữ liệu thì thêm trường mới
+(có mặc định) hoặc đổi dữ liệu cũ trước `load()` (xem `tools/garden/main/index.ts`, `upgradeSaved`).
+
+Dữ liệu nhiều dòng (bài hát, tin nhắn): thêm `prisma/schema/<mã>.prisma` (tên model có tiền tố của app) rồi
+`DATABASE_URL="file:$PWD/out/dev.db" npx prisma migrate dev --name <ten>`.
+
+## Luật chơi, tính toán
+Viết thành hàm thuần trong `shared/` nhận `now`, `random` từ ngoài vào (xem `tools/garden/shared/game.ts`)
+để test không phụ thuộc giờ máy hay may rủi. Ngày giờ: `core/shared/date.ts` (`dateKey`, `daysBetween`,
+`within`). Tìm không dấu: `fold`; ngày giờ đầy đủ: `formatStamp` (`core/shared/text.ts`).
+
+## Gọi AI
+```ts
+const ai = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model, systemPrompt, persist: false, timeoutMs }))
+const { text } = await ai.send({ appSessionId: randomUUID(), claudeSessionId: null, prompt, onDelta: () => {} })
+ai.dispose()
+```
+
+## Chạy thử cho người dùng xem
+Mở cửa sổ thật (không chạy ẩn), dùng dữ liệu giả ở thư mục riêng, báo trước khi mở hoặc cho script bấm:
+```bash
+npm run build
+APP_USER_DATA=<thư mục tạm> bash scripts/migrate.sh
+APP_USER_DATA=<thư mục tạm> npx electron .
+```
+Không cài đè bản đang dùng, không tắt app thật khi chưa được yêu cầu.

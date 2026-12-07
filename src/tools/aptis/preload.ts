@@ -19,7 +19,6 @@ export const aptisBridge: AptisApi = {
     papers: () => invoke('ai:papers')
   },
   speech: {
-    allow: () => invoke('speech:allow'),
     transcribe: (samples) => invoke('speech:transcribe', samples)
   }
 }

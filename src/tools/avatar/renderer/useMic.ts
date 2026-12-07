@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { closeStream, openMic } from '../../../core/renderer/audio/mic'
+import { rms } from '../../../core/shared/audio'
 
 /** Nghe micro chỉ để lấy độ to; không ghi, không lưu, không gửi đi đâu. */
 export function useMic(deviceId: string, enabled: boolean) {
@@ -9,11 +11,8 @@ export function useMic(deviceId: string, enabled: boolean) {
     let stopped = false
     let release = () => {}
     const start = async () => {
-      const audio = { noiseSuppression: true, autoGainControl: false }
-      const stream = await navigator.mediaDevices
-        .getUserMedia({ audio: deviceId ? { ...audio, deviceId: { exact: deviceId } } : audio })
-        // Micro đã chọn bị rút thì dùng micro mặc định.
-        .catch(() => navigator.mediaDevices.getUserMedia({ audio }))
+      // Micro đã chọn bị rút thì dùng micro mặc định.
+      const stream = await openMic({ deviceId, fallback: true, audio: { noiseSuppression: true, autoGainControl: false } })
       const context = new AudioContext()
       const analyser = context.createAnalyser()
       analyser.fftSize = 1024
@@ -22,11 +21,11 @@ export function useMic(deviceId: string, enabled: boolean) {
       const samples = new Float32Array(analyser.fftSize)
       const timer = setInterval(() => {
         analyser.getFloatTimeDomainData(samples)
-        level.current = Math.sqrt(samples.reduce((sum, s) => sum + s * s, 0) / samples.length)
+        level.current = rms(samples)
       }, 30)
       release = () => {
         clearInterval(timer)
-        stream.getTracks().forEach((t) => t.stop())
+        closeStream(stream)
         void context.close()
         level.current = 0
       }
