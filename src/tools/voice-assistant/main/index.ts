@@ -1,5 +1,4 @@
 import { systemPreferences } from 'electron'
-import { join } from 'node:path'
 import { ClaudeProvider, type ClaudeConfig } from '../../../core/main/ai/claude'
 import { claudeBinary, claudeWorkdir, findBinary } from '../../../core/main/env'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
@@ -8,7 +7,7 @@ import { DEFAULT_MODEL } from '../../../core/shared/models'
 import type { ShortcutAction, VoiceEvent } from '../shared/types'
 import { SYSTEM_PROMPT } from './ai/prompt'
 import { createSileroVad } from './audio/vad'
-import { modelsDir, vadModel } from './env'
+import { vadModel, whisperModel } from './env'
 import { registerIpc } from './ipc'
 import { messages, segments } from './repositories'
 import { ChatService } from './sessions/chat'
@@ -38,7 +37,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
 
   const whisper = new WhisperServer(() => ({
     binary: findBinary('whisper-server'),
-    model: join(modelsDir(), settings.current.whisperModel)
+    model: whisperModel()
   }))
   const ai = claude({ model: DEFAULT_MODEL, systemPrompt: SYSTEM_PROMPT })
   const chat = new ChatService(ai, () => settings.current, emit)

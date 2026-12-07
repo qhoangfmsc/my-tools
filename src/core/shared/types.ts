@@ -10,8 +10,6 @@ export type Activity = 'idle' | 'recording' | 'processing'
 export interface CoreSettings {
   windowMode: WindowMode
   shortcutToggle: string
-  /** Thứ tự từ bản cũ: chỉ còn dùng để điền chỗ cho app chưa được xếp. */
-  toolOrder: string[]
   /** Mini app được đánh sao. */
   starredTools: string[]
   /** Thư mục ở màn chào, không kể khung "Tất cả". */
@@ -23,7 +21,6 @@ export interface CoreSettings {
 export const DEFAULT_CORE_SETTINGS: CoreSettings = {
   windowMode: 'window',
   shortcutToggle: 'Control+Shift+T',
-  toolOrder: [],
   starredTools: [],
   folders: [],
   appPlaces: {}

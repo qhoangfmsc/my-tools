@@ -3,8 +3,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="Our Globe"
-# Tên trước đây: cần đóng và gỡ để máy không có hai bản cùng mã app.
-OLD_NAMES=("Our World" "Clove Help" "My Tools")
 BUILT="dist/mac-arm64/$NAME.app"
 TARGET="/Applications/$NAME.app"
 DATA="$HOME/Library/Application Support/my-tools"
@@ -31,8 +29,7 @@ done
 
 # Khớp cả khi app được mở kèm tham số.
 # -a: khi cập nhật từ trong app, app là tiến trình cha của script; pgrep mặc định bỏ qua tổ tiên.
-ALL_NAMES="$NAME$(printf '|%s' "${OLD_NAMES[@]}")"
-APP_PATTERN="/($ALL_NAMES)\.app/Contents/MacOS/($ALL_NAMES)( |\$)"
+APP_PATTERN="/$NAME\.app/Contents/MacOS/$NAME( |\$)"
 running() { pgrep -a -f "$APP_PATTERN" >/dev/null; }
 wait_gone() { for _ in $(seq 20); do running || return 0; sleep 0.5; done; ! running; }
 if running; then
@@ -45,11 +42,7 @@ fi
 # macOS gắn quyền với chữ ký. Nếu chữ ký khác bản cũ (lần đầu chuyển sang chứng chỉ cố định)
 # thì xóa quyền cũ của riêng app này, để System Settings hiện đúng và macOS hỏi lại.
 requirement() { codesign -d -r- "$1" 2>/dev/null | sed -n 's/^.*designated => //p'; }
-PREVIOUS="$TARGET"
-for old in "${OLD_NAMES[@]}"; do
-  [ -d "$PREVIOUS" ] || PREVIOUS="/Applications/$old.app"
-done
-if [ ! -d "$PREVIOUS" ] || [ "$(requirement "$PREVIOUS")" != "$(requirement "$BUILT")" ]; then
+if [ ! -d "$TARGET" ] || [ "$(requirement "$TARGET")" != "$(requirement "$BUILT")" ]; then
   for service in ScreenCapture AudioCapture Microphone; do
     tccutil reset "$service" local.my-tools >/dev/null || true
   done
@@ -57,7 +50,6 @@ if [ ! -d "$PREVIOUS" ] || [ "$(requirement "$PREVIOUS")" != "$(requirement "$BU
 fi
 
 rm -rf "$TARGET"
-for old in "${OLD_NAMES[@]}"; do rm -rf "/Applications/$old.app"; done
 # Chuyển hẳn đi để máy chỉ có một bản, tránh macOS lẫn quyền giữa hai bản.
 mv "$BUILT" "$TARGET"
 open "$TARGET"

@@ -9,7 +9,6 @@ const toolIds = z.array(z.string().max(60)).max(100)
 const schema = z.object({
   windowMode: z.enum(['window', 'overlay']),
   shortcutToggle: accelerator,
-  toolOrder: toolIds,
   starredTools: toolIds,
   folders: z.array(z.object({ id: z.string().min(1).max(40), name: z.string().trim().min(1).max(40) })).max(20),
   appPlaces: z.record(z.string().max(60), z.object({ folder: z.string().max(40), cell: z.number().int().min(0).max(299) }))

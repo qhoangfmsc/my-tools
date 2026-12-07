@@ -94,7 +94,7 @@ export function ProgressView() {
               )
             })}
           </div>
-          {progress.history.slice(0, 10).map((h, i) => <p key={i} className="flex justify-between gap-2 rounded-2xl bg-petal px-3 py-2"><span className="truncate">{h.label.replace('Clove', 'Globe')}</span><span className="shrink-0 text-neutral-500">{result(h)}{h.total > 0 && h.level ? ` · ${h.level}` : ''} · {h.date}</span></p>)}
+          {progress.history.slice(0, 10).map((h, i) => <p key={i} className="flex justify-between gap-2 rounded-2xl bg-petal px-3 py-2"><span className="truncate">{h.label}</span><span className="shrink-0 text-neutral-500">{result(h)}{h.total > 0 && h.level ? ` · ${h.level}` : ''} · {h.date}</span></p>)}
         </Fold>
       )}
 

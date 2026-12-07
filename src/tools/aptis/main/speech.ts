@@ -1,16 +1,14 @@
 /** Chép lời tiếng Anh bằng whisper.cpp trên máy; dùng chung bộ model với tool Dịch giọng nói. */
-import { join } from 'node:path'
 import { findBinary } from '../../../core/main/env'
-import { modelsDir } from '../../voice-assistant/main/env'
+import { whisperModel } from '../../voice-assistant/main/env'
 import { WhisperServer } from '../../voice-assistant/main/speech/whisper'
 import { SAMPLE_RATE } from '../shared/audio'
 
-const MODEL = 'ggml-small.bin'
 /** Không dùng một lúc thì tắt whisper-server để trả RAM. */
 const IDLE_MS = 5 * 60_000
 
 export function createTranscriber() {
-  const whisper = new WhisperServer(() => ({ binary: findBinary('whisper-server'), model: join(modelsDir(), MODEL) }))
+  const whisper = new WhisperServer(() => ({ binary: findBinary('whisper-server'), model: whisperModel() }))
   let idle: NodeJS.Timeout | undefined
   let queue: Promise<unknown> = Promise.resolve()
   return {

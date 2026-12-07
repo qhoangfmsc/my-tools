@@ -8,9 +8,10 @@
   .bubble { @apply min-w-0 rounded-[20px] px-3.5 py-2.5 break-words; }
   .bubble-them { @apply rounded-tl-md border border-black/5 bg-white shadow-[0_3px_12px_rgb(0_0_0/0.05)]; }
   .bubble-me { @apply rounded-tr-md bg-mist; }
-  .bubble-ai { @apply max-w-[82%] rounded-tr-md border border-accent-line bg-accent-soft shadow-[0_4px_14px_rgb(184_67_111/0.07)]; }
+  .bubble-ai { @apply max-w-[82%] rounded-tr-md border border-leaf/15 bg-leaf-soft/60; }
   .msg-foot { @apply mt-1.5 -mr-2 -mb-1 flex min-w-32 items-center justify-between gap-3; }
-  .ib-flat { @apply size-6 bg-transparent text-neutral-400 shadow-none hover:bg-black/5; }
+  /* Nút trong tin nhắn: chỉ có icon, rê vào thì đổi màu. Dấu ! để thắng kiểu nút tròn chung. */
+  .ib-flat { @apply !size-5 !bg-transparent !text-neutral-400 !shadow-none hover:!text-brand; }
   .dots { @apply flex h-4 items-center gap-1; }
   .dots i { @apply size-1.5 rounded-full bg-brand; animation: blink 1.2s infinite; }
   .dots i:nth-child(2) { animation-delay: 0.2s; }

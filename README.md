@@ -14,7 +14,7 @@ App máy tính chứa nhiều mini app cá nhân. Mở app là tới màn chào 
 Cần: Node 22+, Homebrew, Claude Code CLI đã đăng nhập (`claude auth login`). Không cần Docker; dữ liệu nằm trong SQLite.
 
 ```bash
-npm run setup        # whisper.cpp, ffmpeg, model (~1 GB), thư viện, cơ sở dữ liệu
+npm run setup        # whisper.cpp, ffmpeg, model (~500 MB), thư viện, cơ sở dữ liệu
 npm run install-app  # đóng gói, cài vào /Applications và mở
 ```
 

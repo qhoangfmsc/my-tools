@@ -4,7 +4,6 @@ export type AudioSource = 'Microphone' | 'System' | 'File'
 export type RecordingState = Activity
 
 export interface Settings {
-  whisperModel: string
   /** Mã ngôn ngữ của nội dung đang nghe (mọi nguồn). */
   language: string
   /** Mã ngôn ngữ của câu trả lời được gợi ý. */
@@ -20,7 +19,6 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  whisperModel: 'ggml-small.bin',
   language: 'en',
   outputLanguage: 'en',
   // Chỉ bật sau khi người dùng chọn số giây.

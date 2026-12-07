@@ -30,7 +30,6 @@ export interface VoiceApi {
   settings: {
     get(): Promise<Settings>
     update(patch: Partial<Settings>): Promise<Settings>
-    models(): Promise<string[]>
   }
   lookup: {
     warm(): Promise<void>

@@ -55,13 +55,3 @@ export function emptyFolder(places: Places, folder: string): Places {
   number(next, ROOT, [...inside(places, ROOT), ...inside(places, folder)])
   return next
 }
-
-/** Thứ tự điền ban đầu cho app chưa có chỗ: app đánh sao trước, rồi theo thứ tự đã lưu từ bản cũ. */
-export function arrange<T>(items: T[], id: (item: T) => string, order: string[], starred: string[]): T[] {
-  const rank = (item: T) => {
-    const index = order.indexOf(id(item))
-    return index < 0 ? order.length : index
-  }
-  const star = (item: T) => (starred.includes(id(item)) ? 0 : 1)
-  return [...items].sort((a, b) => star(a) - star(b) || rank(a) - rank(b))
-}

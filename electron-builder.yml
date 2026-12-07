@@ -10,6 +10,13 @@ files:
   # electron-builder mặc định bỏ qua thư mục client do Prisma sinh ra.
   - from: node_modules/.prisma
     to: node_modules/.prisma
+    filter: ["**/*", "!**/*.wasm", "!**/*.d.ts"]
+  # App chỉ dùng SQLite qua thư viện máy: bỏ bộ máy WASM cho các cơ sở dữ liệu khác và file chỉ dành cho lúc viết mã.
+  - "!node_modules/@prisma/client/runtime/query_*"
+  - "!node_modules/**/*.{d.ts,d.mts,map}"
+  # Chỉ giữ thư viện nhận giọng nói của đúng nền tảng đang đóng gói.
+  - "!node_modules/onnxruntime-node/bin/napi-v6/!(${platform})/**"
+electronLanguages: [en, vi]
 asarUnpack:
   - node_modules/.prisma/**
   - node_modules/@prisma/client/**

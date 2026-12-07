@@ -106,6 +106,22 @@ function Line({ segment, first }: { segment: Segment; first: boolean }) {
   )
 }
 
+/** Soạn lại sẽ thay mất câu đang có nên hỏi trước; câu bị lỗi thì thử lại ngay. */
+function Regenerate({ failed, onConfirm }: { failed: boolean; onConfirm: () => void }) {
+  const [asking, setAsking] = useState(false)
+  if (!asking) {
+    return <IconButton icon={RotateCw} size={13} className="ib-flat" align="right" tip={{ title: failed ? 'Thử lại' : 'Soạn cách nói khác' }}
+      onClick={() => (failed ? onConfirm() : setAsking(true))} />
+  }
+  return (
+    <span role="group" aria-label="Xác nhận soạn lại" className="mr-1 flex items-center gap-2 text-[11px] text-neutral-500">
+      Soạn lại?
+      <button type="button" className="cursor-pointer font-semibold text-brand hover:underline" onClick={() => { setAsking(false); onConfirm() }}>Có</button>
+      <button type="button" className="cursor-pointer hover:text-ink" onClick={() => setAsking(false)}>Không</button>
+    </span>
+  )
+}
+
 function Suggestion({ message }: { message: Message }) {
   const report = useVoice((s) => s.report)
   const waiting = message.status === 'pending' || message.status === 'streaming'
@@ -115,7 +131,7 @@ function Suggestion({ message }: { message: Message }) {
     <div className="row group flex-row-reverse">
       <MyAvatar />
       <div className="bubble bubble-ai">
-        <p className="flex items-center justify-between gap-2 pb-1 text-[10px] font-semibold text-accent">
+        <p className="flex items-center justify-between gap-2 pb-1 text-[10px] font-semibold text-leaf">
           Gợi ý trả lời
           {message.model && <span className="rounded-full bg-white px-1.5 py-px font-medium text-neutral-500">{modelLabel(message.model)}</span>}
         </p>
@@ -127,8 +143,7 @@ function Suggestion({ message }: { message: Message }) {
         <MessageFooter at={message.createdAt}>
           {!waiting && (
             <>
-              <IconButton icon={RotateCw} size={13} className="ib-flat" align="right" tip={{ title: failed ? 'Thử lại' : 'Soạn cách nói khác' }}
-                onClick={() => api.chat.retry(message.id).catch(report)} />
+              <Regenerate failed={failed} onConfirm={() => void api.chat.retry(message.id).catch(report)} />
               {say && <CopyButton text={say} />}
             </>
           )}

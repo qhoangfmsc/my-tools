@@ -2,7 +2,6 @@ import { BASICS } from './basics'
 import { CHAPTERS_A } from './chapters-a'
 import { CHAPTERS_B } from './chapters-b'
 import { COURSE } from './course'
-import data from '../data/words.json'
 import { FAMILIES } from './families'
 import { FOUNDATION } from './foundation'
 import { GRAMMAR_A } from './grammar-a'
@@ -48,10 +47,6 @@ export const LESSONS: Lesson[] = (() => {
   return path
 })()
 
-/** Số họ từ trong kho: họ soạn tay cùng họ lọc từ MorphyNet. */
-export const FAMILIES_COUNT = new Set([
-  ...FAMILIES.flatMap((l) => (l.families ?? []).map((f) => f.base)),
-  ...(data as { m?: unknown[][] }[]).flatMap((w) => (w.m ? [String(w.m[0]![0])] : []))
-]).size
+
 
 export const lessonById = new Map(LESSONS.map((l) => [l.id, l]))

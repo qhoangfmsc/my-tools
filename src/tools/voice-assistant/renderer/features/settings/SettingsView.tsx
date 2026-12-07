@@ -5,15 +5,11 @@ import type { Settings } from '../../../shared/types'
 import { api } from '../../api'
 import { useVoice } from '../../store'
 
-const MODEL_NAMES: Record<string, string> = { 'ggml-small.bin': 'Nhanh', 'ggml-large-v3-turbo-q5_0.bin': 'Chính xác hơn (chậm hơn)' }
-
 export function SettingsView() {
   const { settings, updateSettings, report } = useVoice()
-  const [models, setModels] = useState<string[]>([])
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
 
   useEffect(() => {
-    api.settings.models().then(setModels).catch(report)
     const list = () => navigator.mediaDevices.enumerateDevices().then((d) => setDevices(d.filter((x) => x.kind === 'audioinput')))
     void list()
     navigator.mediaDevices.addEventListener('devicechange', list)
@@ -36,7 +32,6 @@ export function SettingsView() {
     <div className="sheet scroll space-y-3 text-xs">
       <h1>Cài đặt trợ lý giọng nói</h1>
       {select('microphoneId', 'Micro', [['', 'Mặc định của hệ thống'], ...devices.filter((d) => d.deviceId !== 'default').map((d, i) => [d.deviceId, d.label || `Micro ${i + 1}`])])}
-      {select('whisperModel', 'Nhận dạng giọng nói', (models.length ? models : [settings.whisperModel]).map((m) => [m, MODEL_NAMES[m] ?? m]))}
 
       <ShortcutSection group={voiceAssistant.id} changed={settings}>
         {shortcut('shortcutRecord', 'Bắt đầu / dừng ghi')}

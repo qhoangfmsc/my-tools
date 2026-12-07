@@ -34,8 +34,7 @@ export const voiceBridge: VoiceApi = {
   },
   settings: {
     get: () => invoke('settings:get'),
-    update: (patch) => invoke('settings:update', patch),
-    models: () => invoke('settings:models')
+    update: (patch) => invoke('settings:update', patch)
   },
   lookup: {
     warm: () => invoke('lookup:warm'),

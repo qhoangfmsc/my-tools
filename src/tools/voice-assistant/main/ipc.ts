@@ -8,7 +8,6 @@ import { LOOKUP_MAX } from '../shared/lookup'
 import { CLAUDE_MODELS } from '../../../core/shared/models'
 import type { Settings, VoiceEvent } from '../shared/types'
 import { runDiagnostics } from './diagnostics'
-import { whisperModels } from './env'
 import { segments, sessions } from './repositories'
 import type { ChatService } from './sessions/chat'
 import type { LookupService } from './sessions/lookup'
@@ -114,6 +113,5 @@ export function registerIpc(c: Context): void {
     c.applySettings()
     return next
   })
-  handle('settings:models', [], () => whisperModels())
-  handle('diagnostics:run', [], () => runDiagnostics(c.settings.current))
+  handle('diagnostics:run', [], () => runDiagnostics())
 }

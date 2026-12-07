@@ -25,7 +25,7 @@ const typing = (target: EventTarget | null) => target instanceof HTMLElement && 
 /** Một bài: tên, nhạc, rồi hoặc soạn lời hoặc thu âm theo từng câu. Mọi sửa đổi tự lưu. */
 export function SongView({ song }: { song: Song }) {
   const wide = useCore((s) => s.settings.windowMode === 'window')
-  const { select, pending, listOpen, toggleList, closeSuggest, save: saveNow } = useCompose()
+  const { select, listOpen, toggleList, closeSuggest, save: saveNow } = useCompose()
   const save = useAutosave(song.id)
   const [title, setTitle] = useState(song.title)
   const [semitones, setSemitones] = useState(song.semitones)

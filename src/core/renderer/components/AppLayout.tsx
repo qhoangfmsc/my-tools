@@ -1,7 +1,7 @@
 import { FolderPlus, Lock, LockOpen, Star, Trash2 } from 'lucide-react'
 import { useEffect, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { rendererTools } from '../../../tools/renderer'
-import { arrange, COLUMNS, emptyFolder, layout, moveApp, ROOT, type Folder, type Places } from '../../shared/arrange'
+import { COLUMNS, emptyFolder, layout, moveApp, ROOT, type Folder, type Places } from '../../shared/arrange'
 import { useCore } from '../store'
 import { ToolLockForm } from './LockForms'
 import { Section } from './settings'
@@ -10,8 +10,8 @@ const MAX_FOLDERS = 20
 
 /** Các khung ("Tất cả" rồi tới thư mục) và chỗ của từng mini app. */
 export function useAppLayout() {
-  const { toolOrder, starredTools, folders, appPlaces } = useCore((s) => s.settings)
-  const apps = arrange(rendererTools, (t) => t.info.id, toolOrder, starredTools)
+  const { folders, appPlaces } = useCore((s) => s.settings)
+  const apps = rendererTools
   const places = layout(apps.map((t) => t.info.id), appPlaces, folders)
   const containers = [{ id: ROOT, name: 'Tất cả' }, ...folders].map((folder) => {
     const inside = apps.filter((t) => places[t.info.id]!.folder === folder.id).sort((a, b) => places[a.info.id]!.cell - places[b.info.id]!.cell)
@@ -44,8 +44,6 @@ export function AppLayout() {
   const save = (appPlaces: Places) => void updateSettings({ appPlaces })
   const end = () => (setDragging(null), setOver(null))
   const star = (id: string) => void updateSettings({
-    // Ghim chỗ hiện tại trước, để đổi sao không làm app nhảy ô.
-    appPlaces: places,
     starredTools: starredTools.includes(id) ? starredTools.filter((other) => other !== id) : [...starredTools, id]
   })
   /** Nơi nhận thả: lên một app thì chèn vào chỗ đó, ra khoảng trống của khung thì đứng cuối. */

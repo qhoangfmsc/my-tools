@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { wordsDone } from '../../shared/progress'
 import { wordPractice } from '../../shared/quiz'
-import { NEW_WORDS, nextWords, wordCard, wordsExhausted, type VocabWord } from '../../shared/words'
+import { NEW_WORDS, nextWords, wordCard, type VocabWord } from '../../shared/words'
 import { Practice } from '../components/Quiz'
 import { Bar, PAGE } from '../components/ui'
 import { SayBack } from '../components/Voice'
@@ -27,9 +27,6 @@ const batchOf = (session: string) => {
   }
   return batches.get(session)!
 }
-
-/** Chặng từ của buổi đang là ôn từ bất kỳ (đã hết từ mới) hay vẫn là từ mới. */
-export const isRevising = (session: string) => revising.has(session)
 
 export function WordsLearn({ session, onDone }: { session: string; onDone: () => void }) {
   const act = useAptis((s) => s.act)

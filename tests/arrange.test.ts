@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { arrange, emptyFolder, layout, moveApp, ROOT, type Places } from '../src/core/shared/arrange'
+import { emptyFolder, layout, moveApp, ROOT, type Places } from '../src/core/shared/arrange'
 
 const work = [{ id: 'w', name: 'Công việc' }]
 const at = (cell: number, folder = ROOT) => ({ folder, cell })
-
-describe('thứ tự ban đầu', () => {
-  it('app đánh sao trước, rồi theo thứ tự cũ', () => {
-    expect(arrange(['a', 'b', 'c'], (x) => x, ['c', 'a'], ['b']).join('')).toBe('bca')
-  })
-})
 
 describe('bố cục', () => {
   it('app chưa xếp nối vào cuối "Tất cả"', () => {

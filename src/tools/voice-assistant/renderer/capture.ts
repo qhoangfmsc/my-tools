@@ -93,4 +93,3 @@ export function stopCapture(): void {
   levels.Microphone = levels.System = 0
 }
 
-export const isCapturing = () => context !== null
