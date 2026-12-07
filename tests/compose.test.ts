@@ -8,7 +8,7 @@ import { lineKey, lyricBlocks } from '../src/tools/compose/shared/lines'
 import { buildIndex, lookupRhymes } from '../src/tools/compose/main/dictionary'
 import { suggestInput } from '../src/tools/compose/main/rhymeInput'
 import { rhymeOf, rhymesOf, rhymesWith } from '../src/tools/compose/shared/rhyme'
-import { htmlToText, semitoneLabel, songName } from '../src/tools/compose/shared/text'
+import { defaultTitle, htmlToText, semitoneLabel, songName } from '../src/tools/compose/shared/text'
 import { encodeWav, isWav } from '../src/tools/compose/shared/wav'
 import { youtubeId } from '../src/tools/compose/shared/youtube'
 
@@ -31,6 +31,10 @@ describe('link YouTube', () => {
 })
 
 describe('chữ của bài', () => {
+  it('tên mặc định của bài mới có ngày giờ', () => {
+    expect(defaultTitle(new Date(2026, 11, 7, 13, 38, 5))).toBe('Sáng tác 07/12/2026 13:38:05')
+  })
+
   it('lấy chữ thuần từ HTML, mỗi khối một dòng', () => {
     expect(htmlToText('<h3>Verse 1</h3><div><b>Đêm</b> nay &amp; mai</div><div><br></div><div><br></div><div><i>hết</i></div>')).toBe('Verse 1\nĐêm nay & mai\n\nhết')
     expect(htmlToText('<ul><li>a</li><li>b</li></ul>')).toBe('a\nb')
@@ -170,10 +174,16 @@ describe('kho sáng tác', () => {
 
     // Tạo + sửa
     const song = await songs.create()
-    expect(song).toMatchObject({ title: '', content: '', mediaKind: 'none', semitones: 0 })
+    expect(song).toMatchObject({ content: '', mediaKind: 'none', semitones: 0 })
+    expect(song.title).toMatch(/^Sáng tác \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/)
     const edited = await songs.update(song.id, { title: 'Mưa', content: '<div><b>Mưa</b></div>', semitones: -2 })
     expect(edited).toMatchObject({ title: 'Mưa', semitones: -2 })
     expect((await songs.list()).map((s) => s.id)).toEqual([song.id])
+
+    // Tên không được trống: gửi tên trống thì giữ tên cũ; lời trống thì vẫn là chuỗi rỗng khi đọc ra
+    expect((await songs.update(song.id, { title: '   ' })).title).toBe('Mưa')
+    expect((await songs.update(song.id, { content: '' })).content).toBe('')
+    await songs.update(song.id, { content: '<div><b>Mưa</b></div>' })
 
     // File nhạc: loại lạ bị từ chối, file đúng thì được chép vào thư mục dữ liệu
     const bad = join(dir, 'virus.exe')
@@ -207,8 +217,8 @@ describe('kho sáng tác', () => {
     expect(readdirSync(takeFolder)).toEqual([])
 
     // Trạng thái, ghim, mốc thời gian lưu và đọc lại được
-    const marked = await songs.update(song.id, { status: 'writing', pinned: true, marks: { 'mưa rơi': 12.5 } })
-    expect(marked).toMatchObject({ status: 'writing', pinned: true, marks: { 'mưa rơi': 12.5 } })
+    const marked = await songs.update(song.id, { status: 'done', pinned: true, marks: { 'mưa rơi': 12.5 } })
+    expect(marked).toMatchObject({ status: 'done', pinned: true, marks: { 'mưa rơi': 12.5 } })
     expect((await songs.get(song.id)).marks).toEqual({ 'mưa rơi': 12.5 })
 
     // Bản hay nhất: mỗi câu một bản, chọn bản mới thì bản cũ của câu đó bỏ chọn, câu khác không bị ảnh hưởng
@@ -222,7 +232,7 @@ describe('kho sáng tác', () => {
     expect((await takes.list()).filter((t) => t.best).map((t) => t.id).sort()).toEqual([b.id, c.id].sort())
     expect((await takes.setBest(b.id, false)).some((t) => t.best)).toBe(false)
     await files.removeTake(a.id); await files.removeTake(b.id); await files.removeTake(c.id)
-    await songs.update(song.id, { status: 'idea', pinned: false, marks: {} })
+    await songs.update(song.id, { status: 'draft', pinned: false, marks: {} })
 
     // Xóa bài: ghi âm và file nhạc đi theo
     const other = await songs.create()

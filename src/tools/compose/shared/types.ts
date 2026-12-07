@@ -1,6 +1,7 @@
 export type MediaKind = 'none' | 'youtube' | 'file'
 /** Bài mới ghi ý tưởng, rồi đang viết, rồi xong. */
-export const STATUSES = ['idea', 'writing', 'done'] as const
+/** Nháp, hoàn thành, xuất bản. */
+export const STATUSES = ['draft', 'done', 'published'] as const
 export type SongStatus = (typeof STATUSES)[number]
 
 export interface Song {

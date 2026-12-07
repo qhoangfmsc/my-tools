@@ -81,11 +81,6 @@ export class LockService {
     }
   }
 
-  async changePassword(current: string, next: string): Promise<void> {
-    await this.check(current)
-    await this.save(next)
-  }
-
   /** Quên mật khẩu: chỉ gọi sau khi đã xác minh được chủ máy. Mọi tool bị khoá lại. */
   async reset(next: string): Promise<void> {
     await this.save(next)

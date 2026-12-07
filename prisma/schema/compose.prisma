@@ -1,18 +1,19 @@
 model ComposeSong {
   id        String        @id @default(uuid())
-  title     String        @default("")
+  /// Luôn có tên: bài mới được đặt "Sáng tác ngày giờ".
+  title     String
   /// HTML của trình soạn, chỉ gồm vài thẻ định dạng (b, i, u, s, h3, ul, li…).
-  content   String        @default("")
-  /// none | youtube | file
-  mediaKind String        @default("none")
+  content   String?
+  /// Beat của bài, null nếu chưa gắn. youtube | file
+  mediaKind String?
   /// youtube: id video. file: tên file đã chép vào thư mục dữ liệu.
-  mediaRef  String        @default("")
+  mediaRef  String?
   /// Tên file gốc, để hiển thị.
-  mediaName String        @default("")
+  mediaName String?
   /// Đổi tone nhạc từ file: số nửa cung, âm là hạ, dương là nâng.
   semitones Int           @default(0)
-  /// idea | writing | done
-  status    String        @default("idea")
+  /// draft | done | published
+  status    String        @default("draft")
   pinned    Boolean       @default(false)
   /// JSON: chữ của câu → giây trong nhạc nơi câu bắt đầu.
   marks     String        @default("{}")

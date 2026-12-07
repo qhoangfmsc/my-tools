@@ -5,7 +5,6 @@ import { AppHeader, type HeaderTab } from '../../../core/renderer/components/App
 import { useCore } from '../../../core/renderer/store'
 import { songName } from '../shared/text'
 import { SongList } from './components/SongList'
-import { RhymeBoard } from './components/RhymeBoard'
 import { SongView } from './components/SongView'
 import { useCompose } from './store'
 
@@ -31,9 +30,7 @@ export function Screen() {
   const wide = useCore((s) => s.settings.windowMode === 'window')
   const song = useCompose((s) => s.songs.find((x) => x.id === s.songId))
   // Chưa mở bài nào thì luôn hiện danh sách (không có gì khác để chọn).
-  const rhymesOpen = useCompose((s) => s.rhymesOpen && !!s.songId)
-  // Mở tab vần bên phải thì tạm ẩn danh sách để bài hát còn đủ chỗ.
-  const showList = useCompose((s) => (s.listOpen && !s.rhymesOpen) || !s.songId)
+  const showList = useCompose((s) => s.listOpen || !s.songId)
   // ⌘N: bài mới, ở đâu trong tool cũng được.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,7 +47,7 @@ export function Screen() {
       <AppHeader tabs={TABS} current="songs" onSelect={() => {}} />
       <RecordingBar />
       {wide ? (
-        // Cửa sổ lớn: danh sách bên trái (ẩn được), bài đang soạn ở giữa, vần đã tra bên phải (mở khi cần).
+        // Cửa sổ lớn: danh sách bên trái (ẩn được), bài đang soạn bên phải.
         <div className="flex min-h-0 flex-1 gap-2">
           {showList && <div className="flex w-[300px] shrink-0 flex-col"><SongList /></div>}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -60,11 +57,10 @@ export function Screen() {
               </div>
             )}
           </div>
-          {rhymesOpen && <div className="flex w-[280px] shrink-0 flex-col"><RhymeBoard /></div>}
         </div>
       ) : (
         // Overlay hẹp: mỗi lúc một màn.
-        <div className="flex min-h-0 flex-1 flex-col gap-2">{song ? <SongView key={song.id} song={song} /> : <SongList />}{rhymesOpen && <div className="flex max-h-[45%] flex-col"><RhymeBoard /></div>}</div>
+        <div className="flex min-h-0 flex-1 flex-col">{song ? <SongView key={song.id} song={song} /> : <SongList />}</div>
       )}
     </>
   )

@@ -11,8 +11,8 @@ const SENSITIVE_MINUTES = 5
 
 /** Xác minh đúng chủ máy: Touch ID, máy không có thì hộp thoại mật khẩu quản trị của macOS. */
 async function verifyOwner() {
-  if (systemPreferences.canPromptTouchID()) return systemPreferences.promptTouchID('đặt lại mật khẩu khoá tool')
-  await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Clove Help muốn đặt lại mật khẩu khoá tool." with administrator privileges'])
+  if (systemPreferences.canPromptTouchID()) return systemPreferences.promptTouchID('đặt lại mật khẩu khoá app')
+  await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Clove Help muốn đặt lại mật khẩu khoá app." with administrator privileges'])
 }
 
 export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (state: ReturnType<LockService['state']>) => void) {
@@ -44,8 +44,7 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
   ipc.handle('core:lock:unlock', [toolId, password], (id, value) => done(lock.unlock(id, value)))
   ipc.handle('core:lock:touch', [toolId], (id) => lock.touch(id))
   ipc.handle('core:lock:leave', [toolId], (id) => done(lock.lock((other, session) => other === id && session === 0)))
-  ipc.handle('core:lock:now', [toolId.nullable()], (id) => done(lock.lock((other) => id === null || other === id)))
-  ipc.handle('core:lock:change', [password, password], (current, next) => done(lock.changePassword(current, next)))
+  ipc.handle('core:lock:now', [toolId], (id) => done(lock.lock((other) => other === id)))
   ipc.handle('core:lock:reset', [password], async (next) => {
     await verifyOwner().catch(() => {
       throw new Error('Chưa xác minh được chủ máy nên mật khẩu giữ nguyên')

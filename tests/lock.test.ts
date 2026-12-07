@@ -71,12 +71,10 @@ describe('khoá tool', () => {
     await make().unlock('a', 'mat-khau')
   })
 
-  it('đổi mật khẩu cần mật khẩu cũ; đặt lại thì khoá hết', async () => {
+  it('đặt lại mật khẩu thì khoá hết', async () => {
     const { lock } = setup()
     await lock.set('a', 'mat-khau', { session: 5 })
-    await expect(lock.changePassword('sai', 'moi-tinh')).rejects.toThrow('Sai')
-    await lock.changePassword('mat-khau', 'moi-tinh')
-    await lock.unlock('a', 'moi-tinh')
+    await lock.unlock('a', 'mat-khau')
     await lock.reset('dat-lai')
     expect(lock.isLocked('a')).toBe(true)
     await lock.unlock('a', 'dat-lai')

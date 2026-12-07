@@ -49,7 +49,7 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
   }
 
   return (
-    <div className="rounded-[20px] border border-black/10 bg-white focus-within:border-brand/60">
+    <div className="flex min-h-full flex-col rounded-[20px] border border-black/10 bg-white focus-within:border-brand/60">
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 rounded-t-[20px] border-b border-black/5 bg-petal p-1.5">
         <Tool keepFocus icon={Undo2} tip={{ title: 'Hoàn tác', keys: 'Command+Z' }} onClick={() => run('undo')} />
         <Tool keepFocus icon={Redo2} tip={{ title: 'Làm lại', keys: 'Command+Shift+Z' }} onClick={() => run('redo')} />
@@ -63,10 +63,10 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
         <Tool keepFocus icon={List} on={marks.list} tip={{ title: 'Danh sách' }} onClick={() => run('insertUnorderedList')} />
         <Tool keepFocus icon={RemoveFormatting} tip={{ title: 'Xóa định dạng', hint: 'Đưa đoạn đang chọn về chữ thường' }} onClick={() => { run('removeFormat'); run('formatBlock', 'div') }} />
       </div>
-      <div className="relative">
+      <div className="relative flex flex-1 flex-col">
         {empty && <p className="pointer-events-none absolute top-3 left-3.5 text-[15px] text-neutral-400">Viết lời ở đây. Mỗi dòng hoặc mỗi câu (hết bằng dấu chấm) là một câu để thu âm; hợp âm viết trong ngoặc vuông, ví dụ [Am].</p>}
         <div ref={box} contentEditable suppressContentEditableWarning spellCheck={false} role="textbox" aria-multiline="true" aria-label="Lời bài hát"
-          className="compose-editor" onInput={sync}
+          className="compose-editor flex-1" onInput={sync}
           // Dán thành chữ thuần: không mang theo phông, màu, nền của nơi khác.
           onPaste={(e) => {
             e.preventDefault()

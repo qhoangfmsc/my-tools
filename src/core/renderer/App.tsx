@@ -38,7 +38,7 @@ export function App() {
   return (
     <main className={`phone ${wide ? 'wide' : ''}`}>
       {screen.name === 'tool' ? <ToolScreen key={screen.id} id={screen.id} /> : screen.name === 'settings' ? <CoreSettingsView /> : <Home />}
-      {opening && <Splash text={`Chờ Clove chuẩn bị ${rendererTools.find((t) => t.info.id === opening)?.info.name ?? 'tool'} cho Sếp nha…`} />}
+      {opening && <Splash text={`Chờ Clove chuẩn bị ${rendererTools.find((t) => t.info.id === opening)?.info.name ?? 'app'} cho Sếp nha…`} />}
       {errors.length > 0 && (
         <div className="absolute inset-x-3 top-14 z-40 space-y-1.5">
           {errors.map((error, i) => <ErrorToast key={error} message={error} onClose={() => dismiss(i)} />)}

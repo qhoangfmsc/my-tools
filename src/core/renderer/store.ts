@@ -37,7 +37,7 @@ const starting = new Map<string, Promise<ToolModule>>()
 
 async function startTool(id: string): Promise<ToolModule> {
   const tool = rendererTools.find((t) => t.info.id === id)
-  if (!tool) throw new Error(`Không có tool "${id}"`)
+  if (!tool) throw new Error(`Không có mini app "${id}"`)
   await core.tools.open(id)
   const module = await tool.load()
   await module.start()

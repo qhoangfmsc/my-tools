@@ -131,7 +131,7 @@ function Reset({ onConfirm }: { onConfirm: () => Promise<void> }) {
         }}>
         {armed ? <Trash2 size={14} /> : <RotateCcw size={14} />}{armed ? 'Bấm lần nữa để xoá hết, không hoàn tác được' : 'Xoá dữ liệu học'}
       </button>
-      <p className="text-[11px] text-neutral-500">{done ? 'Đã xoá. Bắt đầu lại nhé!' : 'Xoá bài đã học, lịch ôn, chuỗi ngày, lịch sử, bài viết nháp và đề AI soạn. Không ảnh hưởng tool khác.'}</p>
+      <p className="text-[11px] text-neutral-500">{done ? 'Đã xoá. Bắt đầu lại nhé!' : 'Xoá bài đã học, lịch ôn, chuỗi ngày, lịch sử, bài viết nháp và đề AI soạn. Không ảnh hưởng app khác.'}</p>
     </div>
   )
 }

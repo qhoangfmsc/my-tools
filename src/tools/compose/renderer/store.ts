@@ -19,13 +19,34 @@ export interface RhymeNote {
 }
 
 const RHYME_LIMIT = 40
-const loadRhymes = (): RhymeNote[] => {
+const PICKED_LIMIT = 300
+/** Vần đã tra và vần đã đánh dấu là của riêng từng bài: lưu theo id bài, nhớ giữa các lần mở app. */
+const readBook = <T,>(key: string): Record<string, T[]> => {
   try {
-    const raw = JSON.parse(localStorage.getItem('compose.rhymes') ?? '[]') as unknown
-    return Array.isArray(raw) ? raw.filter((n): n is RhymeNote => !!n && typeof n.selection === 'string' && Array.isArray(n.van) && Array.isArray(n.words)).slice(0, RHYME_LIMIT) : []
+    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, T[]>) : {}
   } catch {
-    return []
+    return {}
   }
+}
+const RHYME_KEY = 'compose.rhymes.bySong'
+const PICKED_KEY = 'compose.picked.bySong'
+const loadPicked = (id: string | null): string[] => {
+  const list = id ? readBook<unknown>(PICKED_KEY)[id] : undefined
+  return Array.isArray(list) ? list.filter((w): w is string => typeof w === 'string').slice(0, PICKED_LIMIT) : []
+}
+const loadRhymes = (id: string | null): RhymeNote[] => {
+  const list = id ? readBook<unknown>(RHYME_KEY)[id] : undefined
+  return Array.isArray(list) ? list.filter((n): n is RhymeNote => !!n && typeof (n as RhymeNote).selection === 'string' && Array.isArray((n as RhymeNote).van) && Array.isArray((n as RhymeNote).words)).slice(0, RHYME_LIMIT) : []
+}
+const saveBook = (key: string, id: string, list: unknown[]) => {
+  const book = readBook<unknown>(key)
+  if (list.length) book[id] = list
+  else delete book[id]
+  localStorage.setItem(key, JSON.stringify(book))
+}
+const dropBook = (id: string) => {
+  for (const key of [RHYME_KEY, PICKED_KEY]) saveBook(key, id, [])
 }
 
 interface Recording {
@@ -59,8 +80,9 @@ interface State {
   toggleList(): void
   /** Các lần tra vần gần đây (mới nhất trước), lưu lại giữa các lần mở app. */
   rhymes: RhymeNote[]
-  rhymesOpen: boolean
-  toggleRhymes(): void
+  /** Từ vần người dùng đã đánh dấu là hay, dùng lại được; nhớ giữa các lần mở app. */
+  picked: string[]
+  togglePicked(word: string): void
   noteRhyme(note: RhymeNote): void
   forgetRhyme(selection: string): void
   clearRhymes(): void
@@ -102,8 +124,10 @@ export const useCompose = create<State>((set, get) => {
   }
   /** Bài vừa sửa thường nhảy lên đầu danh sách (mới sửa nhất trước). */
   const keepRhymes = (rhymes: RhymeNote[]) => {
+    const id = get().songId
+    if (!id) return
     const kept = rhymes.slice(0, RHYME_LIMIT)
-    localStorage.setItem('compose.rhymes', JSON.stringify(kept))
+    saveBook(RHYME_KEY, id, kept)
     set({ rhymes: kept })
   }
   const replace = (song: Song) => set((s) => ({ songs: [song, ...s.songs.filter((x) => x.id !== song.id)] }))
@@ -112,12 +136,15 @@ export const useCompose = create<State>((set, get) => {
     songs: [], takes: [], songId: null, query: '', pending: {}, recording: null, level: 0, backing: false, countIn: false, loop: false, vocals: false, suggest: null,
     openSuggest: (suggest) => set({ suggest }),
     closeSuggest: () => set({ suggest: null }),
-    rhymes: loadRhymes(),
-    rhymesOpen: localStorage.getItem('compose.rhymesOpen') === '1',
-    toggleRhymes() {
-      const rhymesOpen = !get().rhymesOpen
-      localStorage.setItem('compose.rhymesOpen', rhymesOpen ? '1' : '0')
-      set({ rhymesOpen })
+    rhymes: [],
+    picked: [],
+    togglePicked(word) {
+      const id = get().songId
+      if (!id) return
+      const has = get().picked.includes(word)
+      const picked = (has ? get().picked.filter((w) => w !== word) : [word, ...get().picked]).slice(0, PICKED_LIMIT)
+      saveBook(PICKED_KEY, id, picked)
+      set({ picked })
     },
     noteRhyme: (note) => keepRhymes([note, ...get().rhymes.filter((n) => n.selection.toLowerCase() !== note.selection.toLowerCase())]),
     forgetRhyme: (selection) => keepRhymes(get().rhymes.filter((n) => n.selection !== selection)),
@@ -141,6 +168,8 @@ export const useCompose = create<State>((set, get) => {
       set((s) => ({ songs: [song, ...s.songs], songId: song.id, query: '' }))
     })),
     async save(id, patch) {
+      // Bài đã bị xóa (ví dụ từ danh sách) thì không còn gì để lưu.
+      if (!get().songs.some((x) => x.id === id)) return true
       try {
         replace(await api.songs.update(id, patch))
         return true
@@ -153,6 +182,7 @@ export const useCompose = create<State>((set, get) => {
       if (get().recording?.songId === id) get().cancelRecording()
       const gone = get().takes.filter((t) => t.songId === id)
       await api.songs.delete(id)
+      dropBook(id)
       gone.forEach((t) => forgetTake(t.id))
       set((s) => ({ songs: s.songs.filter((x) => x.id !== id), takes: s.takes.filter((t) => t.songId !== id), songId: s.songId === id ? null : s.songId }))
     })),
@@ -211,4 +241,9 @@ export const useCompose = create<State>((set, get) => {
       set((s) => ({ takes: s.takes.filter((t) => t.id !== id) }))
     }))
   }
+})
+
+// Đổi bài thì nạp vần của bài đó.
+useCompose.subscribe((state, prev) => {
+  if (state.songId !== prev.songId) useCompose.setState({ rhymes: loadRhymes(state.songId), picked: loadPicked(state.songId) })
 })

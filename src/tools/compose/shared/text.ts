@@ -26,6 +26,17 @@ export function songName(song: { title: string; content: string }): string {
   return song.title.trim() || stripChords(htmlToText(song.content)).split('\n')[0]?.trim().slice(0, 60) || 'Chưa đặt tên'
 }
 
+/** Tên mặc định của bài mới: "Sáng tác 07/12/2026 13:38:05". */
+export function defaultTitle(now = new Date()): string {
+  return `Sáng tác ${formatStamp(now)}`
+}
+
+/** Ngày giờ đầy đủ: "07/12/2026 13:38:05". */
+export function formatStamp(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`
+}
+
 export const formatTime = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

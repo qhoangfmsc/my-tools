@@ -87,7 +87,7 @@ async function run() {
   }
 
   ipc.handle('core:tools:open', [toolId], (id) => {
-    if (lock.isLocked(id)) throw new Error('Tool đang khoá')
+    if (lock.isLocked(id)) throw new Error('App này đang khoá')
     return host.open(id)
   })
   ipc.handle('core:tools:activity', [], () => host.activity)
@@ -101,7 +101,7 @@ async function run() {
   ipc.handle('core:diagnostics:run', [], () => coreDiagnostics())
   ipc.handle('core:update:check', [], () => updater.check())
   ipc.handle('core:update:install', [], () => {
-    if (host.busiest !== 'idle') throw new Error('Có tool đang chạy, hãy dừng trước khi cập nhật')
+    if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi cập nhật')
     updater.install()
   })
   ipc.handle('core:window:hide', [], () => main.hide())
@@ -110,9 +110,9 @@ async function run() {
 
   configurePermissions()
   main = new MainWindow(settings.current.windowMode, () => quitting, splash.ready, () => splash.close())
-  // Overlay ẩn đi thì để lại tab nép mép màn hình; hiện lại thì cất tab.
+  // Ẩn app (ở chế độ nào cũng vậy) thì để lại tab nép mép màn hình; hiện lại thì cất tab.
   edgeTab = new EdgeTab(() => main.show())
-  main.window.on('hide', () => !quitting && main.mode === 'overlay' && edgeTab?.show(main.window.getBounds()))
+  main.window.on('hide', () => !quitting && edgeTab?.show(main.window.getBounds()))
   main.window.on('hide', () => !quitting && lock.hidden())
   main.window.on('show', () => {
     edgeTab?.hide()

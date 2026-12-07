@@ -23,7 +23,7 @@ describe('ToolHost', () => {
     expect(activate).not.toHaveBeenCalled()
     await Promise.all([host.open('a'), host.open('a')])
     expect(activate).toHaveBeenCalledTimes(1)
-    await expect(host.open('x')).rejects.toThrow('Không có tool')
+    await expect(host.open('x')).rejects.toThrow('Không có mini app')
   })
   it('mở lỗi thì lần sau thử lại', async () => {
     let calls = 0

@@ -19,8 +19,8 @@ const placeSchema = z.object({ side: z.enum(['left', 'right']), x: z.number(), y
 type Place = z.infer<typeof placeSchema>
 
 /**
- * Cửa sổ nhỏ nép vào mép trái hoặc phải màn hình, hiện khi overlay bị ẩn: núp một nửa, rê chuột
- * thì nhô ra, bấm thì mở lại overlay, kéo thì dời đi chỗ khác. Hover và kéo được tính từ vị trí
+ * Cửa sổ nhỏ nép vào mép trái hoặc phải màn hình, hiện khi app bị ẩn: núp một nửa, rê chuột
+ * thì nhô ra, bấm thì mở lại app, kéo thì dời đi chỗ khác. Hover và kéo được tính từ vị trí
  * con trỏ vì cửa sổ này không giữ focus khi chuột ở ngoài.
  */
 export class EdgeTab {
@@ -79,7 +79,7 @@ export class EdgeTab {
     return join(app.getPath('userData'), 'edge-tab.json')
   }
 
-  /** Chỗ người dùng đã đặt; chưa đặt bao giờ thì mép phải, ngang tầm overlay vừa ẩn. */
+  /** Chỗ người dùng đã đặt; chưa đặt bao giờ thì mép phải, ngang tầm cửa sổ vừa ẩn. */
   private restingBounds(near: Electron.Rectangle): Electron.Rectangle {
     let saved: Place | null = null
     try {
@@ -159,7 +159,8 @@ export class EdgeTab {
       }
     })
     window.setAlwaysOnTop(true, 'floating')
-    window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    // Panel tự nổi được trên app toàn màn hình; để Electron đổi kiểu tiến trình thì chế độ cửa sổ mất icon Dock.
+    window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
     window.webContents.on('did-finish-load', () => this.send())
     window.once('ready-to-show', () => window.showInactive())
     const devUrl = process.env.ELECTRON_RENDERER_URL

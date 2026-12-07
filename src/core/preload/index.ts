@@ -13,7 +13,6 @@ const core: CoreApi = {
     touch: (id) => call('core:lock:touch', id),
     leave: (id) => call('core:lock:leave', id),
     lockNow: (id) => call('core:lock:now', id),
-    change: (current, next) => call('core:lock:change', current, next),
     reset: (next) => call('core:lock:reset', next)
   },
   settings: {

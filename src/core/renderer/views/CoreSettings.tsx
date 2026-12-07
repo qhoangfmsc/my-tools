@@ -3,8 +3,7 @@ import { useState } from 'react'
 import { core } from '../api'
 import { AppHeader } from '../components/AppHeader'
 import { DiagnosticsSection, ShortcutField, ShortcutSection } from '../components/settings'
-import { PasswordSection } from '../components/LockForms'
-import { ToolArrangement } from '../components/ToolArrangement'
+import { AppLayout } from '../components/AppLayout'
 import { IconButton } from '../components/ui/IconButton'
 import { useCore } from '../store'
 
@@ -38,9 +37,8 @@ export function CoreSettingsView() {
     <>
       <AppHeader title="Cài đặt chung" />
       <div className="sheet scroll mx-auto w-full max-w-[920px] space-y-3 text-xs">
-        <p className="text-neutral-500">Cài đặt riêng của từng tool nằm trong tool đó.</p>
-        <ToolArrangement />
-        <PasswordSection />
+        <p className="text-neutral-500">Cài đặt riêng của từng mini app nằm trong app đó.</p>
+        <AppLayout />
         <ShortcutSection group="core" changed={settings}>
           <ShortcutField label="Hiện / ẩn app" saved={settings.shortcutToggle}
             save={async (shortcutToggle) => (await updateSettings({ shortcutToggle }), useCore.getState().settings.shortcutToggle)} />

@@ -1,3 +1,4 @@
+import type { Folder, Places } from './arrange'
 import type { LockState } from './lock'
 
 /** window: cửa sổ app bình thường; overlay: khung nhỏ luôn nổi, ẩn thì thành tab mép màn hình. */
@@ -9,17 +10,23 @@ export type Activity = 'idle' | 'recording' | 'processing'
 export interface CoreSettings {
   windowMode: WindowMode
   shortcutToggle: string
-  /** Mã tool theo thứ tự muốn hiện ở màn chào; tool chưa có tên ở đây xếp cuối. */
+  /** Thứ tự từ bản cũ: chỉ còn dùng để điền chỗ cho app chưa được xếp ô. */
   toolOrder: string[]
-  /** Tool được đánh sao: luôn đứng trước. */
+  /** Mini app được đánh sao. */
   starredTools: string[]
+  /** Thư mục ở màn chào, không kể khung "Tất cả". */
+  folders: Folder[]
+  /** Thư mục và ô của từng mini app. */
+  appPlaces: Places
 }
 
 export const DEFAULT_CORE_SETTINGS: CoreSettings = {
   windowMode: 'window',
   shortcutToggle: 'Control+Shift+T',
   toolOrder: [],
-  starredTools: []
+  starredTools: [],
+  folders: [],
+  appPlaces: {}
 }
 
 export interface Diagnostic {

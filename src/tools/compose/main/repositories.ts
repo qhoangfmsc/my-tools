@@ -1,5 +1,6 @@
 import { db } from '../../../core/main/database/client'
 import type { MediaKind, Song, SongPatch, Take } from '../shared/types'
+import { defaultTitle } from '../shared/text'
 
 /** Mốc thời gian lưu dạng JSON; dữ liệu hỏng thì coi như chưa có mốc nào. */
 const readMarks = (json: string): Record<string, number> => {
@@ -11,7 +12,7 @@ const readMarks = (json: string): Record<string, number> => {
   }
 }
 const toSong = (r: any): Song => ({
-  id: r.id, title: r.title, content: r.content, mediaKind: r.mediaKind, mediaRef: r.mediaRef, mediaName: r.mediaName,
+  id: r.id, title: r.title, content: r.content ?? '', mediaKind: r.mediaKind ?? 'none', mediaRef: r.mediaRef ?? '', mediaName: r.mediaName ?? '',
   semitones: r.semitones, status: r.status, pinned: r.pinned, marks: readMarks(r.marks),
   createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString()
 })
@@ -20,13 +21,22 @@ const toTake = (r: any): Take => ({ id: r.id, songId: r.songId, label: r.label, 
 export type Media = { mediaKind: MediaKind; mediaRef: string; mediaName: string }
 
 export const songs = {
-  list: async () => (await db().composeSong.findMany({ orderBy: { updatedAt: 'desc' } })).map(toSong),
+  list: async () => (await db().composeSong.findMany({ orderBy: { createdAt: 'desc' } })).map(toSong),
   get: async (id: string) => toSong(await db().composeSong.findUniqueOrThrow({ where: { id } })),
-  create: async () => toSong(await db().composeSong.create({ data: {} })),
-  update: async (id: string, { marks, ...patch }: SongPatch) =>
-    toSong(await db().composeSong.update({ where: { id }, data: { ...patch, ...(marks && { marks: JSON.stringify(marks) }) } })),
+  create: async () => toSong(await db().composeSong.create({ data: { title: defaultTitle() } })),
+  /** Tên bài không được trống: gửi tên trống thì giữ tên cũ. Lời trống lưu là null. */
+  update: async (id: string, { marks, title, content, ...patch }: SongPatch) =>
+    toSong(await db().composeSong.update({
+      where: { id },
+      data: {
+        ...patch,
+        ...(title?.trim() && { title }),
+        ...(content !== undefined && { content: content || null }),
+        ...(marks && { marks: JSON.stringify(marks) })
+      }
+    })),
   /** Đổi nhạc thì tone về gốc và xóa mốc thời gian, vì chúng chỉ có nghĩa với bài nhạc cũ. */
-  setMedia: async (id: string, media: Media) => toSong(await db().composeSong.update({ where: { id }, data: { ...media, semitones: 0, marks: '{}' } })),
+  setMedia: async (id: string, media: Media) => toSong(await db().composeSong.update({ where: { id }, data: { mediaKind: media.mediaKind === 'none' ? null : media.mediaKind, mediaRef: media.mediaRef || null, mediaName: media.mediaName || null, semitones: 0, marks: '{}' } })),
   delete: async (id: string) => void (await db().composeSong.delete({ where: { id } }))
 }
 

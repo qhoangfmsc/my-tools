@@ -273,6 +273,28 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
   const divider = <span aria-hidden className="mx-0.5 h-5 w-px bg-black/10" />
   return (
     <div className="@container space-y-2">
+      {/* Thanh thao tác của câu đang chọn, nằm trên cùng: chỉ icon; rê chuột để xem tên và phím tắt. */}
+      <div className="flex flex-wrap items-center justify-center gap-0.5 rounded-full bg-petal p-1.5">
+        <IconButton icon={here ? Square : Mic} size={here ? 15 : 17} className={`ib-dark ${here ? '!bg-rose-600 [&_svg]:fill-current' : ''}`} disabled={elsewhere || !!pending.stop}
+          tip={{ title: here ? 'Dừng ghi' : 'Ghi âm', hint: 'Câu đang chọn; bấm lại để dừng', keys: 'R' }} onClick={() => void toggle(current)} />
+        <IconButton icon={listening ? Pause : Play} disabled={!latest(current)} tip={{ title: listening ? 'Tạm dừng' : 'Nghe lại', hint: 'Bản hay nhất (hoặc mới nhất) của câu', keys: 'P' }} onClick={listen} />
+        <IconButton icon={SkipForward} disabled={!here && current >= sentences.length - 1}
+          tip={{ title: here ? 'Dừng và ghi câu kế' : 'Câu kế', hint: 'Mũi tên lên xuống để chọn câu', keys: 'N' }} onClick={() => void next()} />
+        <IconButton icon={Star} className={latest(current)?.best ? '[&_svg]:fill-current' : ''} active={!!latest(current)?.best} disabled={!latest(current)}
+          tip={{ title: 'Chọn bản hay nhất', hint: 'Đánh dấu bản đang nghe (hoặc mới nhất) của câu', keys: 'S' }} onClick={star} />
+        {hasMusic && (
+          <>
+            {divider}
+            <IconButton icon={Timer} tip={{ title: 'Gắn mốc thời gian', hint: 'Câu này bắt đầu ở chỗ nhạc đang chạy, rồi sang câu kế', keys: 'T' }} onClick={mark} />
+            <IconButton icon={Repeat} active={loop} disabled={markOf(current) === undefined}
+              tip={{ title: loop ? 'Lặp câu: bật' : 'Lặp câu: tắt', hint: markOf(current) === undefined ? 'Gắn mốc cho câu này trước' : 'Nhạc lặp lại đúng đoạn của câu đang chọn để tập', keys: 'L' }} onClick={toggleLoop} />
+            <IconButton icon={Music} active={backing} disabled={!!recording} tip={{ title: backing ? 'Nhạc nền: bật' : 'Nhạc nền: tắt', hint: 'Phát nhạc khi ghi và khi nghe lại (nên đeo tai nghe)', keys: 'B' }} onClick={() => set({ backing: !backing })} />
+            <IconButton icon={AudioLines} active={vocals} tip={{ title: vocals ? 'Kèm giọng mình: bật' : 'Kèm giọng mình: tắt', hint: 'Khi nghe nhạc, giọng đã thu của các câu có mốc sẽ vang lên đúng chỗ', keys: 'V' }} onClick={() => set({ vocals: !vocals })} />
+          </>
+        )}
+        {divider}
+        <IconButton icon={Hourglass} active={countIn} tip={{ title: countIn ? 'Đếm nhịp: bật' : 'Đếm nhịp: tắt', hint: 'Đếm 3-2-1 trước khi bắt đầu ghi', keys: 'C' }} onClick={() => set({ countIn: !countIn })} />
+      </div>
       <div className="flex items-center gap-2 px-1" title="Số câu đã có bản ghi">
         <div aria-hidden className="h-1 flex-1 overflow-hidden rounded-full bg-blush"><div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${(done / sentences.length) * 100}%` }} /></div>
         <span className="shrink-0 text-[11px] tabular-nums text-neutral-500">{done}/{sentences.length}</span>
@@ -289,7 +311,7 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
           const time = marks[b.key]
           return (
             <li key={at} ref={(el) => void (rows.current[i] = el)} aria-current={active}
-              className={`scroll-mb-24 rounded-2xl p-2 transition ${live ? 'bg-rose-50' : playingAt === i ? 'bg-brand/10 ring-1 ring-brand/40' : active ? 'bg-blush' : 'bg-petal/60 hover:bg-petal'}`} onClick={() => setSel(i)}>
+              className={`scroll-mb-4 rounded-2xl p-2 transition ${live ? 'bg-rose-50' : playingAt === i ? 'bg-brand/10 ring-1 ring-brand/40' : active ? 'bg-blush' : 'bg-petal/60 hover:bg-petal'}`} onClick={() => setSel(i)}>
               <div className="flex items-center gap-2.5">
                 {count !== null && active ? (
                   <button type="button" aria-label="Hủy đếm nhịp" onClick={() => void toggle(i)} className="ib ib-dark text-[16px] font-bold">{count}</button>
@@ -328,29 +350,6 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
           <ul className="mt-2 space-y-1">{orphans.map((t) => <TakeRow key={t.id} take={t} text={t.label} onAttach={() => void renameTake(t.id, lineLabel(line!.text))} />)}</ul>
         </details>
       )}
-
-      {/* Thanh thao tác của câu đang chọn: chỉ icon; rê chuột để xem tên và phím tắt. */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_4px_22px_rgb(0_0_0/0.16)]">
-        <IconButton icon={here ? Square : Mic} size={here ? 15 : 17} className={`ib-dark ${here ? '!bg-rose-600 [&_svg]:fill-current' : ''}`} disabled={elsewhere || !!pending.stop}
-          tip={{ title: here ? 'Dừng ghi' : 'Ghi âm', hint: 'Câu đang chọn; bấm lại để dừng', keys: 'R' }} onClick={() => void toggle(current)} />
-        <IconButton icon={listening ? Pause : Play} disabled={!latest(current)} tip={{ title: listening ? 'Tạm dừng' : 'Nghe lại', hint: 'Bản hay nhất (hoặc mới nhất) của câu', keys: 'P' }} onClick={listen} />
-        <IconButton icon={SkipForward} disabled={!here && current >= sentences.length - 1}
-          tip={{ title: here ? 'Dừng và ghi câu kế' : 'Câu kế', hint: 'Mũi tên lên xuống để chọn câu', keys: 'N' }} onClick={() => void next()} />
-        <IconButton icon={Star} className={latest(current)?.best ? '[&_svg]:fill-current' : ''} active={!!latest(current)?.best} disabled={!latest(current)}
-          tip={{ title: 'Chọn bản hay nhất', hint: 'Đánh dấu bản đang nghe (hoặc mới nhất) của câu', keys: 'S' }} onClick={star} />
-        {hasMusic && (
-          <>
-            {divider}
-            <IconButton icon={Timer} tip={{ title: 'Gắn mốc thời gian', hint: 'Câu này bắt đầu ở chỗ nhạc đang chạy, rồi sang câu kế', keys: 'T' }} onClick={mark} />
-            <IconButton icon={Repeat} active={loop} disabled={markOf(current) === undefined}
-              tip={{ title: loop ? 'Lặp câu: bật' : 'Lặp câu: tắt', hint: markOf(current) === undefined ? 'Gắn mốc cho câu này trước' : 'Nhạc lặp lại đúng đoạn của câu đang chọn để tập', keys: 'L' }} onClick={toggleLoop} />
-            <IconButton icon={Music} active={backing} disabled={!!recording} tip={{ title: backing ? 'Nhạc nền: bật' : 'Nhạc nền: tắt', hint: 'Phát nhạc khi ghi và khi nghe lại (nên đeo tai nghe)', keys: 'B' }} onClick={() => set({ backing: !backing })} />
-            <IconButton icon={AudioLines} active={vocals} tip={{ title: vocals ? 'Kèm giọng mình: bật' : 'Kèm giọng mình: tắt', hint: 'Khi nghe nhạc, giọng đã thu của các câu có mốc sẽ vang lên đúng chỗ', keys: 'V' }} onClick={() => set({ vocals: !vocals })} />
-          </>
-        )}
-        {divider}
-        <IconButton icon={Hourglass} active={countIn} tip={{ title: countIn ? 'Đếm nhịp: bật' : 'Đếm nhịp: tắt', hint: 'Đếm 3-2-1 trước khi bắt đầu ghi', keys: 'C' }} onClick={() => set({ countIn: !countIn })} />
-      </div>
     </div>
   )
 }

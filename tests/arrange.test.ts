@@ -1,22 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { arrange, moveWithinGroup } from '../src/core/shared/arrange'
+import { arrange, emptyFolder, layout, moveApp, ROOT, type Places } from '../src/core/shared/arrange'
 
-const run = (order: string[], starred: string[]) => arrange(['a', 'b', 'c'], (x) => x, order, starred).join('')
+const work = [{ id: 'w', name: 'Công việc' }]
+const at = (cell: number, folder = ROOT) => ({ folder, cell })
 
-describe('thứ tự tool ở màn chào', () => {
-  it('chưa chọn gì thì giữ thứ tự đăng ký', () => expect(run([], [])).toBe('abc'))
-  it('theo thứ tự đã chọn, tool mới xếp cuối, mã đã bị gỡ thì bỏ qua', () => expect(run(['x', 'c', 'a'], [])).toBe('cab'))
-  it('tool đánh sao đứng trước, trong nhóm vẫn giữ thứ tự đã chọn', () => {
-    expect(run(['c', 'b', 'a'], ['a'])).toBe('acb')
-    expect(run(['c', 'b', 'a'], ['a', 'b'])).toBe('bac')
+describe('thứ tự ban đầu', () => {
+  it('app đánh sao trước, rồi theo thứ tự cũ', () => {
+    expect(arrange(['a', 'b', 'c'], (x) => x, ['c', 'a'], ['b']).join('')).toBe('bca')
   })
 })
 
-describe('kéo thả', () => {
-  const move = (from: string, to: string, starred: string[] = []) => moveWithinGroup(['a', 'b', 'c'], from, to, starred).join('')
-  it('kéo xuống và kéo lên đều tới đúng chỗ đích', () => {
-    expect(move('a', 'c')).toBe('bca')
-    expect(move('c', 'a')).toBe('cab')
+describe('bố cục', () => {
+  it('app chưa có chỗ điền vào ô trống của "Tất cả"', () => {
+    expect(layout(['a', 'b', 'c'], { b: at(0) }, [])).toEqual({ a: at(1), b: at(0), c: at(2) })
   })
-  it('không đổi chỗ giữa nhóm có sao và không sao', () => expect(move('c', 'a', ['a'])).toBe('abc'))
+
+  it('giữ ô đã chọn, kể cả khi chừa trống ở giữa', () => {
+    expect(layout(['a'], { a: at(7) }, [])).toEqual({ a: at(7) })
+  })
+
+  it('thư mục không còn hoặc ô bị trùng thì về "Tất cả"', () => {
+    expect(layout(['a', 'b', 'c'], { a: at(0, 'mat'), b: at(0, 'w'), c: at(0, 'w') }, work))
+      .toEqual({ a: at(0), b: at(0, 'w'), c: at(1) })
+  })
+
+  const places: Places = { a: at(0), b: at(1), c: at(0, 'w') }
+
+  it('cùng khung: thả lên app khác thì đổi chỗ', () => {
+    expect(moveApp(places, 'a', ROOT, 1)).toEqual({ a: at(1), b: at(0), c: at(0, 'w') })
+  })
+
+  it('khác khung: app đang ở đó lùi sang ô kế, không bị đẩy ra khỏi thư mục', () => {
+    expect(moveApp(places, 'a', 'w', 0)).toEqual({ a: at(0, 'w'), b: at(1), c: at(1, 'w') })
+  })
+
+  it('xoá thư mục thì app về "Tất cả"', () => {
+    expect(emptyFolder(places, 'w')).toEqual({ a: at(0), b: at(1), c: at(2) })
+  })
 })

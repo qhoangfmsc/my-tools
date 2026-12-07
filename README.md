@@ -1,8 +1,8 @@
 # Clove Help
 
-App máy tính chứa nhiều tool cá nhân. Mở app là tới màn chào để chọn tool; mọi tool dùng chung cửa sổ, chế độ overlay, menu bar, phím tắt và tự cập nhật.
+App máy tính chứa nhiều mini app cá nhân. Mở app là tới màn chào để chọn app; mọi mini app dùng chung cửa sổ, chế độ overlay, menu bar, phím tắt và tự cập nhật.
 
-| Tool | Mô tả |
+| Mini app | Mô tả |
 |---|---|
 | Dịch giọng nói | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
 | Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
@@ -25,11 +25,12 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 ## Cách dùng
 
 - **Cửa sổ thường** (mặc định): như mọi app.
-- **Overlay** (bật bằng nút ở góc phải trên): khung nhỏ luôn nổi; ẩn đi thì thành tab ở mép màn hình (rê chuột để nhô ra, bấm để mở, kéo để dời). App nhớ chế độ đã chọn.
-- Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn tool, tách riêng khỏi menu của từng tool ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
-- **Cài đặt chung** (từ màn chào): đánh sao tool quan trọng để nó đứng đầu, và kéo thả để đổi thứ tự.
-- **Khoá tool** (ổ khoá trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi tool chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
-- Tool chỉ khởi động khi được mở lần đầu; phím tắt của tool có hiệu lực từ lúc đó. Riêng việc nhắc học của Ôn Aptis chạy từ lúc mở app.
+- **Overlay** (bật bằng nút ở góc phải trên): khung nhỏ luôn nổi. App nhớ chế độ đã chọn.
+- **Ẩn app** (ở cả hai chế độ) thì còn lại icon núp ở mép màn hình: rê chuột để nhô ra, bấm để mở, kéo để dời.
+- Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn app, tách riêng khỏi menu của từng app ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
+- **Bố cục ứng dụng** (Cài đặt chung): lưới 3 cột, kéo mini app vào ô muốn đặt; thêm thư mục rồi kéo app vào (app chỉ nằm ở một nơi, mặc định là "Tất cả"). Màn chào hiện đúng bố cục này.
+- **Khoá app** (ổ khoá của từng app trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi app chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
+- Mini app chỉ khởi động khi được mở lần đầu; phím tắt của nó có hiệu lực từ lúc đó. Riêng việc nhắc học của Ôn Aptis chạy từ lúc mở app.
 
 | Phím | Tác dụng |
 |---|---|
@@ -76,7 +77,7 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - Luyện nói dùng Whisper trên máy (model `ggml-small.bin`, cài bằng `npm run setup`). Chấm nói dựa trên lời chép lại nên **không chấm được phát âm**; điểm AI chỉ để tham khảo.
 - Cần mạng cho audio/video VOA và cho Claude (đề ôn mới, chấm bài, trò chuyện, soạn đề; nội dung bài viết và lời đã chép được gửi đi). Bản ghi âm chỉ nằm trong bộ nhớ.
 - Đề tự soạn hoặc AI soạn theo định dạng Aptis General (không phải đề thật). Nguồn và giấy phép dữ liệu: `src/tools/aptis/shared/data/SOURCES.md`; sinh lại bằng `scripts/aptis-data.py`.
-- Dùng lại hình nhân vật của tool Nhân vật và bộ chép lời Whisper của tool Dịch giọng nói.
+- Dùng lại hình nhân vật của app Nhân vật và bộ chép lời Whisper của app Dịch giọng nói.
 
 ## Cấu trúc
 

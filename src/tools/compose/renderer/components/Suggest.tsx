@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, RotateCcw, Search, X } from 'lucide-react'
+import { LoaderCircle, RotateCcw, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { IconButton } from '../../../../core/renderer/components/ui/IconButton'
 import { errorText } from '../../../../core/renderer/store'
@@ -14,11 +14,12 @@ type Result = { state: 'loading' } | { state: 'error'; message: string } | { sta
 const count = (text: string) => syllablesOf(text).length
 
 export function Chip({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
+  const picked = useCompose((s) => s.picked.includes(text))
+  const toggle = useCompose((s) => s.togglePicked)
   return (
-    <button type="button" title="Bấm để chép" onClick={() => void navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200) })}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blush px-2.5 py-1 text-[13px] text-brand transition hover:bg-brand hover:text-white">
-      {text}{copied && <Check size={12} />}
+    <button type="button" aria-pressed={picked} title={picked ? 'Bấm để bỏ đánh dấu' : 'Bấm để đánh dấu là vần hay'} onClick={() => toggle(text)}
+      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[13px] transition ${picked ? 'bg-brand text-white' : 'bg-blush text-brand hover:bg-brand/20'}`}>
+      {text}
     </button>
   )
 }

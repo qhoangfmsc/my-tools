@@ -17,8 +17,7 @@ export interface CoreApi {
     touch(id: string): Promise<void>
     leave(id: string): Promise<LockState>
     /** id null: khoá tất cả. */
-    lockNow(id: string | null): Promise<LockState>
-    change(current: string, next: string): Promise<LockState>
+    lockNow(id: string): Promise<LockState>
     reset(next: string): Promise<LockState>
   }
   settings: {

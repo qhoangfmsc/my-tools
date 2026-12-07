@@ -16,7 +16,7 @@ export class ToolHost {
 
   async open(id: string): Promise<void> {
     const tool = this.tools.find((t) => t.info.id === id)
-    if (!tool) throw new Error(`Không có tool "${id}"`)
+    if (!tool) throw new Error(`Không có mini app "${id}"`)
     let instance = this.opened.get(id)
     if (!instance) {
       instance = tool.activate({
