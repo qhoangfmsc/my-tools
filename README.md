@@ -28,7 +28,7 @@ Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở 
 - **Overlay** (bật bằng nút ở góc phải trên): khung nhỏ luôn nổi. App nhớ chế độ đã chọn.
 - **Ẩn app** (ở cả hai chế độ) thì còn lại icon núp ở mép màn hình: rê chuột để nhô ra, bấm để mở, kéo để dời.
 - Nút logo ở góc trái trên ("Chào Sếp") đưa về màn chọn app, tách riêng khỏi menu của từng app ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
-- **Bố cục ứng dụng** (Cài đặt chung): lưới 3 cột, kéo mini app vào ô muốn đặt; thêm thư mục rồi kéo app vào (app chỉ nằm ở một nơi, mặc định là "Tất cả"). Màn chào hiện đúng bố cục này.
+- **Bố cục ứng dụng** (Cài đặt chung): lưới 3 cột, kéo mini app để đổi thứ tự, app tự dồn lại không chừa ô trống; thêm thư mục rồi kéo app vào (app chỉ nằm ở một nơi, mặc định là "Tất cả"). Màn chào hiện đúng bố cục này.
 - **Khoá app** (ổ khoá của từng app trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi app chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
 - Mini app chỉ khởi động khi được mở lần đầu; phím tắt của nó có hiệu lực từ lúc đó. Riêng việc nhắc học của Ôn Aptis chạy từ lúc mở app.
 

@@ -7,7 +7,7 @@ export interface Folder {
   name: string
 }
 
-/** Chỗ của một app: thư mục nào, ô thứ mấy (đếm từ trái sang, trên xuống). */
+/** Chỗ của một app: thư mục nào, đứng thứ mấy trong đó (từ trái sang, trên xuống; luôn liền nhau từ 0). */
 export interface Place {
   folder: string
   cell: number
@@ -15,40 +15,44 @@ export interface Place {
 
 export type Places = Record<string, Place>
 
-function freeCell(places: Places, folder: string, from = 0): number {
-  const taken = new Set(Object.values(places).filter((p) => p.folder === folder).map((p) => p.cell))
-  let cell = from
-  while (taken.has(cell)) cell++
-  return cell
-}
+/** Các app của một khung, theo thứ tự đang xếp. */
+const inside = (places: Places, folder: string) =>
+  Object.keys(places).filter((id) => places[id]!.folder === folder).sort((a, b) => places[a]!.cell - places[b]!.cell)
 
-/** Chỗ của mọi app: giữ chỗ đã chọn nếu còn dùng được, còn lại điền vào ô trống của "Tất cả" theo thứ tự ids. */
+/** Ghi lại thứ tự của một khung thành dãy liền nhau, không chừa ô trống. */
+const number = (places: Places, folder: string, ids: string[]) => ids.forEach((id, cell) => (places[id] = { folder, cell }))
+
+/** Chỗ của mọi app: giữ thứ tự đã chọn, app chưa xếp (hoặc thư mục không còn) nối vào cuối "Tất cả" theo thứ tự ids. */
 export function layout(ids: string[], saved: Places, folders: Folder[]): Places {
-  const places: Places = {}
+  const known: Places = {}
   for (const id of ids) {
     const place = saved[id]
-    if (!place || (place.folder !== ROOT && !folders.some((f) => f.id === place.folder))) continue
-    if (freeCell(places, place.folder, place.cell) === place.cell) places[id] = place
+    if (place && (place.folder === ROOT || folders.some((f) => f.id === place.folder))) known[id] = place
   }
-  for (const id of ids) places[id] ??= { folder: ROOT, cell: freeCell(places, ROOT) }
+  const places: Places = {}
+  for (const folder of [ROOT, ...folders.map((f) => f.id)]) {
+    const rest = folder === ROOT ? ids.filter((id) => !known[id]) : []
+    number(places, folder, [...inside(known, folder), ...rest])
+  }
   return places
 }
 
-/** Đặt app vào một ô. Ô đã có app: cùng khung thì đổi chỗ, khác khung thì app kia lùi sang ô trống kế tiếp. */
-export function moveApp(places: Places, id: string, folder: string, cell: number): Places {
+/** Chèn app vào vị trí thứ index của một khung (quá cuối thì đứng cuối); các app khác tự dồn lại. */
+export function moveApp(places: Places, id: string, folder: string, index: number): Places {
   const from = places[id]
   if (!from) return places
-  const other = Object.keys(places).find((key) => key !== id && places[key]!.folder === folder && places[key]!.cell === cell)
-  const next = { ...places, [id]: { folder, cell } }
-  if (other) next[other] = from.folder === folder ? from : { folder, cell: freeCell(next, folder, cell + 1) }
+  const next = { ...places }
+  const target = inside(places, folder).filter((other) => other !== id)
+  target.splice(index, 0, id)
+  number(next, folder, target)
+  if (from.folder !== folder) number(next, from.folder, inside(places, from.folder).filter((other) => other !== id))
   return next
 }
 
-/** Xoá thư mục thì app bên trong về lại "Tất cả". */
+/** Xoá thư mục thì app bên trong về cuối "Tất cả". */
 export function emptyFolder(places: Places, folder: string): Places {
   const next = { ...places }
-  const inside = Object.keys(places).filter((id) => places[id]!.folder === folder).sort((a, b) => places[a]!.cell - places[b]!.cell)
-  for (const id of inside) next[id] = { folder: ROOT, cell: freeCell(next, ROOT) }
+  number(next, ROOT, [...inside(places, ROOT), ...inside(places, folder)])
   return next
 }
 

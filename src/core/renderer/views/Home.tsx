@@ -8,27 +8,23 @@ const BUSY = { recording: ['Đang ghi', 'bg-red-500'], processing: ['Đang xử 
 
 export function Home() {
   const { activity, opening, openTool, settings, lock } = useCore()
-  const containers = useAppLayout().containers.filter((c) => c.cells.size > 0)
+  const containers = useAppLayout().containers.filter((c) => c.apps.length > 0)
   return (
     <>
       <AppHeader title="Clove Help" />
       <div className="sheet scroll @container mx-auto w-full max-w-[920px]">
         <h1>Chào Sếp,</h1>
         <p className="mt-0.5 text-[12px] text-neutral-500">Clove có thể giúp gì cho Sếp ạ?</p>
-        {containers.map(({ id: folder, name, cells }) => (
+        {containers.map(({ id: folder, name, apps }) => (
           <section key={folder} className="mt-4">
             {/* Chưa có thư mục nào thì không cần tên "Tất cả". */}
             {(folder !== ROOT || containers.length > 1) && <h2 className="mb-1.5">{name}</h2>}
             <ul className="grid auto-rows-[92px] grid-cols-3 gap-2">
-              {Array.from({ length: Math.max(...cells.keys()) + 1 }, (_, cell) => {
-                const app = cells.get(cell)
-                // Ô người dùng chừa trống.
-                if (!app) return <li key={cell} aria-hidden />
-                const { info, icon } = app
+              {apps.map(({ info, icon }) => {
                 const state = activity[info.id]
                 const busy = state && state !== 'idle' ? BUSY[state] : null
                 return (
-                  <li key={cell} className="min-w-0">
+                  <li key={info.id} className="min-w-0">
                     {/* Khung hẹp: icon trên tên. Đủ rộng: nằm ngang và có thêm mô tả. */}
                     <button type="button" disabled={opening !== null} onClick={() => openTool(info.id)} title={info.description}
                       className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] bg-petal p-2 text-center transition hover:bg-blush disabled:cursor-default @2xl:flex-row @2xl:gap-3 @2xl:p-3 @2xl:text-left">

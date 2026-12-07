@@ -10,13 +10,13 @@ export type Activity = 'idle' | 'recording' | 'processing'
 export interface CoreSettings {
   windowMode: WindowMode
   shortcutToggle: string
-  /** Thứ tự từ bản cũ: chỉ còn dùng để điền chỗ cho app chưa được xếp ô. */
+  /** Thứ tự từ bản cũ: chỉ còn dùng để điền chỗ cho app chưa được xếp. */
   toolOrder: string[]
   /** Mini app được đánh sao. */
   starredTools: string[]
   /** Thư mục ở màn chào, không kể khung "Tất cả". */
   folders: Folder[]
-  /** Thư mục và ô của từng mini app. */
+  /** Thư mục và thứ tự của từng mini app. */
   appPlaces: Places
 }
 

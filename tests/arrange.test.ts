@@ -11,30 +11,30 @@ describe('thứ tự ban đầu', () => {
 })
 
 describe('bố cục', () => {
-  it('app chưa có chỗ điền vào ô trống của "Tất cả"', () => {
+  it('app chưa xếp nối vào cuối "Tất cả"', () => {
     expect(layout(['a', 'b', 'c'], { b: at(0) }, [])).toEqual({ a: at(1), b: at(0), c: at(2) })
   })
 
-  it('giữ ô đã chọn, kể cả khi chừa trống ở giữa', () => {
-    expect(layout(['a'], { a: at(7) }, [])).toEqual({ a: at(7) })
+  it('không chừa ô trống: thứ tự đã lưu được dồn liền nhau', () => {
+    expect(layout(['a', 'b'], { a: at(7), b: at(3) }, [])).toEqual({ a: at(1), b: at(0) })
   })
 
-  it('thư mục không còn hoặc ô bị trùng thì về "Tất cả"', () => {
-    expect(layout(['a', 'b', 'c'], { a: at(0, 'mat'), b: at(0, 'w'), c: at(0, 'w') }, work))
-      .toEqual({ a: at(0), b: at(0, 'w'), c: at(1) })
+  it('thư mục không còn thì app về "Tất cả"', () => {
+    expect(layout(['a', 'b'], { a: at(0, 'mat'), b: at(4, 'w') }, work)).toEqual({ a: at(0), b: at(0, 'w') })
   })
 
-  const places: Places = { a: at(0), b: at(1), c: at(0, 'w') }
+  const places: Places = { a: at(0), b: at(1), c: at(2), d: at(0, 'w') }
 
-  it('cùng khung: thả lên app khác thì đổi chỗ', () => {
-    expect(moveApp(places, 'a', ROOT, 1)).toEqual({ a: at(1), b: at(0), c: at(0, 'w') })
+  it('kéo tới hoặc lùi đều đứng đúng chỗ thả', () => {
+    expect(moveApp(places, 'a', ROOT, 2)).toEqual({ b: at(0), c: at(1), a: at(2), d: at(0, 'w') })
+    expect(moveApp(places, 'c', ROOT, 0)).toEqual({ c: at(0), a: at(1), b: at(2), d: at(0, 'w') })
   })
 
-  it('khác khung: app đang ở đó lùi sang ô kế, không bị đẩy ra khỏi thư mục', () => {
-    expect(moveApp(places, 'a', 'w', 0)).toEqual({ a: at(0, 'w'), b: at(1), c: at(1, 'w') })
+  it('sang khung khác thì cả hai khung tự dồn lại', () => {
+    expect(moveApp(places, 'a', 'w', 0)).toEqual({ a: at(0, 'w'), d: at(1, 'w'), b: at(0), c: at(1) })
   })
 
-  it('xoá thư mục thì app về "Tất cả"', () => {
-    expect(emptyFolder(places, 'w')).toEqual({ a: at(0), b: at(1), c: at(2) })
+  it('xoá thư mục thì app về cuối "Tất cả"', () => {
+    expect(emptyFolder(places, 'w')).toEqual({ a: at(0), b: at(1), c: at(2), d: at(3) })
   })
 })
