@@ -1,16 +1,19 @@
+import type { ReactNode } from 'react'
 import { LAND_PATHS } from '../../shared/globe'
 
 const INK = '#222a39'
 const fade = (shown: boolean) => ({ opacity: shown ? 1 : 0, transition: 'opacity 0.12s ease' })
 
-/** Globe giống logo nhưng vẽ bằng SVG để đổi được nét mặt: `happy` là cười tít mắt. */
-export function GlobeLogo({ size, happy, className = '' }: { size: number; happy: boolean; className?: string }) {
+/** Globe giống logo nhưng vẽ bằng SVG để đổi được nét mặt: `happy` là cười tít mắt.
+ * `back` và `front` là trang phục sau và trước Globe, được vẽ tràn ra ngoài khung. */
+export function GlobeLogo({ size, happy, className = '', back, front }: { size: number; happy: boolean; className?: string; back?: ReactNode; front?: ReactNode }) {
   return (
-    <svg viewBox="40 30 140 140" width={size} height={size} className={className} aria-hidden>
+    <svg viewBox="40 30 140 140" width={size} height={size} className={`overflow-visible ${className}`} aria-hidden>
       <defs>
         <clipPath id="logo-ball"><circle cx="110" cy="100" r="68" /></clipPath>
         <radialGradient id="logo-sea" cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#aee3ff" /><stop offset="1" stopColor="#3f8ae0" /></radialGradient>
       </defs>
+      {back}
       <circle cx="110" cy="100" r="68" fill="url(#logo-sea)" />
       <g clipPath="url(#logo-ball)" fill="#8fdc8f">
         <g transform="translate(20 0)">{LAND_PATHS.map((d) => <path key={d} d={d} />)}</g>
@@ -27,6 +30,7 @@ export function GlobeLogo({ size, happy, className = '' }: { size: number; happy
       <g fill="#ff8fb1" style={{ opacity: happy ? 1 : 0.8, transition: 'opacity 0.12s ease' }}>
         <ellipse cx="72" cy="114" rx="10" ry="6" /><ellipse cx="148" cy="114" rx="10" ry="6" />
       </g>
+      {front}
     </svg>
   )
 }

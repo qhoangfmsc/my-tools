@@ -7,6 +7,10 @@ export type WindowMode = 'window' | 'overlay'
 /** Việc một tool đang làm nền: quyết định chấm báo ở tab mép, nhãn ở Home và chặn cập nhật. */
 export type Activity = 'idle' | 'recording' | 'processing'
 
+/** Trang trí lễ hội cho khung chào ở trang chủ và màn chuyển cảnh khi mở mini app. */
+export const EFFECTS = ['none', 'tet', 'trungthu', 'halloween', 'noel', 'snow'] as const
+export type Effect = (typeof EFFECTS)[number]
+
 export interface CoreSettings {
   windowMode: WindowMode
   shortcutToggle: string
@@ -16,6 +20,7 @@ export interface CoreSettings {
   folders: Folder[]
   /** Thư mục và thứ tự của từng mini app. */
   appPlaces: Places
+  effect: Effect
 }
 
 export const DEFAULT_CORE_SETTINGS: CoreSettings = {
@@ -23,7 +28,8 @@ export const DEFAULT_CORE_SETTINGS: CoreSettings = {
   shortcutToggle: 'Control+Shift+T',
   starredTools: [],
   folders: [],
-  appPlaces: {}
+  appPlaces: {},
+  effect: 'none'
 }
 
 export interface Diagnostic {

@@ -1,9 +1,10 @@
 import { RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { StorageSize } from '../../shared/types'
+import { EFFECTS, type StorageSize } from '../../shared/types'
 import { core } from '../api'
 import { AppHeader } from '../components/AppHeader'
-import { DiagnosticsSection, ShortcutField, ShortcutSection } from '../components/settings'
+import { SCENES } from '../components/effects'
+import { DiagnosticsSection, Section, ShortcutField, ShortcutSection } from '../components/settings'
 import { AppLayout } from '../components/AppLayout'
 import { IconButton } from '../components/ui/IconButton'
 import { useCore } from '../store'
@@ -60,6 +61,17 @@ export function CoreSettingsView() {
       <div className="sheet scroll mx-auto w-full max-w-[920px] space-y-3 text-xs">
         <p className="text-neutral-500">Cài đặt riêng của từng mini app nằm trong app đó.</p>
         <AppLayout />
+        <Section title="Hiệu ứng" badge={<span className="text-neutral-500">{SCENES[settings.effect].label}</span>}>
+          <p className="text-neutral-500">Trang trí khung chào ở trang chủ và màn bay khi mở mini app.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {EFFECTS.map((effect) => (
+              <button key={effect} type="button" aria-pressed={settings.effect === effect}
+                className={`chip ${settings.effect === effect ? 'chip-on' : ''}`} onClick={() => updateSettings({ effect })}>
+                {SCENES[effect].label}
+              </button>
+            ))}
+          </div>
+        </Section>
         <ShortcutSection group="core" changed={settings}>
           <ShortcutField label="Hiện / ẩn app" saved={settings.shortcutToggle}
             save={async (shortcutToggle) => (await updateSettings({ shortcutToggle }), useCore.getState().settings.shortcutToggle)} />

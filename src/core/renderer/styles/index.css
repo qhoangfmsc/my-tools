@@ -89,7 +89,24 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 @keyframes scene-turn { to { transform: rotate(360deg); } }
 @keyframes scene-drift { from { translate: -60px 0; } to { translate: 900px 0; } }
 @keyframes scene-bob { 50% { translate: 0 -6px; } }
-@media (prefers-reduced-motion: reduce) { .scene-rays, .scene-cloud, .scene-bob, .scene-say { animation: none; } }
+/* Hiệu ứng lễ hội: tuyết / cánh hoa rơi, đèn lồng đung đưa, pháo hoa nổ, lân nhảy, dơi bay. */
+.scene-fall { animation: scene-fall linear infinite; }
+.scene-swing { transform-origin: top center; animation: scene-swing 3.2s ease-in-out infinite alternate; }
+.scene-twinkle { animation: scene-twinkle 1.8s ease-in-out infinite; }
+.scene-burst { animation: scene-burst 2.4s ease-out infinite; }
+.scene-dance { transform-origin: bottom center; animation: scene-dance 1.4s ease-in-out infinite; }
+.scene-flit { animation: scene-bob 2.2s ease-in-out infinite; }
+.scene-flap { animation: scene-flap 0.5s ease-in-out infinite; }
+@keyframes scene-fall { to { translate: 20px var(--fall, 185px); rotate: 260deg; } }
+@keyframes scene-swing { from { rotate: -6deg; } to { rotate: 6deg; } }
+@keyframes scene-twinkle { 50% { opacity: 0.55; } }
+@keyframes scene-burst { from { scale: 0.2; opacity: 0; } 30% { opacity: 1; } to { scale: 1.1; opacity: 0; } }
+@keyframes scene-dance { 25% { rotate: -5deg; translate: 0 -4px; } 75% { rotate: 5deg; translate: 0 -2px; } }
+@keyframes scene-flap { 50% { scale: 0.75 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .scene-rays, .scene-cloud, .scene-bob, .scene-say, .scene-swing, .scene-twinkle, .scene-burst, .scene-dance, .scene-flit, .scene-flap { animation: none; }
+  .scene-fall { display: none; }
+}
 
 /* Màn chuyển cảnh: mây trôi ngược, máy bay dập dềnh, đảo đích trôi vào. */
 .flight { animation: fade 0.35s ease-out; background: linear-gradient(#cfe6fd, #f5f6f8 85%); }
@@ -104,4 +121,6 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 @keyframes flight-trail { to { stroke-dashoffset: 12; } }
 @keyframes flight-land { from { opacity: 0; transform: translateX(110px); } }
 @keyframes flight-arrive { from { opacity: 0; transform: translate(-90px, 18px); } }
-@media (prefers-reduced-motion: reduce) { .flight-cloud, .flight-plane, .flight-trail, .flight-land, .flight-arrive { animation: none; } }
+.flight-step { transform-box: fill-box; transform-origin: top center; animation: flight-step 0.36s ease-in-out infinite alternate; }
+@keyframes flight-step { from { rotate: -24deg; } to { rotate: 24deg; } }
+@media (prefers-reduced-motion: reduce) { .flight-step, .flight-cloud, .flight-plane, .flight-trail, .flight-land, .flight-arrive { animation: none; } }

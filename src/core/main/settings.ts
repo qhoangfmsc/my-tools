@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DEFAULT_CORE_SETTINGS, type CoreSettings } from '../shared/types'
+import { DEFAULT_CORE_SETTINGS, EFFECTS, type CoreSettings } from '../shared/types'
 import { SettingsStore } from './database/settings-store'
 
 export const accelerator = z.string().min(1).max(60)
@@ -10,6 +10,7 @@ const schema = z.object({
   windowMode: z.enum(['window', 'overlay']),
   shortcutToggle: accelerator,
   starredTools: toolIds,
+  effect: z.enum(EFFECTS),
   folders: z.array(z.object({ id: z.string().min(1).max(40), name: z.string().trim().min(1).max(40) })).max(20),
   appPlaces: z.record(z.string().max(60), z.object({ folder: z.string().max(40), cell: z.number().int().min(0).max(299) }))
 })
