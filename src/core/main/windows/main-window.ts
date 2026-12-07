@@ -33,6 +33,8 @@ function savedBounds(mode: WindowMode): Electron.Rectangle {
 export class MainWindow {
   readonly window: BrowserWindow
   private saveTimer: NodeJS.Timeout | undefined
+  /** Cỡ cũ của cửa sổ khi một tool đang phóng nó to ra; null là chưa phóng. */
+  private restore: Electron.Rectangle | null = null
 
   constructor(public mode: WindowMode, isQuitting: () => boolean) {
     nativeTheme.themeSource = 'light'
@@ -94,11 +96,35 @@ export class MainWindow {
     else this.show()
   }
 
+  /**
+   * Tool cần cửa sổ rộng hơn thì phóng to (không bao giờ thu nhỏ, không vượt màn hình) và nhớ cỡ cũ; ra khỏi tool thì trả về.
+   * Chỉ áp dụng cho chế độ cửa sổ thường đang không toàn màn hình hay phóng đại.
+   */
+  fit(size: { width: number; height: number } | null): void {
+    const window = this.window
+    if (!size) {
+      if (this.restore && !window.isFullScreen() && !window.isMaximized()) window.setBounds(this.restore, true)
+      this.restore = null
+      return
+    }
+    if (this.mode !== 'window' || window.isFullScreen() || window.isMaximized()) return
+    const current = window.getNormalBounds()
+    const area = screen.getDisplayMatching(current).workArea
+    const width = Math.min(Math.max(current.width, size.width), area.width)
+    const height = Math.min(Math.max(current.height, size.height), area.height)
+    if (width === current.width && height === current.height) return
+    this.restore ??= current
+    const x = Math.min(Math.max(current.x - Math.round((width - current.width) / 2), area.x), area.x + area.width - width)
+    const y = Math.min(Math.max(current.y - Math.round((height - current.height) / 2), area.y), area.y + area.height - height)
+    window.setBounds({ x, y, width, height }, true)
+  }
+
   setMode(mode: WindowMode): void {
     if (mode === this.mode) return
     this.outOfFullScreen(() => {
       clearTimeout(this.saveTimer)
       this.save()
+      this.restore = null
       this.mode = mode
       if (this.window.isMaximized()) this.window.unmaximize()
       this.configure()
@@ -115,7 +141,7 @@ export class MainWindow {
 
   private save() {
     if (this.window.isDestroyed() || this.window.isFullScreen()) return
-    writeFileSync(join(app.getPath('userData'), MODES[this.mode].file), JSON.stringify(this.window.getNormalBounds()))
+    writeFileSync(join(app.getPath('userData'), MODES[this.mode].file), JSON.stringify(this.restore ?? this.window.getNormalBounds()))
   }
 
   private configure() {

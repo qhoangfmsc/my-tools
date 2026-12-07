@@ -3,6 +3,11 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { parseChords, transposeChord } from '../src/tools/compose/shared/chords'
+import { lineKey, lyricBlocks } from '../src/tools/compose/shared/lines'
+import { buildIndex, lookupRhymes } from '../src/tools/compose/main/dictionary'
+import { suggestInput } from '../src/tools/compose/main/rhymeInput'
+import { rhymeOf, rhymesOf, rhymesWith } from '../src/tools/compose/shared/rhyme'
 import { htmlToText, semitoneLabel, songName } from '../src/tools/compose/shared/text'
 import { encodeWav, isWav } from '../src/tools/compose/shared/wav'
 import { youtubeId } from '../src/tools/compose/shared/youtube'
@@ -39,9 +44,96 @@ describe('chữ của bài', () => {
     expect(songName({ title: '', content: '<h3>Verse</h3><div>x</div>' })).toBe('Verse')
     expect(songName({ title: '', content: 'Đêm nay<div>Em ơi</div>' })).toBe('Đêm nay')
     expect(songName({ title: '', content: '' })).toBe('Chưa đặt tên')
+    expect(songName({ title: '', content: '<div>[Am]Đêm nay [G]về</div>' })).toBe('Đêm nay về')
   })
   it('nhãn tone', () => {
     expect([0, 2, -3].map(semitoneLabel)).toEqual(['Gốc', '+2', '−3'])
+  })
+})
+
+describe('tách lời thành câu', () => {
+  it('mỗi dòng một câu, dòng đặt là tên đoạn thành tiêu đề, bỏ dòng trống', () => {
+    const blocks = lyricBlocks('<h3>Verse 1</h3><div>Mưa rơi</div><div><br></div><div>Anh đứng đây</div><h3>Chorus</h3><div>Ơi</div>')
+    expect(blocks.map((b) => `${b.kind}:${b.text}`)).toEqual(['heading:Verse 1', 'line:Mưa rơi', 'line:Anh đứng đây', 'heading:Chorus', 'line:Ơi'])
+  })
+  it('dấu chấm, hỏi, than cũng tách câu; số thập phân thì không', () => {
+    const texts = (html: string) => lyricBlocks(html).map((b) => b.text)
+    expect(texts('<div>Mưa rơi. Em đi rồi! Sao vậy? Thôi…  Hết</div>')).toEqual(['Mưa rơi.', 'Em đi rồi!', 'Sao vậy?', 'Thôi…', 'Hết'])
+    expect(texts('<div>Còn 3.5 giờ nữa</div>')).toEqual(['Còn 3.5 giờ nữa'])
+    expect(texts('Một<div>Hai.Ba</div>')).toEqual(['Một', 'Hai.Ba'])
+  })
+  it('khóa câu bỏ hoa thường và dấu câu cuối, nên thêm dấu chấm không mất bản ghi', () => {
+    expect(lineKey('Mưa  rơi.')).toBe(lineKey('mưa rơi'))
+    expect(lineKey('Mưa rơi')).not.toBe(lineKey('Mưa rơi mãi'))
+  })
+})
+
+describe('hợp âm trong lời', () => {
+  it('tách hợp âm khỏi chữ, ngoặc không phải hợp âm thì giữ nguyên', () => {
+    expect(parseChords('Mưa [Am]rơi trên [G/B]phố')).toEqual({ text: 'Mưa rơi trên phố', parts: [{ chord: undefined, text: 'Mưa ' }, { chord: 'Am', text: 'rơi trên ' }, { chord: 'G/B', text: 'phố' }] })
+    expect(parseChords('[C]Một mình').parts).toEqual([{ chord: 'C', text: 'Một mình' }])
+    expect(parseChords('Em [không biết] đâu').text).toBe('Em [không biết] đâu')
+    expect(parseChords('Hết rồi[Em]').parts.at(-1)).toEqual({ chord: 'Em', text: '' })
+  })
+  it('chuyển tone theo nửa cung, cả nốt bass, vòng qua 12', () => {
+    expect(transposeChord('Am', 2)).toBe('Bm')
+    expect(transposeChord('C/E', 3)).toBe('D#/G')
+    expect(transposeChord('Bb', 2)).toBe('C')
+    expect(transposeChord('G7', -8)).toBe('B7')
+    expect(transposeChord('Dm', 0)).toBe('Dm')
+    expect(transposeChord('F#m7', 1)).toBe('Gm7')
+  })
+  it('hợp âm không làm đổi khóa câu và câu vẫn tách ở dấu chấm', () => {
+    const blocks = lyricBlocks('<div>[Am]Mưa rơi. [G]Em đi rồi</div>')
+    expect(blocks.map((b) => b.text)).toEqual(['Mưa rơi.', 'Em đi rồi'])
+    expect(blocks[0]).toMatchObject({ key: lineKey('Mưa rơi'), parts: [{ chord: 'Am', text: 'Mưa rơi.' }] })
+  })
+})
+
+describe('tách vần', () => {
+  it('vần của âm tiết, giữ dấu thanh ở bản hiển thị và bỏ dấu thanh ở khóa so khớp', () => {
+    const van = (w: string) => rhymeOf(w)?.van
+    const key = (w: string) => rhymeOf(w)?.key
+    expect([van('mây'), van('mù'), van('kín'), van('lối'), van('giếng')]).toEqual(['ây', 'ù', 'ín', 'ối', 'iếng'])
+    expect([key('mây'), key('kín'), key('lối'), key('mù')]).toEqual(['ây', 'in', 'ôi', 'u'])
+    expect([key('nghiêng'), key('đường'), key('quý'), key('quá'), key('quê'), key('trăng'), key('khuya')]).toEqual(['iêng', 'ương', 'uy', 'oa', 'uê', 'ăng', 'uya'])
+    // Viết khác nhưng đọc cùng vần thì phải khớp nhau.
+    expect([key('qua'), key('hoa'), key('quý'), key('huy'), key('giếng'), key('tiếng')]).toEqual(['oa', 'oa', 'uy', 'uy', 'iêng', 'iêng'])
+    // gi vừa là phụ âm đầu (giá, giếng) vừa có thể là g + i (gì, gìn).
+    expect([key('giá'), key('giếng'), key('gì'), key('gìn')]).toEqual(['a', 'iêng', 'i', 'in'])
+    expect([key('em'), key('anh'), key('ơi'), key('Đêm')]).toEqual(['em', 'anh', 'ơi', 'êm'])
+    expect(rhymeOf('xyz')).toBeNull()
+    expect(rhymeOf('123')).toBeNull()
+  })
+  it('cụm cùng vần: cùng số tiếng, mỗi tiếng cùng vần ở đúng vị trí, bất kể dấu thanh', () => {
+    const target = rhymesOf('mây mù')!
+    expect(rhymesWith('cây dù', target)).toBe(true)
+    expect(rhymesWith('tây lú', target)).toBe(true) // khác dấu thanh vẫn cùng vần
+    expect(rhymesWith('dù cây', target)).toBe(false) // sai thứ tự
+    expect(rhymesWith('cây', target)).toBe(false) // thiếu tiếng
+    expect(rhymesWith('cây dù mưa', target)).toBe(false)
+    expect(rhymesWith('mưa dù', target)).toBe(false)
+  })
+})
+
+describe('từ điển vần', () => {
+  const index = buildIndex(['cây dù', 'tây lù', 'đầy đủ', 'mây mù', 'cây', 'bay', 'ngày', 'Hà Nội', 'xyz'].join('\n'))
+  it('tìm cụm cùng vần từng tiếng, ưu tiên cùng dấu thanh, bỏ chính chữ gốc', () => {
+    expect(lookupRhymes(index, 'mây mù')).toEqual(['cây dù', 'tây lù', 'đầy đủ'])
+    expect(lookupRhymes(index, 'mây')).toEqual(['cây'])
+    expect(lookupRhymes(index, 'hello')).toEqual([])
+  })
+  it('cụm cùng vần nhưng khác dấu thanh vẫn được, xếp sau', () => {
+    const idx = buildIndex('cẩy dũ\ncây dù')
+    expect(lookupRhymes(idx, 'mây mù')).toEqual(['cây dù', 'cẩy dũ'])
+  })
+})
+
+describe('chữ tô đen để tra vần', () => {
+  it('chỉ nhận chữ ngắn: 1 đến 4 âm tiết', () => {
+    expect(suggestInput.parse('  kín lối ')).toBe('kín lối')
+    expect(() => suggestInput.parse('')).toThrow()
+    expect(() => suggestInput.parse('một hai ba bốn năm')).toThrow('tối đa')
   })
 })
 
@@ -113,6 +205,24 @@ describe('kho sáng tác', () => {
     expect(readdirSync(takeFolder)).toEqual([])
     await expect(files.saveTake('00000000-0000-4000-8000-000000000000', 'x', 1, wav)).rejects.toThrow()
     expect(readdirSync(takeFolder)).toEqual([])
+
+    // Trạng thái, ghim, mốc thời gian lưu và đọc lại được
+    const marked = await songs.update(song.id, { status: 'writing', pinned: true, marks: { 'mưa rơi': 12.5 } })
+    expect(marked).toMatchObject({ status: 'writing', pinned: true, marks: { 'mưa rơi': 12.5 } })
+    expect((await songs.get(song.id)).marks).toEqual({ 'mưa rơi': 12.5 })
+
+    // Bản hay nhất: mỗi câu một bản, chọn bản mới thì bản cũ của câu đó bỏ chọn, câu khác không bị ảnh hưởng
+    const a = await files.saveTake(song.id, 'Mưa rơi', 1, wav)
+    const b = await files.saveTake(song.id, 'Mưa rơi', 1, wav)
+    const c = await files.saveTake(song.id, 'Em đi', 1, wav)
+    await takes.setBest(a.id, true)
+    await takes.setBest(c.id, true)
+    const after = await takes.setBest(b.id, true)
+    expect(after.filter((t) => t.best).map((t) => t.id)).toEqual([b.id])
+    expect((await takes.list()).filter((t) => t.best).map((t) => t.id).sort()).toEqual([b.id, c.id].sort())
+    expect((await takes.setBest(b.id, false)).some((t) => t.best)).toBe(false)
+    await files.removeTake(a.id); await files.removeTake(b.id); await files.removeTake(c.id)
+    await songs.update(song.id, { status: 'idea', pinned: false, marks: {} })
 
     // Xóa bài: ghi âm và file nhạc đi theo
     const other = await songs.create()

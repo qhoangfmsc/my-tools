@@ -20,8 +20,12 @@ export const composeBridge: ComposeApi = {
     list: () => invoke('takes:list'),
     add: (songId, label, seconds, wav) => invoke('takes:add', songId, label, seconds, wav),
     rename: (id, label) => invoke('takes:rename', id, label),
+    setBest: (id, best) => invoke('takes:setBest', id, best),
     delete: (id) => invoke('takes:delete', id),
     read: (id) => invoke('takes:read', id)
+  },
+  rhymes: {
+    find: (selection) => invoke('rhymes:find', selection)
   },
   mic: {
     allow: () => invoke('mic:allow'),

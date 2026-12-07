@@ -11,6 +11,8 @@ export function usePlayer(song: Song, semitones: number) {
   const [error, setError] = useState('')
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
+  /** Tăng mỗi lần bấm phát, dừng hoặc tua: để các hiệu ứng đi kèm nhạc (giọng thu, lặp câu) tính lại. */
+  const [epoch, setEpoch] = useState(0)
   const file = song.mediaKind === 'file' ? song.mediaRef : ''
 
   useEffect(() => {
@@ -51,17 +53,22 @@ export function usePlayer(song: Song, semitones: number) {
     if (!player) return
     await player.play()
     setPlaying(true)
+    setEpoch((n) => n + 1)
   }, [player])
   const pause = useCallback(() => {
     player?.pause()
     setPlaying(false)
+    setEpoch((n) => n + 1)
   }, [player])
   const seek = useCallback((seconds: number) => {
     player?.seek(seconds)
     setTime(seconds)
+    setEpoch((n) => n + 1)
   }, [player])
+  /** Vị trí chính xác lúc này (state `time` chỉ cập nhật 5 lần mỗi giây). */
+  const now = useCallback(() => player?.time ?? 0, [player])
 
-  return { ready: !!player, loading, error, playing, time, duration: player?.duration ?? 0, play, pause, seek }
+  return { ready: !!player, loading, error, playing, time, epoch, duration: player?.duration ?? 0, play, pause, seek, now }
 }
 
 export type Audio = ReturnType<typeof usePlayer>

@@ -1,3 +1,5 @@
+import { stripChords } from './chords'
+
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' }
 
 /**
@@ -21,7 +23,7 @@ export function htmlToText(html: string): string {
 
 /** Tên hiển thị của bài: tên đã đặt, hoặc dòng đầu của lời, hoặc "Chưa đặt tên". */
 export function songName(song: { title: string; content: string }): string {
-  return song.title.trim() || htmlToText(song.content).split('\n')[0]?.slice(0, 60) || 'Chưa đặt tên'
+  return song.title.trim() || stripChords(htmlToText(song.content)).split('\n')[0]?.trim().slice(0, 60) || 'Chưa đặt tên'
 }
 
 export const formatTime = (seconds: number) => {

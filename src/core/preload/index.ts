@@ -23,7 +23,7 @@ const core: CoreApi = {
   },
   diagnostics: { run: () => call('core:diagnostics:run') },
   update: { check: () => call('core:update:check'), install: () => call('core:update:install') },
-  window: { hide: () => call('core:window:hide') },
+  window: { hide: () => call('core:window:hide'), fit: (size) => call('core:window:fit', size) },
   permissions: { openSettings: (pane) => call('core:permissions:open', pane) },
   onEvent: (listener) => subscribe('core:event', listener)
 }

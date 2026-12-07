@@ -97,6 +97,7 @@ async function run() {
     updater.install()
   })
   ipc.handle('core:window:hide', [], () => main.hide())
+  ipc.handle('core:window:fit', [z.object({ width: z.number().int().min(400).max(10000), height: z.number().int().min(400).max(10000) }).nullable()], (size) => main.fit(size))
   ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(PERMISSION_URLS[pane]))
 
   configurePermissions()

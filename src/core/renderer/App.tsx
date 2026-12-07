@@ -3,6 +3,7 @@ import { core } from './api'
 import { ErrorToast } from './components/ErrorToast'
 import { ToolScreen } from './components/LockGate'
 import { isLocked } from '../shared/lock'
+import { rendererTools } from '../../tools/renderer'
 import { useCore } from './store'
 import { CoreSettingsView } from './views/CoreSettings'
 import { Home } from './views/Home'
@@ -10,6 +11,11 @@ import { Home } from './views/Home'
 export function App() {
   const { screen, errors, dismiss, init } = useCore()
   const wide = useCore((s) => s.settings.windowMode === 'window')
+  // Tool cần cửa sổ rộng hơn thì phóng to khi vào, ra khỏi tool thì về cỡ cũ.
+  const size = rendererTools.find((t) => screen.name === 'tool' && t.info.id === screen.id)?.info.windowSize
+  useEffect(() => {
+    void core.window.fit(size ?? null).catch(() => {})
+  }, [size?.width, size?.height])
   useEffect(() => {
     const off = core.onEvent((e) => useCore.getState().handle(e))
     void init()

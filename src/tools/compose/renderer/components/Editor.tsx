@@ -4,10 +4,6 @@ import { htmlToText } from '../../shared/text'
 import { cleanHtml } from '../sanitize'
 import { Tool } from './ui'
 
-/** Chữ đang bôi đen trong lời gần nhất (một dòng, ngắn): dùng đặt tên đoạn ghi âm. */
-let selected = ''
-export const selectedLyrics = () => selected
-
 type Marks = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; list: boolean; heading: boolean }
 const NONE: Marks = { bold: false, italic: false, underline: false, strike: false, list: false, heading: false }
 
@@ -23,7 +19,6 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
   useLayoutEffect(() => {
     box.current!.innerHTML = cleanHtml(html)
     document.execCommand('defaultParagraphSeparator', false, 'div')
-    return () => void (selected = '')
     // Nạp một lần: các lần lưu sau trả về cùng nội dung này.
   }, [])
 
@@ -33,7 +28,6 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
       const el = box.current
       const sel = window.getSelection()
       if (!el || !sel?.anchorNode || !el.contains(sel.anchorNode)) return
-      selected = sel.isCollapsed ? '' : (sel.toString().split('\n').find((l) => l.trim()) ?? '').trim().slice(0, 40)
       const q = (c: string) => document.queryCommandState(c)
       const heading = String(document.queryCommandValue('formatBlock')).toLowerCase() === 'h3'
       // Trình duyệt coi tên đoạn (h3) là chữ đậm; đó là kiểu của tên đoạn chứ không phải người dùng bấm In đậm.
@@ -70,7 +64,7 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
         <Tool keepFocus icon={RemoveFormatting} tip={{ title: 'Xóa định dạng', hint: 'Đưa đoạn đang chọn về chữ thường' }} onClick={() => { run('removeFormat'); run('formatBlock', 'div') }} />
       </div>
       <div className="relative">
-        {empty && <p className="pointer-events-none absolute top-3 left-3.5 text-[15px] text-neutral-400">Viết lời, ý tưởng, hợp âm ở đây…</p>}
+        {empty && <p className="pointer-events-none absolute top-3 left-3.5 text-[15px] text-neutral-400">Viết lời ở đây. Mỗi dòng hoặc mỗi câu (hết bằng dấu chấm) là một câu để thu âm; hợp âm viết trong ngoặc vuông, ví dụ [Am].</p>}
         <div ref={box} contentEditable suppressContentEditableWarning spellCheck={false} role="textbox" aria-multiline="true" aria-label="Lời bài hát"
           className="compose-editor" onInput={sync}
           // Dán thành chữ thuần: không mang theo phông, màu, nền của nơi khác.

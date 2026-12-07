@@ -11,6 +11,11 @@ model ComposeSong {
   mediaName String        @default("")
   /// Đổi tone nhạc từ file: số nửa cung, âm là hạ, dương là nâng.
   semitones Int           @default(0)
+  /// idea | writing | done
+  status    String        @default("idea")
+  pinned    Boolean       @default(false)
+  /// JSON: chữ của câu → giây trong nhạc nơi câu bắt đầu.
+  marks     String        @default("{}")
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
   takes     ComposeTake[]
@@ -24,6 +29,8 @@ model ComposeTake {
   label     String
   file      String
   seconds   Float
+  /// Bản được chọn là hay nhất của câu (mỗi câu một bản).
+  best      Boolean     @default(false)
   createdAt DateTime    @default(now())
 
   @@index([songId])

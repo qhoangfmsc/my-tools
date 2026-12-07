@@ -31,7 +31,11 @@ export interface CoreApi {
     check(): Promise<UpdateStatus>
     install(): Promise<void>
   }
-  window: { hide(): Promise<void> }
+  window: {
+    hide(): Promise<void>
+    /** Phóng cửa sổ thường lên cỡ này (không thu nhỏ); null là trả về cỡ cũ. */
+    fit(size: { width: number; height: number } | null): Promise<void>
+  }
   permissions: { openSettings(pane: PermissionPane): Promise<void> }
   onEvent(listener: (event: CoreEvent) => void): () => void
 }

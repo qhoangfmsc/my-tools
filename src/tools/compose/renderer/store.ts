@@ -3,6 +3,30 @@ import { reportError } from '../../../core/renderer/store'
 import type { Song, SongPatch, Take } from '../shared/types'
 import { api } from './api'
 import { startCapture, type Capture } from './capture'
+import { forgetTake } from './takePlayer'
+
+/** Một yêu cầu gợi ý vần đang mở: chữ tô đen và nơi đặt bảng (toạ độ màn hình). */
+export interface SuggestRequest {
+  selection: string
+  anchor: { x: number; y: number; above: boolean }
+}
+
+/** Một lần tra vần được giữ lại để dùng lại và nhìn khi sáng tác. */
+export interface RhymeNote {
+  selection: string
+  van: string[]
+  words: string[]
+}
+
+const RHYME_LIMIT = 40
+const loadRhymes = (): RhymeNote[] => {
+  try {
+    const raw = JSON.parse(localStorage.getItem('compose.rhymes') ?? '[]') as unknown
+    return Array.isArray(raw) ? raw.filter((n): n is RhymeNote => !!n && typeof n.selection === 'string' && Array.isArray(n.van) && Array.isArray(n.words)).slice(0, RHYME_LIMIT) : []
+  } catch {
+    return []
+  }
+}
 
 interface Recording {
   songId: string
@@ -23,10 +47,27 @@ interface State {
   level: number
   /** Phát nhạc nền (file) trong lúc ghi. */
   backing: boolean
+  suggest: SuggestRequest | null
+  openSuggest(request: SuggestRequest): void
+  closeSuggest(): void
+  /** Đếm nhịp 3-2-1 trước khi ghi; lặp lại câu đang tập; nghe nhạc kèm giọng đã thu. */
+  countIn: boolean
+  loop: boolean
+  vocals: boolean
+  /** Danh sách bài đang mở (khung lớn). Nhớ lựa chọn cho lần sau. */
+  listOpen: boolean
+  toggleList(): void
+  /** Các lần tra vần gần đây (mới nhất trước), lưu lại giữa các lần mở app. */
+  rhymes: RhymeNote[]
+  rhymesOpen: boolean
+  toggleRhymes(): void
+  noteRhyme(note: RhymeNote): void
+  forgetRhyme(selection: string): void
+  clearRhymes(): void
 
   init(): Promise<void>
   select(id: string | null): void
-  set(patch: Partial<Pick<State, 'query' | 'backing'>>): void
+  set(patch: Partial<Pick<State, 'query' | 'backing' | 'countIn' | 'loop' | 'vocals'>>): void
   create(): Promise<void>
   /** Lưu thay đổi của bài; trả false nếu lỗi (đã báo). Không khóa nút vì là tự lưu. */
   save(id: string, patch: SongPatch): Promise<boolean>
@@ -38,6 +79,7 @@ interface State {
   stopRecording(): Promise<void>
   cancelRecording(): void
   renameTake(id: string, label: string): Promise<void>
+  setBest(id: string, best: boolean): Promise<void>
   deleteTake(id: string): Promise<void>
 }
 
@@ -59,10 +101,34 @@ export const useCompose = create<State>((set, get) => {
     }
   }
   /** Bài vừa sửa thường nhảy lên đầu danh sách (mới sửa nhất trước). */
+  const keepRhymes = (rhymes: RhymeNote[]) => {
+    const kept = rhymes.slice(0, RHYME_LIMIT)
+    localStorage.setItem('compose.rhymes', JSON.stringify(kept))
+    set({ rhymes: kept })
+  }
   const replace = (song: Song) => set((s) => ({ songs: [song, ...s.songs.filter((x) => x.id !== song.id)] }))
 
   return {
-    songs: [], takes: [], songId: null, query: '', pending: {}, recording: null, level: 0, backing: false,
+    songs: [], takes: [], songId: null, query: '', pending: {}, recording: null, level: 0, backing: false, countIn: false, loop: false, vocals: false, suggest: null,
+    openSuggest: (suggest) => set({ suggest }),
+    closeSuggest: () => set({ suggest: null }),
+    rhymes: loadRhymes(),
+    rhymesOpen: localStorage.getItem('compose.rhymesOpen') === '1',
+    toggleRhymes() {
+      const rhymesOpen = !get().rhymesOpen
+      localStorage.setItem('compose.rhymesOpen', rhymesOpen ? '1' : '0')
+      set({ rhymesOpen })
+    },
+    noteRhyme: (note) => keepRhymes([note, ...get().rhymes.filter((n) => n.selection.toLowerCase() !== note.selection.toLowerCase())]),
+    forgetRhyme: (selection) => keepRhymes(get().rhymes.filter((n) => n.selection !== selection)),
+    clearRhymes: () => keepRhymes([]),
+    listOpen: localStorage.getItem('compose.listOpen') !== '0',
+    toggleList() {
+      const listOpen = !get().listOpen
+      localStorage.setItem('compose.listOpen', listOpen ? '1' : '0')
+      set({ listOpen })
+    },
+
 
     async init() {
       const [songs, takes] = await Promise.all([api.songs.list(), api.takes.list()])
@@ -85,7 +151,9 @@ export const useCompose = create<State>((set, get) => {
     },
     remove: async (id) => void (await run(`song:${id}`, async () => {
       if (get().recording?.songId === id) get().cancelRecording()
+      const gone = get().takes.filter((t) => t.songId === id)
       await api.songs.delete(id)
+      gone.forEach((t) => forgetTake(t.id))
       set((s) => ({ songs: s.songs.filter((x) => x.id !== id), takes: s.takes.filter((t) => t.songId !== id), songId: s.songId === id ? null : s.songId }))
     })),
 
@@ -133,8 +201,13 @@ export const useCompose = create<State>((set, get) => {
       const take = await api.takes.rename(id, label)
       set((s) => ({ takes: s.takes.map((t) => (t.id === id ? take : t)) }))
     })),
+    setBest: async (id, best) => void (await run(`take:${id}`, async () => {
+      const changed = await api.takes.setBest(id, best)
+      set((s) => ({ takes: s.takes.map((t) => changed.find((c) => c.id === t.id) ?? t) }))
+    })),
     deleteTake: async (id) => void (await run(`take:${id}`, async () => {
       await api.takes.delete(id)
+      forgetTake(id)
       set((s) => ({ takes: s.takes.filter((t) => t.id !== id) }))
     }))
   }
