@@ -1,0 +1,30 @@
+model ComposeSong {
+  id        String        @id @default(uuid())
+  title     String        @default("")
+  /// HTML của trình soạn, chỉ gồm vài thẻ định dạng (b, i, u, s, h3, ul, li…).
+  content   String        @default("")
+  /// none | youtube | file
+  mediaKind String        @default("none")
+  /// youtube: id video. file: tên file đã chép vào thư mục dữ liệu.
+  mediaRef  String        @default("")
+  /// Tên file gốc, để hiển thị.
+  mediaName String        @default("")
+  /// Đổi tone nhạc từ file: số nửa cung, âm là hạ, dương là nâng.
+  semitones Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  takes     ComposeTake[]
+}
+
+/// Một đoạn ghi âm của bài hát (file WAV nằm trong thư mục dữ liệu).
+model ComposeTake {
+  id        String      @id @default(uuid())
+  songId    String
+  song      ComposeSong @relation(fields: [songId], references: [id], onDelete: Cascade)
+  label     String
+  file      String
+  seconds   Float
+  createdAt DateTime    @default(now())
+
+  @@index([songId])
+}

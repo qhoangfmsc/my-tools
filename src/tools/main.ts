@@ -2,7 +2,8 @@
 import type { MainTool } from '../core/main/tools/types'
 import { aptisMain } from './aptis/main'
 import { avatarMain } from './avatar/main'
+import { composeMain } from './compose/main'
 import { interviewMain } from './interview/main'
 import { voiceAssistantMain } from './voice-assistant/main'
 
-export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain, aptisMain]
+export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain, aptisMain, composeMain]

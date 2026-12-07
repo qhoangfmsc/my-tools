@@ -1,7 +1,8 @@
 /** Cầu IPC của các tool; mỗi khóa thành một biến trên window. */
 import { aptisBridge } from './aptis/preload'
 import { avatarBridge } from './avatar/preload'
+import { composeBridge } from './compose/preload'
 import { interviewBridge } from './interview/preload'
 import { voiceBridge } from './voice-assistant/preload'
 
-export const toolBridges = { voice: voiceBridge, interview: interviewBridge, avatar: avatarBridge, aptis: aptisBridge }
+export const toolBridges = { voice: voiceBridge, interview: interviewBridge, avatar: avatarBridge, aptis: aptisBridge, compose: composeBridge }

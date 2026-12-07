@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/work-sans";
 @import "../../../tools/voice-assistant/renderer/styles.css";
+@import "../../../tools/compose/renderer/compose.css";
 
 /* Giao diện của tool nằm ngoài thư mục gốc của Vite nên phải chỉ cho Tailwind quét. */
 @source "../../../tools";

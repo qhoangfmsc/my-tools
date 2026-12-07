@@ -1,0 +1,17 @@
+/* Khung soạn lời của tool Sáng tác. */
+.compose-editor {
+  min-height: 240px;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.75;
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.compose-editor h3 { margin: 10px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-brand); }
+.compose-editor ul { list-style: disc; padding-left: 1.4em; }
+.compose-editor ol { list-style: decimal; padding-left: 1.4em; }
+.compose-editor blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--color-blush); color: #5b6474; }
