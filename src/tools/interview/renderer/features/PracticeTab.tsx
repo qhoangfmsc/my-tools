@@ -2,7 +2,8 @@ import { ChevronDown, LoaderCircle, MessageCircle, Plus, Sparkles, Star } from '
 import { useState } from 'react'
 import { useCore } from '../../../../core/renderer/store'
 import { BATCH, GROUPS, KINDS, LEVELS, LIMITS, type Group, type Question, type Topic } from '../../shared/types'
-import { Action, Delete } from '../components/ui'
+import { Delete } from '../../../../core/renderer/components/ui/Delete'
+import { Action } from '../components/ui'
 import { STARRED, useInterview } from '../store'
 
 function Card({ question: q, label, forced }: { question: Question; label: string; forced: boolean }) {
@@ -26,9 +27,9 @@ function Card({ question: q, label, forced }: { question: Question; label: strin
         <div className="mt-2.5 space-y-2 leading-relaxed">
           <p className="rounded-2xl bg-white p-3 break-words whitespace-pre-wrap select-text">{q.answer}</p>
           {q.say && (
-            <p className="flex gap-2 rounded-2xl border border-accent-line bg-accent-soft p-3">
-              <MessageCircle size={15} className="mt-1 shrink-0 text-accent" />
-              <span className="whitespace-pre-wrap select-text"><b className="text-accent">Cách nói: </b>{q.say}</span>
+            <p className="flex gap-2 rounded-2xl border border-leaf/15 bg-leaf-soft/60 p-3">
+              <MessageCircle size={15} className="mt-1 shrink-0 text-leaf" />
+              <span className="whitespace-pre-wrap select-text"><b className="text-leaf">Cách nói: </b>{q.say}</span>
             </p>
           )}
         </div>

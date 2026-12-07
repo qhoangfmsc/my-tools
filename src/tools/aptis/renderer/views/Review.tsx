@@ -298,7 +298,7 @@ function Turn({ questions, index, part, first, onAnswer, onNext }: { questions: 
         {phase === 'extra'
           ? <Clock key="extra" seconds={EXTRA_SECONDS} running={!busy} onEnd={timeUp} label="Thêm sau gợi ý" />
           : phase !== 'done' && <Clock key="think" seconds={THINK_SECONDS} running={phase === 'think' && !busy} onEnd={timeUp} label="Thời gian suy nghĩ" />}
-        {question.ai && <p className="text-center text-[11px] text-accent">✨ Câu mới do AI soạn từ bài bạn đã học</p>}
+        {question.ai && <p className="text-center text-[11px] text-leaf">✨ Câu mới do AI soạn từ bài bạn đã học</p>}
         <QuestionBody question={question} outcome={outcome} removed={usedHint.current ? help.removed : undefined} onBusy={setBusy} onAnswer={(r) => answer(r)} />
         {outcome && (
           <div className={`space-y-1 rounded-[20px] p-3 ${skipped ? 'bg-petal' : outcome.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>

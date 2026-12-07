@@ -18,10 +18,6 @@
   /* Xanh lá cây cỏ, đi cùng xanh trời: nút phụ, tiêu đề mục, tên vùng đất. */
   --color-leaf: #2f8a4c;
   --color-leaf-soft: #e6f6e1;
-  /* Hồng: chỉ dành cho những gì AI soạn ra. */
-  --color-accent: #b8436f;
-  --color-accent-soft: #fdf1f5;
-  --color-accent-line: #f5d5e1;
 }
 
 html, body, #root { height: 100%; background: var(--color-mist); }

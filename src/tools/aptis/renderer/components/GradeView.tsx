@@ -3,7 +3,7 @@ import { Bar, Say } from './ui'
 
 export function GradeView({ grade, note }: { grade: Grade; note?: string }) {
   return (
-    <div className="space-y-2 rounded-2xl border border-accent-line bg-accent-soft p-3 select-text">
+    <div className="space-y-2 rounded-2xl border border-leaf/15 bg-leaf-soft/60 p-3 select-text">
       <p><b>Ước lượng {grade.level}.</b> {grade.summary}</p>
       {grade.scores.map((s) => (
         <div key={s.name} className="grid grid-cols-[130px_1fr_28px] items-center gap-2 text-[12px]">

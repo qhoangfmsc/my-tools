@@ -1,5 +1,5 @@
-import { ChevronDown, LoaderCircle, Trash2, type LucideIcon } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { ChevronDown, LoaderCircle, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 /** Nút cho việc chậm: đang chạy thì xoay và khóa. */
 export function Action({ busy, icon: Icon, children, onClick, disabled, soft }: {
@@ -9,23 +9,6 @@ export function Action({ busy, icon: Icon, children, onClick, disabled, soft }: 
     <button type="button" className={`btn ${soft ? 'btn-soft' : ''}`} disabled={busy || disabled} onClick={onClick}>
       {busy ? <LoaderCircle size={15} className="animate-spin" /> : Icon && <Icon size={15} />}
       {children}
-    </button>
-  )
-}
-
-/** Xóa hai bước, tránh bấm nhầm. */
-export function Delete({ label = '', onConfirm }: { label?: string; onConfirm: () => void }) {
-  const [armed, setArmed] = useState(false)
-  useEffect(() => {
-    if (!armed) return
-    const timer = setTimeout(() => setArmed(false), 3000)
-    return () => clearTimeout(timer)
-  }, [armed])
-  return (
-    <button type="button" aria-label={label || 'Xóa'} title={label || 'Xóa'}
-      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full p-1.5 text-[11px] text-neutral-400 hover:text-rose-600"
-      onClick={() => (armed ? onConfirm() : setArmed(true))}>
-      <Trash2 size={15} />{armed ? <b className="text-rose-600">Xóa?</b> : label}
     </button>
   )
 }

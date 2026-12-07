@@ -4,8 +4,8 @@ import type { TranscribedSegment } from './speech/pipeline'
 
 type Row<T> = { [K in keyof T]: any }
 
-const toSession = (r: Row<Session>): Session => ({
-  id: r.id, title: r.title, claudeSessionId: r.claudeSessionId, model: r.model, context: r.context, updatedAt: r.updatedAt.toISOString()
+const toSession = (r: Omit<Row<Session>, 'preview'>, preview = ''): Session => ({
+  id: r.id, title: r.title, claudeSessionId: r.claudeSessionId, model: r.model, context: r.context, updatedAt: r.updatedAt.toISOString(), preview
 })
 export const toMessage = (r: Row<Message>): Message => ({
   id: r.id, sessionId: r.sessionId, role: r.role, content: r.content, inputType: r.inputType, model: r.model,
@@ -20,7 +20,14 @@ const touch = (id: string) => db().voiceSession.update({ where: { id }, data: { 
 
 export const sessions = {
   async list() {
-    return (await db().voiceSession.findMany({ orderBy: { updatedAt: 'desc' } })).map(toSession)
+    const rows = await db().voiceSession.findMany({
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        segments: { orderBy: { createdAt: 'asc' }, take: 1, select: { content: true } },
+        messages: { where: { role: 'User' }, orderBy: { createdAt: 'asc' }, take: 1, select: { content: true } }
+      }
+    })
+    return rows.map((r) => toSession(r, r.segments[0]?.content ?? r.messages[0]?.content ?? ''))
   },
   async create(title: string) {
     return toSession(await db().voiceSession.create({ data: { title } }))

@@ -70,7 +70,7 @@ export function SpokenAnswer({ question, sample, seconds, label }: { question: s
       <p className="flex items-start gap-1 text-[14px] font-medium"><Say text={question} /><span className="pt-1">{question}</span></p>
       <div className="flex flex-wrap items-center gap-2">
         <MicButton max={seconds} label={recording ? 'Trả lời lại' : `Trả lời (${seconds}s)`} onResult={(r) => (setRecording(r), setGrade(null))} />
-        {recording?.text && <button type="button" className="chip inline-flex items-center gap-1 !text-accent" disabled={busy} onClick={check} title="Gửi lời đã chép tới Claude qua Claude Code CLI">
+        {recording?.text && <button type="button" className="chip inline-flex items-center gap-1 !text-leaf" disabled={busy} onClick={check} title="Gửi lời đã chép tới Claude qua Claude Code CLI">
           {busy ? <LoaderCircle size={12} className="animate-spin" /> : <Sparkles size={12} />}Chấm bài nói
         </button>}
         {sample && <Reveal label="Xem câu mẫu"><span className="basis-full rounded-2xl bg-emerald-50 p-2 select-text">{sample}<Say text={sample} slow /></span></Reveal>}

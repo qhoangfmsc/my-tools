@@ -9,7 +9,7 @@ export function IconButton({ icon: Icon, tip, label, onClick, disabled, active, 
   onClick?: () => void
   disabled?: boolean
   active?: boolean
-  /** Nút bật/tắt: nền xanh khi bật, icon đỏ khi tắt. */
+  /** Nút bật/tắt: nền xanh khi bật, icon xám khi tắt. */
   toggle?: boolean
   className?: string
   size?: number

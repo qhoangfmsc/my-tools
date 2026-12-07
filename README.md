@@ -111,6 +111,8 @@ prisma/schema/          base.prisma + mỗi tool một file
 
 CSS riêng của tool: thêm một dòng `@import` trong `src/core/renderer/styles/index.css`.
 
+Mini app có danh sách (bài hát, cuộc trò chuyện…) thì dùng `ListPanel` và `ListItem` trong `src/core/renderer/components/ui/List.tsx`; nút xóa ở bất cứ đâu dùng `ui/Delete.tsx`. Icon riêng đưa vào `badges`; ghim, đổi tên, xóa đã có sẵn.
+
 ## Dữ liệu và riêng tư
 
 Mọi thứ nằm ở `~/Library/Application Support/my-tools/` (`my-tools.db`, model). Audio được xử lý trên máy và không lưu lại. Văn bản gửi cho Claude (gồm cả CV, JD, ghi chép) đi qua dịch vụ Anthropic; Claude CLI chạy không có tool, MCP, plugin hay hook. Hãy báo cho người đối thoại khi bạn ghi âm họ, theo quy định nơi bạn ở.

@@ -1,7 +1,8 @@
 import { Check, Plus, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { LIMITS, type Note } from '../../shared/types'
-import { Action, Delete, PAGE } from '../components/ui'
+import { Delete } from '../../../../core/renderer/components/ui/Delete'
+import { Action, PAGE } from '../components/ui'
 import { useInterview } from '../store'
 
 function Item({ note }: { note: Note }) {

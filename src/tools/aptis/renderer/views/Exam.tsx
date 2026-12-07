@@ -49,7 +49,7 @@ function NewPaper({ skill }: { skill: Skill4 }) {
     }
   }
   return (
-    <button type="button" className="chip inline-flex items-center gap-1 !py-1.5 !text-accent" disabled={busy} onClick={compose} title="AI soạn đề mới, mất khoảng 1–3 phút">
+    <button type="button" className="chip inline-flex items-center gap-1 !py-1.5 !text-leaf" disabled={busy} onClick={compose} title="AI soạn đề mới, mất khoảng 1–3 phút">
       {busy ? <><LoaderCircle size={12} className="animate-spin" />Đang soạn…</> : <><Plus size={12} />Đề mới</>}
     </button>
   )

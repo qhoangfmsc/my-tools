@@ -1,3 +1,4 @@
+import { formatStamp } from '../../../core/shared/text'
 import { stripChords } from './chords'
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' }
@@ -31,11 +32,6 @@ export function defaultTitle(now = new Date()): string {
   return `Sáng tác ${formatStamp(now)}`
 }
 
-/** Ngày giờ đầy đủ: "07/12/2026 13:38:05". */
-export function formatStamp(date: Date): string {
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`
-}
 
 export const formatTime = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds))

@@ -61,6 +61,9 @@ export const useVoice = create<State>((set, get) => {
     await api.audio.stop()
   }
   const refresh = async () => set({ sessions: await api.sessions.list() })
+  /** Câu đầu tiên của một cuộc trò chuyện hiện ngay trong danh sách. */
+  const preview = (id: string, text: string) =>
+    set((s) => ({ sessions: s.sessions.map((x) => (x.id === id && !x.preview ? { ...x, preview: text } : x)) }))
   const ensureSession = async () => {
     if (!get().currentId) await get().newSession()
     const id = get().currentId
@@ -173,6 +176,7 @@ export const useVoice = create<State>((set, get) => {
           if (event.state === 'idle') stopCapture()
           break
         case 'segment':
+          preview(event.segment.sessionId, event.segment.content)
           if (event.segment.sessionId === currentId) {
             set((s) => ({
               segments: [...s.segments, event.segment],
@@ -193,6 +197,7 @@ export const useVoice = create<State>((set, get) => {
           set({ pending: event.count })
           break
         case 'message':
+          if (event.message.role === 'User') preview(event.message.sessionId, event.message.content)
           if (event.message.sessionId === currentId) {
             set((s) => ({
               messages: s.messages.some((m) => m.id === event.message.id)

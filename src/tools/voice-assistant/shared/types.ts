@@ -39,6 +39,8 @@ export interface Session {
   model: string
   context: string
   updatedAt: string
+  /** Câu đầu tiên nghe được hoặc gõ vào, để nhận ra cuộc trò chuyện trong danh sách. */
+  preview: string
 }
 
 export interface Message {

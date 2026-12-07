@@ -242,7 +242,7 @@ function Card({ question, outcome, timed, onAnswer }: { question: Question; outc
   }, [])
   return (
     <div className="space-y-3">
-      {question.ai && <p className="text-center text-[11px] text-accent">✨ Câu mới do AI soạn từ bài bạn đã học</p>}
+      {question.ai && <p className="text-center text-[11px] text-leaf">✨ Câu mới do AI soạn từ bài bạn đã học</p>}
       {clocked && (
         <div className={`flex items-center gap-2 tabular-nums ${left <= 10 ? 'text-rose-600' : 'text-neutral-500'}`}>
           <Timer size={14} /><span className="w-9 font-semibold">{left}s</span>

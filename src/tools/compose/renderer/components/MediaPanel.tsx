@@ -7,7 +7,7 @@ import { formatTime, semitoneLabel } from '../../shared/text'
 import { youtubeEmbed, youtubeWatch } from '../../shared/youtube'
 import type { Audio } from '../usePlayer'
 import { useCompose } from '../store'
-import { Delete } from './ui'
+import { Delete } from '../../../../core/renderer/components/ui/Delete'
 
 function LinkForm({ onSubmit, onCancel, busy }: { onSubmit: (url: string) => Promise<boolean>; onCancel: () => void; busy: boolean }) {
   const [url, setUrl] = useState('')

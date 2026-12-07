@@ -1,7 +1,9 @@
-import { ChevronRight, Eye, ScanSearch, Upload } from 'lucide-react'
+import { Eye, ScanSearch, Upload } from 'lucide-react'
 import { CLAUDE_MODELS } from '../../../../core/shared/models'
 import { LIMITS, type Language } from '../../shared/types'
-import { Action, Delete, PAGE } from '../components/ui'
+import { Delete } from '../../../../core/renderer/components/ui/Delete'
+import { ListItem } from '../../../../core/renderer/components/ui/List'
+import { Action, PAGE } from '../components/ui'
 import { useInterview } from '../store'
 
 export function AnalysisInput() {
@@ -42,15 +44,12 @@ export function AnalysisInput() {
       {s.jobs.length > 0 && (
         <div className="space-y-1.5">
           <h2>Đã phân tích</h2>
-          {s.jobs.map((job) => (
-            <button key={job.id} type="button" className="flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-petal p-3 text-left hover:bg-blush" onClick={() => s.set({ jobId: job.id })}>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{job.title}</span>
-                <span className="text-[11px] text-neutral-500">{new Date(job.createdAt).toLocaleDateString('vi-VN')}</span>
-              </span>
-              <ChevronRight size={16} className="text-neutral-400" />
-            </button>
-          ))}
+          <ul className="space-y-1.5">
+            {s.jobs.map((job) => (
+              <ListItem key={job.id} title={job.title} preview={job.cvNames.length ? `So với ${job.cvNames.join(', ')}` : 'Không so với CV nào'} date={job.createdAt}
+                onOpen={() => s.set({ jobId: job.id })} remove={{ label: 'Xóa bản phân tích', onConfirm: () => void s.deleteJob(job.id) }} />
+            ))}
+          </ul>
         </div>
       )}
 

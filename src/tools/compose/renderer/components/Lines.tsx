@@ -10,7 +10,7 @@ import { useCompose } from '../store'
 import { toggleTake, useTakePlayer } from '../takePlayer'
 import type { Audio } from '../usePlayer'
 import { useVocalMix, type VocalPart } from '../useVocalMix'
-import { Delete } from './ui'
+import { Delete } from '../../../../core/renderer/components/ui/Delete'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))

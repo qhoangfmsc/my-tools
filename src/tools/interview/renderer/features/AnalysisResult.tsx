@@ -1,6 +1,7 @@
 import { ArrowLeft, FileText, Gavel, GraduationCap, ListChecks, MessageCircle, RefreshCw, Target, Files } from 'lucide-react'
 import { GROUPS, type Job } from '../../shared/types'
-import { Action, Block, Bullets, Delete, PAGE } from '../components/ui'
+import { Delete } from '../../../../core/renderer/components/ui/Delete'
+import { Action, Block, Bullets, PAGE } from '../components/ui'
 import { useInterview } from '../store'
 
 const tone = (score: number) => (score >= 75 ? 'text-brand' : score >= 50 ? 'text-amber-600' : 'text-rose-600')
@@ -65,7 +66,7 @@ export function AnalysisResult({ job }: { job: Job }) {
               <p className="flex justify-between gap-2 font-semibold">{cv.name}<Score value={cv.score} /></p>
               <Bullets title="Điểm mạnh" items={cv.strengths} tone="text-brand" />
               <Bullets title="Điểm yếu" items={cv.weaknesses} tone="text-rose-600" />
-              <Bullets title="Nên sửa" items={cv.fixes} tone="text-accent" />
+              <Bullets title="Nên sửa" items={cv.fixes} tone="text-brand" />
             </div>
           ))}
         </Block>
@@ -77,7 +78,7 @@ export function AnalysisResult({ job }: { job: Job }) {
             <p className="flex justify-between gap-2 font-semibold">{r.title}{graded && <Score value={r.score} />}</p>
             <Bullets title="Đã khớp" items={r.matched} tone="text-brand" />
             <Bullets title="Còn thiếu" items={r.gaps} tone="text-rose-600" />
-            <Bullets title="Nên làm" items={r.advice} tone="text-accent" />
+            <Bullets title="Nên làm" items={r.advice} tone="text-leaf" />
           </div>
         ))}
       </Block>
@@ -87,7 +88,7 @@ export function AnalysisResult({ job }: { job: Job }) {
           {a.talk.map((t, i) => (
             <div key={i} className="space-y-1.5 rounded-2xl bg-white p-3">
               <p className="font-semibold">{t.situation}</p>
-              <p className="rounded-xl bg-accent-soft p-2.5 whitespace-pre-wrap select-text">{t.say}</p>
+              <p className="rounded-xl bg-leaf-soft/60 p-2.5 whitespace-pre-wrap select-text">{t.say}</p>
             </div>
           ))}
         </Block>
