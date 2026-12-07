@@ -36,7 +36,7 @@ export class MainWindow {
   /** Cỡ cũ của cửa sổ khi một tool đang phóng nó to ra; null là chưa phóng. */
   private restore: Electron.Rectangle | null = null
 
-  constructor(public mode: WindowMode, isQuitting: () => boolean) {
+  constructor(public mode: WindowMode, isQuitting: () => boolean, hold: Promise<void> = Promise.resolve(), onShown: () => void = () => {}) {
     nativeTheme.themeSource = 'light'
     this.window = new BrowserWindow({
       ...savedBounds(mode),
@@ -70,7 +70,12 @@ export class MainWindow {
       event.preventDefault()
       this.hide()
     })
-    window.once('ready-to-show', () => window.show())
+    // Hiện cửa sổ khi giao diện đã vẽ xong và màn khởi động (nếu có) đã hiện đủ lâu.
+    const painted = new Promise<void>((resolve) => window.once('ready-to-show', () => resolve()))
+    void Promise.all([painted, hold]).then(() => {
+      window.show()
+      onShown()
+    })
     window.webContents.setWindowOpenHandler(({ url }) => {
       if (url.startsWith('https://')) void shell.openExternal(url)
       return { action: 'deny' }

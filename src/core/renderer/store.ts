@@ -29,6 +29,10 @@ interface State {
 export const errorText = (error: unknown) =>
   String((error as Error)?.message ?? error).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
 
+/** Màn "Clove đang chuẩn bị tool" hiện tối thiểu chừng này để đọc được, không chớp. */
+const MIN_SPLASH_MS = 1000
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 const starting = new Map<string, Promise<ToolModule>>()
 
 async function startTool(id: string): Promise<ToolModule> {
@@ -69,7 +73,8 @@ export const useCore = create<State>((set, get) => ({
     try {
       let work = starting.get(id)
       if (!work) starting.set(id, (work = startTool(id)))
-      const module = await work
+      // Màn chờ hiện đủ lâu để thấy, không nháy rồi mất.
+      const [module] = await Promise.all([work, pause(MIN_SPLASH_MS)])
       set((s) => ({ modules: { ...s.modules, [id]: module }, screen: { name: 'tool', id } }))
     } catch (error) {
       starting.delete(id)

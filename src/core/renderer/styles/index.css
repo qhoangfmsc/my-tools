@@ -79,3 +79,12 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* Màn chờ: Clove nhún nhẹ, ba chấm nhảy lần lượt, cả màn hiện dần. */
+.splash { animation: fade 0.18s ease-out; }
+.hop { animation: hop 0.9s ease-in-out infinite; }
+.dot { animation: dot 0.9s ease-in-out infinite; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes hop { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.04); } }
+@keyframes dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .hop, .dot { animation: none; } }

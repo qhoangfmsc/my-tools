@@ -16,8 +16,11 @@ import { Updater } from './update/updater'
 import { EdgeTab } from './windows/edge-tab'
 import { applyDockIcon, trayIcon } from './windows/icons'
 import { configurePermissions, MainWindow } from './windows/main-window'
+import { showSplash } from './windows/splash'
 
 const APP_TITLE = 'Clove Help'
+/** Màn khởi động hiện cố định chừng này rồi mới vào app. */
+const SPLASH_MS = 1800
 
 // Tên nội bộ quyết định thư mục dữ liệu: giữ nguyên dù tên hiển thị đổi.
 app.setName('my-tools')
@@ -28,8 +31,13 @@ else void run()
 
 async function run() {
   await app.whenReady()
+  // Màn khởi động hiện ngay, trước cả việc mở cơ sở dữ liệu, để người dùng thấy app đang chạy.
+  const splash = showSplash(SPLASH_MS)
   loadEnv()
-  if (!(await ensureDatabase())) return app.quit()
+  if (!(await ensureDatabase())) {
+    splash.close()
+    return app.quit()
+  }
 
   const settings = createCoreSettings()
   await settings.load()
@@ -101,7 +109,7 @@ async function run() {
   ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(PERMISSION_URLS[pane]))
 
   configurePermissions()
-  main = new MainWindow(settings.current.windowMode, () => quitting)
+  main = new MainWindow(settings.current.windowMode, () => quitting, splash.ready, () => splash.close())
   // Overlay ẩn đi thì để lại tab nép mép màn hình; hiện lại thì cất tab.
   edgeTab = new EdgeTab(() => main.show())
   main.window.on('hide', () => !quitting && main.mode === 'overlay' && edgeTab?.show(main.window.getBounds()))
