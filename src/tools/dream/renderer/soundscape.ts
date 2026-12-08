@@ -120,24 +120,28 @@ export class Soundscape {
   }
 
   /** Đóng truyện hay tắt tiếng: nhỏ dần rồi mới ngắt, không cụt ngang. */
-  close() {
+  close(fade = 0.8) {
     if (this.timer) clearInterval(this.timer)
     const now = this.context.currentTime
     this.out.gain.setValueAtTime(this.out.gain.value, now)
-    this.out.gain.linearRampToValueAtTime(0, now + 0.8)
-    setTimeout(() => void (this.context as AudioContext).close?.(), 900)
+    this.out.gain.linearRampToValueAtTime(0, now + fade)
+    setTimeout(() => void (this.context as AudioContext).close?.(), fade * 1000 + 100)
   }
 
-  /** `ref` là một không khí, "tat", hoặc "file:<id>". Trùng bài đang phát thì để nguyên. */
-  setMusic(ref: string) {
+  /**
+   * `ref` là một không khí, "tat", hoặc "file:<id>". Trùng bài đang phát thì để nguyên.
+   * `quick`: đổi gần như ngay, dùng lúc nghe thử.
+   */
+  setMusic(ref: string, quick = false) {
+    const [fadeOut, fadeIn] = quick ? [0.08, 0.15] : [FADE_OUT, FADE_IN]
     if (ref === this.music) return
     this.music = ref
     if (this.timer) clearInterval(this.timer)
     this.timer = null
     const now = this.context.currentTime
     if (this.bus) {
-      this.fade(this.bus, FADE_OUT)
-      this.quietAt = now + FADE_OUT
+      this.fade(this.bus, fadeOut)
+      this.quietAt = now + fadeOut
     }
     this.bus = null
     if (ref === 'tat') return
@@ -147,7 +151,7 @@ export class Soundscape {
     const bus = this.context.createGain()
     bus.gain.setValueAtTime(0, now)
     bus.gain.setValueAtTime(0, begin)
-    bus.gain.linearRampToValueAtTime(tune ? MUSIC * tune.volume : MUSIC_FILE, begin + FADE_IN)
+    bus.gain.linearRampToValueAtTime(tune ? MUSIC * tune.volume : MUSIC_FILE, begin + fadeIn)
     bus.connect(this.out)
     this.bus = bus
     if (!tune) {

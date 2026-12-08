@@ -165,10 +165,11 @@ describe('âm thanh người dùng tự chỉnh', () => {
   })
 })
 
-it('danh sách khung: mỗi thứ đang áp dụng có một dấu riêng', () => {
+it('danh sách khung: mỗi loại một dấu, nhiều tiếng thì kèm số lượng', () => {
   const plain = { back: '', front: '', actors: [], caption: '', lines: [], effect: 'khong' as const }
   const busy = { ...plain, effect: 'rung' as const, audio: { sounds: ['meo', 'cho', 'tim'], hold: 5 } }
   const marks = marksOf([plain, busy], ['so', 'so'], 1, [])
-  expect(marks.map((m) => m.title)).toEqual(['Nhạc nền: Rùng rợn', 'Tiếng động: Mèo', 'Tiếng động: Chó', 'Tiếng động: Tim đập', 'Hiệu ứng hình: Rung màn hình', 'Dừng 5 giây'])
+  expect(marks.map((m) => m.kind)).toEqual(['music', 'sound', 'effect'])
+  expect(marks[1]).toMatchObject({ title: 'Tiếng động: Mèo, Chó, Tim đập', count: 3 })
   expect(marksOf([plain], ['tu-dong'], 0, [])).toEqual([])
 })

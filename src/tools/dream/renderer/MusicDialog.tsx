@@ -1,13 +1,17 @@
-/** Popup chọn nhạc nền: chọn bản nhạc (nghe thử luôn), kéo hai đầu để chọn đoạn khung, xem trước kết quả rồi áp dụng. */
-import { Upload } from 'lucide-react'
-import { useRef } from 'react'
+/** Popup chọn nhạc nền: chọn bản nhạc, nghe thử, kéo hai đầu để chọn đoạn khung, xem trước kết quả rồi áp dụng. */
+import { Pause, Play, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { core } from '../../../core/renderer/api'
+import { IconButton } from '../../../core/renderer/components/ui/IconButton'
 import { Popup } from '../../../core/renderer/components/ui/Popup'
+import { reportError } from '../../../core/renderer/store'
 import { LAYOUTS } from '../shared/layouts'
 import { applyMusic, fileRef, markersOf, musicColor, musicName, segments } from '../shared/sound'
-import { MOODS, type Dream, type Page, type Role } from '../shared/types'
+import { MOODS, type Dream, type Mood, type Page, type Role } from '../shared/types'
 import { api } from './api'
 import { ComicPage } from './ComicPage'
 import type { Frame } from './Editor'
+import { Soundscape } from './soundscape'
 import { useDream } from './store'
 
 export const saveMusic = (dreamId: string, frames: Frame[], choices: string[]) =>
@@ -34,6 +38,25 @@ export function Timeline({ choices, at, onPick }: { choices: string[]; at?: numb
 
 type PageView = { page: Page; cast?: Role[]; key: string }
 
+/**
+ * Phát thử bản nhạc đang chọn trong popup. Dùng bộ phát riêng nên nghe được cả khi truyện đang tắt tiếng,
+ * và tắt theo popup.
+ */
+function usePreview(ref: string) {
+  const player = useRef<Soundscape | null>(null)
+  useEffect(() => {
+    const scape = new Soundscape(new AudioContext(), api.files.read, reportError)
+    player.current = scape
+    const off = core.onEvent((event) => event.type === 'window' && scape.pause(!event.shown))
+    return () => {
+      off()
+      scape.close(0.1)
+      player.current = null
+    }
+  }, [])
+  useEffect(() => player.current?.setMusic(ref, true), [ref])
+}
+
 /** Hình của khung ở một đầu đoạn, để khỏi phải nhớ khung số mấy là cảnh nào. */
 function End({ label, value, min, max, pages, frames, onChange }: {
   label: string; value: number; min: number; max: number; pages: PageView[]; frames: Frame[]; onChange: (value: number) => void
@@ -58,9 +81,13 @@ function End({ label, value, min, max, pages, frames, onChange }: {
   )
 }
 
-export function MusicDialog({ dream, pages, frames, choices }: { dream: Dream; pages: PageView[]; frames: Frame[]; choices: string[] }) {
+export function MusicDialog({ dream, pages, frames, choices, moods }: { dream: Dream; pages: PageView[]; frames: Frame[]; choices: string[]; moods: Mood[] }) {
   const { picking, setPicking, change, addSound, settings } = useDream()
   const input = useRef<HTMLInputElement>(null)
+  const [on, setOn] = useState(true)
+  // "Tự đổi theo cảnh" thì nghe thử nhạc của khung bắt đầu.
+  const heard = !picking ? 'tat' : picking.music === 'tu-dong' ? moods[Math.min(picking.from, moods.length - 1)]! : picking.music
+  usePreview(on ? heard : 'tat')
   if (!picking) return null
   const { files } = settings
   const last = frames.length - 1
@@ -72,7 +99,7 @@ export function MusicDialog({ dream, pages, frames, choices }: { dream: Dream; p
   const setFrom = (value: number) => setPicking({ ...picking, from: Math.min(value, to) })
   const setTo = (value: number) => setPicking({ ...picking, to: Math.max(value, from) })
   const option = (ref: string) => (
-    <button key={ref} type="button" aria-pressed={picking.music === ref} onClick={() => setPicking({ ...picking, music: ref })}
+    <button key={ref} type="button" aria-pressed={picking.music === ref} onClick={() => (setOn(true), setPicking({ ...picking, music: ref }))}
       className={`chip flex max-w-full items-center gap-1.5 !text-[12px] ${picking.music === ref ? 'chip-on !border-brand' : ''}`}>
       <i className="size-2.5 shrink-0 rounded-full" style={{ background: musicColor(ref, files) }} />
       <span className="truncate">{musicName(ref, files)}</span>
@@ -82,7 +109,7 @@ export function MusicDialog({ dream, pages, frames, choices }: { dream: Dream; p
     <Popup title="Nhạc nền" width="max-w-[520px]" onClose={() => setPicking(null)}>
       <div className="space-y-3 text-[12px] text-ink">
         <section className="space-y-1.5">
-          <b>1. Chọn nhạc</b> <span className="text-[11px] text-neutral-500">{settings.sound ? 'bấm là nghe thử' : 'đang tắt tiếng nên chưa nghe được'}</span>
+          <b>1. Chọn nhạc</b> <span className="text-[11px] text-neutral-500">bấm vào bản nào là nghe thử bản đó</span>
           <div className="flex flex-wrap gap-1.5">
             {MOODS.map(option)}
             {files.map((f) => option(fileRef(f.id)))}
@@ -93,8 +120,23 @@ export function MusicDialog({ dream, pages, frames, choices }: { dream: Dream; p
               const file = e.target.files?.[0]
               e.target.value = ''
               const ref = file && (await addSound(file))
-              if (ref) setPicking({ ...picking, music: ref })
+              if (ref) {
+                setOn(true)
+                setPicking({ ...picking, music: ref })
+              }
             }} />
+          </div>
+          <div className="flex items-center gap-2 rounded-xl bg-petal p-1.5">
+            <IconButton icon={on && heard !== 'tat' ? Pause : Play} className="ib-mini" disabled={heard === 'tat'}
+              tip={{ title: on ? 'Dừng nghe thử' : 'Nghe thử' }} onClick={() => setOn(!on)} />
+            <span className="min-w-0 flex-1 truncate">
+              {heard === 'tat' ? 'Đoạn này sẽ không có nhạc' : (
+                <>
+                  {on ? 'Đang nghe thử: ' : 'Nghe thử: '}<b>{musicName(heard, files)}</b>
+                  {picking.music === 'tu-dong' && ' (nhạc của khung bắt đầu)'}
+                </>
+              )}
+            </span>
           </div>
         </section>
 

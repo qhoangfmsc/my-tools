@@ -46,8 +46,8 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   const moods = useMemo(() => moodTrack(pages.map((p) => p.page)).flat(), [pages])
   const music = useMemo(() => musicTrack(choices, moods), [choices, moods])
   const picking = useDream((s) => s.picking)
-  // Đang mở popup chọn nhạc thì phát bản đang chọn để nghe thử, đóng lại thì về nhạc của khung.
-  const playing = picking ? (picking.music === 'tu-dong' ? moods[picking.from] : picking.music) : music[frame]
+  // Đang mở popup chọn nhạc thì truyện im hẳn, để chỉ nghe bản đang thử trong popup.
+  const playing = picking ? 'tat' : music[frame]
   const jump = useCallback((to: number) => {
     const target = frames[to]
     if (target) setAt({ page: target.pageAt, reveal: target.index + 1 })
@@ -89,7 +89,8 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
     }
   }, [sound])
   useEffect(() => {
-    if (playing) player.current?.setMusic(playing)
+    if (picking) player.current?.show([])
+    if (playing) player.current?.setMusic(playing, !!picking)
   }, [sound, playing])
   useEffect(() => {
     const panel = frames[frame]?.panel
@@ -142,7 +143,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
         {comic}
         {editing && !showing && <Editor dream={dream} frames={frames} at={frame} choices={choices} jump={jump} preview={(ref) => player.current?.preview(ref)} />}
       </div>
-      {picking && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} />}
+      {picking && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} moods={moods} />}
       {showing ? (
         moved && <div className="absolute top-4 right-4"><IconButton icon={X} className="ib-mini" align="right" side="bottom" tip={{ title: 'Thoát trình chiếu', keys: 'Escape' }} onClick={() => void document.exitFullscreen()} /></div>
       ) : (

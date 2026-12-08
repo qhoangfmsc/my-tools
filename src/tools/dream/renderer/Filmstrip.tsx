@@ -8,11 +8,10 @@ import { LAYOUTS, PAGE } from '../shared/layouts'
 import type { Page, Role, SoundFile } from '../shared/types'
 import { ComicPage } from './ComicPage'
 import type { Frame } from './Editor'
-import { KIND_COLORS, marksOf } from './marks'
+import { KINDS, marksOf } from './marks'
 
 const Still = memo(ComicPage)
 const percent = (value: number, of: number) => `${(value / of) * 100}%`
-const LEGEND = [['Nhạc nền', '#8b6bb8'], ['Tiếng động', KIND_COLORS.sound], ['Hiệu ứng hình', KIND_COLORS.effect], ['Giờ riêng', KIND_COLORS.hold]] as const
 
 export function Filmstrip({ pages, frames, at, choices, files, jump }: {
   pages: { page: Page; cast?: Role[]; key: string }[]; frames: Frame[]; at: number; choices: string[]; files: SoundFile[]; jump: (frame: number) => void
@@ -26,9 +25,14 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
   const panels = frames.map((f) => f.panel)
   return (
     <nav aria-label="Các khung truyện" className="scroll w-[clamp(170px,19%,230px)] shrink-0 overflow-x-hidden pr-1">
-      <p className="sticky top-0 z-10 mb-2 flex flex-wrap gap-x-2 gap-y-0.5 bg-[#12162a] pb-1 text-[10px] text-white/60">
-        {LEGEND.map(([name, color]) => <span key={name} className="flex items-center gap-1"><i className="size-2 rounded-full" style={{ background: color }} />{name}</span>)}
-      </p>
+      {/* Bảng giải thích: đúng icon và màu như trong danh sách. */}
+      <ul className="sticky top-0 z-10 mb-2 space-y-1 bg-[#12162a] pb-1.5 text-[11px] text-white/70">
+        {Object.values(KINDS).map(({ icon: Icon, color, name }) => (
+          <li key={name} className="flex items-center gap-1.5">
+            <i className="grid size-4 place-items-center rounded-full text-ink" style={{ background: color }}><Icon size={10} strokeWidth={2.6} /></i>{name}
+          </li>
+        ))}
+      </ul>
       <ol className="space-y-3">
         {pages.map(({ page, cast, key }, p) => {
           const mine = frames.flatMap((frame, i) => (frame.pageAt === p ? [{ frame, i, marks: marksOf(panels, choices, i, files) }] : []))
@@ -52,14 +56,17 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
                 <div key={i} className={`flex items-start gap-1.5 rounded-lg p-1 ${i === at ? 'bg-white/15' : ''}`}>
                   <button type="button" className="mt-1 w-5 shrink-0 cursor-pointer text-[10px] font-bold text-white/70" onClick={() => jump(i)}>{i + 1}</button>
                   <span className="flex flex-wrap gap-1">
-                    {marks.map(({ key: mark, icon: Icon, color, title, hint }) => (
-                      <Tooltip key={mark} tip={{ title, hint }}>
-                        <button type="button" aria-label={`Khung ${i + 1}, ${title}`} onClick={() => jump(i)}
-                          className="grid size-6 cursor-pointer place-items-center rounded-full text-ink" style={{ background: color }}>
-                          <Icon size={15} strokeWidth={2.4} />
-                        </button>
-                      </Tooltip>
-                    ))}
+                    {marks.map(({ kind, title, hint, count = 1 }) => {
+                      const { icon: Icon, color } = KINDS[kind]
+                      return (
+                        <Tooltip key={kind} tip={{ title, hint }}>
+                          <button type="button" aria-label={`Khung ${i + 1}, ${title}`} onClick={() => jump(i)}
+                            className="flex h-6 min-w-6 cursor-pointer items-center justify-center gap-0.5 rounded-full px-1 text-ink" style={{ background: color }}>
+                            <Icon size={15} strokeWidth={2.4} />{count > 1 && <b className="text-[11px]">{count}</b>}
+                          </button>
+                        </Tooltip>
+                      )
+                    })}
                   </span>
                 </div>
               ))}
