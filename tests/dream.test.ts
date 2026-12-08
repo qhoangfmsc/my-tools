@@ -3,6 +3,8 @@ import { parseUsage } from '../src/core/shared/claude-usage'
 import { burstOut, faceBox, placeBubbles } from '../src/tools/dream/shared/bubbles'
 import { LAYOUTS, layoutFor } from '../src/tools/dream/shared/layouts'
 import { library, mergeCast, parseStory, snapshot } from '../src/tools/dream/shared/story'
+import { applyMusic, holdOf, markersOf, moodTrack, musicChoices, musicTrack, segments, soundRefs, soundsOf } from '../src/tools/dream/shared/sound'
+import { marksOf } from '../src/tools/dream/renderer/marks'
 import { cleanSvg } from '../src/tools/dream/shared/svg'
 import { DEFAULT_LOOK } from '../src/tools/dream/shared/types'
 
@@ -97,4 +99,76 @@ it('truyện chỉ chụp ngoại hình người có mặt, nhân vật tự t�
   const roles = snapshot([{ layout: 'mot', panels: [panel] }], mine, [{ ...wife, name: 'AI đặt' }])
   expect(roles.map((r) => r.id)).toEqual(['nv-1', 'toi'])
   expect(roles[0]!.name).toBe('Vợ')
+})
+
+describe('âm thanh khi đọc truyện', () => {
+  const panel = { back: '', front: '', actors: [], caption: '', lines: [], effect: 'khong' as const }
+  const sfx = (text: string) => [{ text, x: 0, y: 0, size: 30, angle: 0, color: '#ffffff' }]
+
+  it('truyện cũ vẫn đoán được tiếng, tiếng cụ thể thay tiếng chung', () => {
+    expect(soundsOf({ ...panel, effect: 'rung', sfx: sfx('THÌNH THỊCH') })).toEqual(['tim'])
+    expect(soundsOf({ ...panel, effect: 'rung' })).toEqual(['ram'])
+    expect(soundsOf({ ...panel, effect: 'mua', sounds: ['meo'] })).toEqual(['meo', 'mua'])
+    expect(soundsOf(panel)).toEqual([])
+  })
+
+  it('khung không có dấu hiệu thì giữ nhạc đang phát', () => {
+    const page = { layout: 'ba', panels: [panel, { ...panel, effect: 'toi' as const }, panel] }
+    expect(moodTrack([page, { layout: 'mot', panels: [{ ...panel, mood: 'vui' as const }] }])).toEqual([['yen', 'so', 'so'], ['vui']])
+  })
+
+  it('tên tiếng lạ bị bỏ, tiếng đúng còn lại', () => {
+    const story = parseStory(JSON.stringify({ pages: [{ panels: [{ back: '', mood: 'la', sounds: ['zzz', 'meo'] }] }] }))
+    expect(story.pages[0]!.panels[0]).toMatchObject({ sounds: ['meo'] })
+    expect(story.pages[0]!.panels[0]!.mood).toBeUndefined()
+  })
+})
+
+describe('âm thanh người dùng tự chỉnh', () => {
+  const panel = { back: '', front: '', actors: [], caption: '', lines: [], effect: 'mua' as const }
+  const files = [{ id: 'a', name: 'A' }]
+
+  const from = (music: string) => ({ ...panel, audio: { music } })
+
+  it('đoạn nhạc chạy tới đoạn kế, đoạn tự động thì theo cảnh', () => {
+    const panels = [panel, panel, from('so'), panel, from('tu-dong')]
+    const choices = musicChoices(panels, 'file:a', files)
+    expect(choices).toEqual(['file:a', 'file:a', 'so', 'so', 'tu-dong'])
+    expect(musicTrack(choices, ['vui', 'vui', 'vui', 'vui', 'buon'])).toEqual(['file:a', 'file:a', 'so', 'so', 'buon'])
+  })
+
+  it('chọn đoạn mới thì cắt đoạn cũ, không bao giờ chồng nhau', () => {
+    const empty = Array<string>(8).fill('tu-dong')
+    const first = applyMusic(empty, 2, 7, 'so')
+    const second = applyMusic(first, 5, 7, 'gay-can')
+    expect(segments(second)).toEqual([
+      { from: 0, to: 1, music: 'tu-dong' },
+      { from: 2, to: 4, music: 'so' },
+      { from: 5, to: 7, music: 'gay-can' }
+    ])
+    expect(markersOf(second)).toEqual([[2, 'so'], [5, 'gay-can']])
+    // Hai đoạn cùng nhạc đứng cạnh nhau thì gộp làm một.
+    expect(markersOf(applyMusic(second, 5, 7, 'so'))).toEqual([[2, 'so']])
+    expect(markersOf(applyMusic(second, 0, 7, 'tu-dong'))).toEqual([])
+  })
+
+  it('thời gian dừng: mặc định theo chữ, chỉnh rồi thì theo mình', () => {
+    expect(holdOf(panel)).toBe(2.2)
+    expect(holdOf({ ...panel, audio: { hold: 7 } })).toBe(7)
+  })
+
+  it('file đã xóa thì quay về mặc định, bỏ hết tiếng thì im', () => {
+    expect(musicChoices([from('file:mat')], 'file:mat', files)).toEqual(['tu-dong'])
+    expect(soundRefs(panel, files)).toEqual(['mua'])
+    expect(soundRefs({ ...panel, audio: { sounds: [] } }, files)).toEqual([])
+    expect(soundRefs({ ...panel, audio: { sounds: ['file:a', 'file:mat', 'meo'] } }, files)).toEqual(['file:a', 'meo'])
+  })
+})
+
+it('danh sách khung: mỗi thứ đang áp dụng có một dấu riêng', () => {
+  const plain = { back: '', front: '', actors: [], caption: '', lines: [], effect: 'khong' as const }
+  const busy = { ...plain, effect: 'rung' as const, audio: { sounds: ['meo', 'cho', 'tim'], hold: 5 } }
+  const marks = marksOf([plain, busy], ['so', 'so'], 1, [])
+  expect(marks.map((m) => m.title)).toEqual(['Nhạc nền: Rùng rợn', 'Tiếng động: Mèo', 'Tiếng động: Chó', 'Tiếng động: Tim đập', 'Hiệu ứng hình: Rung màn hình', 'Dừng 5 giây'])
+  expect(marksOf([plain], ['tu-dong'], 0, [])).toEqual([])
 })

@@ -7,7 +7,10 @@ export const module: ToolModule = {
   Screen,
   start: () => useDream.getState().init(),
   escape() {
-    const { reading, tab, dreamId, read, openTab, select } = useDream.getState()
+    const { reading, picking, tab, dreamId, read, setPicking, openTab, select } = useDream.getState()
+    // Đang trình chiếu thì Esc chỉ thoát toàn màn hình.
+    if (document.fullscreenElement) return (void document.exitFullscreen(), true)
+    if (picking) return (setPicking(null), true)
     if (reading) return (read(null), true)
     if (tab === 'people') return (openTab('dreams'), true)
     if (!dreamId || useCore.getState().settings.windowMode === 'window') return false

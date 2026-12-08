@@ -184,7 +184,8 @@ export class MainWindow {
 
 export function configurePermissions(): void {
   // clipboard-sanitized-write: cho các nút Sao chép. Không cho đọc clipboard.
-  const allowed = new Set(['media', 'display-capture', 'clipboard-sanitized-write'])
+  // fullscreen: cho chế độ trình chiếu (`element.requestFullscreen()`).
+  const allowed = new Set(['media', 'display-capture', 'clipboard-sanitized-write', 'fullscreen'])
   session.defaultSession.setPermissionRequestHandler((_, permission, callback) => callback(allowed.has(permission)))
   session.defaultSession.setPermissionCheckHandler((_, permission) => allowed.has(permission))
   session.defaultSession.setDisplayMediaRequestHandler(async (_, callback) => {

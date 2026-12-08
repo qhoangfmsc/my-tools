@@ -19,6 +19,8 @@ export interface AIResponse {
   claudeSessionId: string
   /** Số token của riêng lượt này; `input` gồm cả phần đọc và ghi bộ nhớ đệm. */
   usage: { input: number; output: number }
+  /** Phần trăm phiên 5 giờ máy chủ báo lúc nhận lượt này (chưa tính chính nó); số tươi, không qua bộ nhớ đệm. */
+  sessionPercent: number | null
 }
 
 export interface AIProvider {
@@ -81,6 +83,7 @@ interface Turn {
   reject: (e: Error) => void
   streamed: string
   model: string | null
+  sessionPercent: number | null
 }
 
 interface Live {
@@ -173,6 +176,9 @@ export class ClaudeProvider implements AIProvider {
     if (event.type === 'stream_event' && event.event?.delta?.type === 'text_delta') {
       turn.streamed += event.event.delta.text
       turn.onDelta(event.event.delta.text)
+    } else if (event.type === 'rate_limit_event') {
+      const used = event.rate_limit_info?.unifiedWindows?.five_hour?.utilization
+      if (typeof used === 'number') turn.sessionPercent = Math.round(used * 100)
     } else if (event.type === 'assistant') {
       turn.model = event.message?.model ?? turn.model
     } else if (event.type === 'result') {
@@ -186,7 +192,7 @@ export class ClaudeProvider implements AIProvider {
         live.sessionId = event.session_id ?? live.sessionId
         const used = event.usage ?? {}
         const input = (used.input_tokens ?? 0) + (used.cache_creation_input_tokens ?? 0) + (used.cache_read_input_tokens ?? 0)
-        turn.resolve({ text: event.result || turn.streamed, model: turn.model, claudeSessionId: live.sessionId, usage: { input, output: used.output_tokens ?? 0 } })
+        turn.resolve({ text: event.result || turn.streamed, model: turn.model, claudeSessionId: live.sessionId, usage: { input, output: used.output_tokens ?? 0 }, sessionPercent: turn.sessionPercent })
       }
     }
   }
@@ -203,6 +209,7 @@ export class ClaudeProvider implements AIProvider {
       live.turn = {
         streamed: '',
         model: null,
+        sessionPercent: null,
         onDelta: request.onDelta,
         resolve: (r) => (clearTimeout(timer), resolve(r)),
         reject: (e) => (clearTimeout(timer), reject(e))

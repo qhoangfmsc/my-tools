@@ -1,19 +1,24 @@
-import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, Pause, Play, Presentation, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { core } from '../../../core/renderer/api'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
+import { reportError } from '../../../core/renderer/store'
+import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs } from '../shared/sound'
 import type { Dream } from '../shared/types'
+import { api } from './api'
 import { ComicPage } from './ComicPage'
+import { Editor } from './Editor'
+import { Filmstrip } from './Filmstrip'
+import { MusicDialog } from './MusicDialog'
+import { Soundscape } from './soundscape'
 import { useDream } from './store'
 
-/** Thời gian dừng ở một khung khi tự chạy: đủ đọc hết chữ. */
-const dwell = (chars: number) => 2200 + chars * 55
-
 /** Đọc truyện: bấm vào trang để hiện khung tiếp theo, hết trang thì lật. */
-export function Reader({ dream, from }: { dream: Dream; from: string }) {
+export function Reader({ dream, from }: { dream: Dream; from: { partId: string; page: number } }) {
   const close = useDream((s) => s.read)
-  const pages = useMemo(() => dream.parts.flatMap((part) => part.pages.map((page, i) => ({ page, partId: part.id, cast: part.looks, key: `${part.id}-${i}` }))), [dream])
-  // Mở ở trang đầu của phần được chọn; vẫn lật lui lật tới được cả truyện.
-  const [at, setAt] = useState(() => ({ page: Math.max(0, pages.findIndex((p) => p.partId === from)), reveal: 1 }))
+  const pages = useMemo(() => dream.parts.flatMap((part) => part.pages.map((page, i) => ({ page, index: i, partId: part.id, cast: part.looks, key: `${part.id}-${i}` }))), [dream])
+  // Mở ở đúng trang được chọn; vẫn lật lui lật tới được cả truyện.
+  const [at, setAt] = useState(() => ({ page: Math.max(0, pages.findIndex((p) => p.partId === from.partId && p.index === from.page)), reveal: 1 }))
   const [auto, setAuto] = useState(true)
   const current = pages[at.page]
   const total = current?.page.panels.length ?? 0
@@ -29,15 +34,81 @@ export function Reader({ dream, from }: { dream: Dream; from: string }) {
     return a.page > 0 ? { page: a.page - 1, reveal: pages[a.page - 1]!.page.panels.length } : a
   }), [pages])
 
+  const sound = useDream((s) => s.settings.sound)
+  const saveSettings = useDream((s) => s.saveSettings)
+  const files = useDream((s) => s.settings.files)
+  const [editing, setEditing] = useState(false)
+  const player = useRef<Soundscape | null>(null)
+  // Mọi khung của truyện nối thành một dãy, đánh số liên tục.
+  const frames = useMemo(() => pages.flatMap((p, pageAt) => p.page.panels.map((panel, index) => ({ panel, partId: p.partId, page: p.index, pageAt, index }))), [pages])
+  const frame = Math.max(0, frames.findIndex((f) => f.pageAt === at.page && f.index === at.reveal - 1))
+  const choices = useMemo(() => musicChoices(frames.map((f) => f.panel), dream.music, files), [frames, dream.music, files])
+  const moods = useMemo(() => moodTrack(pages.map((p) => p.page)).flat(), [pages])
+  const music = useMemo(() => musicTrack(choices, moods), [choices, moods])
+  const picking = useDream((s) => s.picking)
+  // Đang mở popup chọn nhạc thì phát bản đang chọn để nghe thử, đóng lại thì về nhạc của khung.
+  const playing = picking ? (picking.music === 'tu-dong' ? moods[picking.from] : picking.music) : music[frame]
+  const jump = useCallback((to: number) => {
+    const target = frames[to]
+    if (target) setAt({ page: target.pageAt, reveal: target.index + 1 })
+    setAuto(false)
+  }, [frames])
+
+  // Trình chiếu: toàn màn hình, chỉ còn truyện; chuột đứng yên thì giấu luôn con trỏ và nút thoát.
+  const root = useRef<HTMLDivElement>(null)
+  const [showing, setShowing] = useState(false)
+  const [moved, setMoved] = useState(false)
   useEffect(() => {
-    if (!auto || last || !current) return
-    const panel = current.page.panels[at.reveal - 1]
-    const timer = setTimeout(next, dwell((panel?.caption.length ?? 0) + (panel?.lines.reduce((n, l) => n + l.text.length, 0) ?? 0)))
+    const onChange = () => setShowing(document.fullscreenElement === root.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      if (document.fullscreenElement) void document.exitFullscreen()
+    }
+  }, [])
+  useEffect(() => {
+    if (!moved) return
+    const timer = setTimeout(() => setMoved(false), 2500)
     return () => clearTimeout(timer)
-  }, [auto, at, last, current, next])
+  }, [moved])
+  const present = () => {
+    if (last) setAt({ page: 0, reveal: 1 })
+    setAuto(true)
+    root.current?.requestFullscreen().catch(reportError)
+  }
+  useEffect(() => {
+    if (!sound) return
+    const scape = new Soundscape(new AudioContext(), api.files.read, reportError)
+    player.current = scape
+    // Ẩn cửa sổ thì im, mở lại thì phát tiếp.
+    const off = core.onEvent((event) => event.type === 'window' && scape.pause(!event.shown))
+    return () => {
+      off()
+      scape.close()
+      player.current = null
+    }
+  }, [sound])
+  useEffect(() => {
+    if (playing) player.current?.setMusic(playing)
+  }, [sound, playing])
+  useEffect(() => {
+    const panel = frames[frame]?.panel
+    if (panel) player.current?.show(soundRefs(panel, files), panel.lines)
+    // Chỉ kêu lại khi sang khung khác hoặc đổi tiếng của khung này, không phải khi sửa thời gian hay nhạc.
+  }, [sound, frame, String(frames[frame] && soundRefs(frames[frame].panel, files))])
+
+  useEffect(() => {
+    if (!auto || last || !current || picking) return
+    const panel = current.page.panels[at.reveal - 1]
+    if (!panel) return
+    const timer = setTimeout(next, holdOf(panel) * 1000)
+    return () => clearTimeout(timer)
+  }, [auto, at, last, current, next, picking])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Đang chọn hay gõ trong bảng chỉnh thì phím mũi tên không lật trang.
+      if (useDream.getState().picking || e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
       if (e.key === 'ArrowRight' || e.key === ' ') (e.preventDefault(), next())
       if (e.key === 'ArrowLeft') back()
     }
@@ -46,25 +117,46 @@ export function Reader({ dream, from }: { dream: Dream; from: string }) {
   }, [next, back])
 
   if (!current) return null
+  const comic = (
+    <button type="button" className={`min-h-0 min-w-0 flex-1 ${showing && !moved ? 'cursor-none' : 'cursor-pointer'}`} aria-label="Khung tiếp theo" onClick={next}>
+      <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} className="dm-turn mx-auto h-full w-full" />
+    </button>
+  )
   return (
-    <div className="absolute inset-0 z-30 flex flex-col gap-2 rounded-[26px] bg-[#12162a] p-3 text-white">
-      <header className="flex items-center justify-between gap-2">
-        <h2 className="truncate !text-white/70">{dream.title}</h2>
-        <IconButton icon={X} className="ib-mini" align="right" tip={{ title: 'Đóng truyện', keys: 'Escape' }} onClick={() => close(null)} />
-      </header>
-      <button type="button" className="min-h-0 flex-1 cursor-pointer" aria-label="Khung tiếp theo" onClick={next}>
-        <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} className="dm-turn mx-auto h-full w-full" />
-      </button>
-      <footer className="flex items-center justify-center gap-3">
-        <IconButton icon={ChevronLeft} className="ib-mini" tip={{ title: 'Lùi lại', keys: 'Left' }} onClick={back} />
-        <IconButton icon={auto && !last ? Pause : Play} tip={{ title: auto && !last ? 'Dừng tự chạy' : last ? 'Xem lại từ đầu' : 'Tự chạy' }}
-          onClick={() => {
-            if (last) setAt({ page: 0, reveal: 1 })
-            setAuto(last || !auto)
-          }} />
-        <IconButton icon={ChevronRight} className="ib-mini" tip={{ title: 'Tiếp', keys: 'Right' }} onClick={next} />
-        <span className="text-[11px] text-white/60">Trang {at.page + 1}/{pages.length}</span>
-      </footer>
+    <div ref={root} onMouseMove={() => showing && setMoved(true)}
+      className={`absolute inset-0 z-30 flex flex-col text-white ${showing ? 'bg-black' : 'gap-2 rounded-[26px] bg-[#12162a] p-3'}`}>
+      {!showing && (
+        <header className="flex items-center justify-between gap-2">
+          <h2 className="truncate !text-white/70">{dream.title}</h2>
+          <div className="flex items-center gap-2">
+            <IconButton icon={SlidersHorizontal} className="ib-mini" align="right" side="bottom" active={editing} tip={{ title: 'Chỉnh sửa' }}
+              onClick={() => (setEditing(!editing), setAuto(false))} />
+            <IconButton icon={Presentation} className="ib-mini" align="right" side="bottom" tip={{ title: 'Chế độ trình chiếu', hint: 'Toàn màn hình, tự chạy như xem phim' }} onClick={present} />
+            <IconButton icon={sound ? Volume2 : VolumeX} className="ib-mini" align="right" side="bottom" tip={{ title: sound ? 'Tắt âm thanh' : 'Bật âm thanh' }} onClick={() => void saveSettings({ sound: !sound })} />
+            <IconButton icon={X} className="ib-mini" align="right" side="bottom" tip={{ title: 'Đóng truyện', keys: 'Escape' }} onClick={() => close(null)} />
+          </div>
+        </header>
+      )}
+      <div className="flex min-h-0 flex-1 gap-3">
+        {editing && !showing && <Filmstrip pages={pages} frames={frames} at={frame} choices={choices} files={files} jump={jump} />}
+        {comic}
+        {editing && !showing && <Editor dream={dream} frames={frames} at={frame} choices={choices} jump={jump} preview={(ref) => player.current?.preview(ref)} />}
+      </div>
+      {picking && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} />}
+      {showing ? (
+        moved && <div className="absolute top-4 right-4"><IconButton icon={X} className="ib-mini" align="right" side="bottom" tip={{ title: 'Thoát trình chiếu', keys: 'Escape' }} onClick={() => void document.exitFullscreen()} /></div>
+      ) : (
+        <footer className="flex items-center justify-center gap-3">
+          <IconButton icon={ChevronLeft} className="ib-mini" tip={{ title: 'Lùi lại', keys: 'Left' }} onClick={back} />
+          <IconButton icon={auto && !last ? Pause : Play} tip={{ title: auto && !last ? 'Dừng tự chạy' : last ? 'Xem lại từ đầu' : 'Tự chạy' }}
+            onClick={() => {
+              if (last) setAt({ page: 0, reveal: 1 })
+              setAuto(last || !auto)
+            }} />
+          <IconButton icon={ChevronRight} className="ib-mini" tip={{ title: 'Tiếp', keys: 'Right' }} onClick={next} />
+          <span className="text-[11px] text-white/60">Trang {at.page + 1}/{pages.length}</span>
+        </footer>
+      )}
     </div>
   )
 }

@@ -30,13 +30,18 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 | `IconButton.tsx` | nút chỉ có icon | `tip={{ title, hint, keys }}`, `toggle`, `active` |
 | `Tooltip.tsx` | gợi ý khi rê chuột | tự né mép màn hình (`fit.ts`) |
 | `Action.tsx` | nút cho việc chậm | `busy` thì xoay và khoá |
-| `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; khung cha `relative`; Esc xử lý ở `escape()` |
+| `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; `width` để rộng hơn; khung cha `relative`; Esc xử lý ở `escape()` |
 | `UsagePanel.tsx` | xem app tốn CPU/GPU/RAM | xem `effects.md` |
 | `AutoIcon.tsx` | icon bật/tắt chế độ tự động | |
 | `ClaudeUsage.tsx` | xem gói Claude đã dùng bao nhiêu | `load` gọi `claudeUsage()` ở `core/main/ai/claude-usage.ts` qua IPC; không tốn token |
 
 ## Cài đặt (`components/settings.tsx`)
 `Section`, `Field`, `ShortcutSection` + `ShortcutField`, `DiagnosticsSection`.
+
+## Toàn màn hình
+`element.requestFullscreen()` dùng được (quyền `fullscreen` đã mở ở `configurePermissions`). Esc: thêm
+`if (document.fullscreenElement) return (void document.exitFullscreen(), true)` đầu `escape()` của module.
+Mẫu: `tools/dream/renderer/Reader.tsx`.
 
 ## Báo lỗi
 `reportError(error)` từ `core/renderer/store` (hiện toast chung). Không tự làm toast riêng.

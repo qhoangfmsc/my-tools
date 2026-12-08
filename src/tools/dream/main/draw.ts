@@ -1,12 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import { CancelledError, ClaudeProvider } from '../../../core/main/ai/claude'
-import { claudeUsage } from '../../../core/main/ai/claude-usage'
 import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
 import { parseStory, promptFor, SYSTEM, type Story } from '../shared/story'
 import type { Cost, Dream, Part, Role, Settings } from '../shared/types'
 import { images } from './repository'
 
-const sessionPercent = () => claudeUsage(claudeBinary(), claudeWorkdir()).then((w) => w[0]?.percent ?? null, () => null)
+/** Gọi một câu rất ngắn bằng model nhỏ chỉ để máy chủ báo mức dùng hiện tại. */
+async function sessionPercentNow(): Promise<number | null> {
+  const ai = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model: 'haiku', systemPrompt: 'Trả lời đúng một chữ: ok', persist: false, timeoutMs: 30_000 }))
+  try {
+    return (await ai.send({ appSessionId: randomUUID(), claudeSessionId: null, prompt: 'ok', onDelta: () => {} })).sessionPercent
+  } catch {
+    return null
+  } finally {
+    ai.dispose()
+  }
+}
 
 /** Vẽ từng phần một, mỗi lần một tiến trình Claude riêng. */
 export function createArtist() {
@@ -21,7 +30,6 @@ export function createArtist() {
       cancelled = false
       try {
         const attached = await Promise.all(part.images.map(async (i) => ({ mediaType: 'image/jpeg' as const, data: await images.read(i.id) })))
-        const before = await sessionPercent()
         if (cancelled) throw new CancelledError()
         current = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model, systemPrompt: SYSTEM, persist: false, timeoutMs: 900_000 }))
         let written = ''
@@ -35,9 +43,10 @@ export function createArtist() {
           }
         })
         const story = parseStory(reply.text)
-        const after = await sessionPercent()
-        const percent = before === null || after === null ? null : Math.max(0, after - before)
-        return { story, cost: { ...reply.usage, percent } }
+        const before = reply.sessionPercent
+        const after = await sessionPercentNow()
+        const session = before === null || after === null ? null : Math.max(0, after - before)
+        return { story, cost: { ...reply.usage, session } }
       } finally {
         current?.dispose()
         current = null

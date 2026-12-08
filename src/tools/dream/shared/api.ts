@@ -1,5 +1,5 @@
 import type { UsageWindow } from '../../../core/shared/claude-usage'
-import type { Dream, Settings } from './types'
+import type { Dream, PanelAudio, Settings } from './types'
 
 export interface DrawProgress { partId: string; panels: number }
 
@@ -28,6 +28,16 @@ export interface DreamApi {
   settings: {
     get(): Promise<Settings>
     update(patch: Partial<Settings>): Promise<Settings>
+  }
+  audio: {
+    panel(dreamId: string, partId: string, page: number, panel: number, audio: PanelAudio): Promise<Dream>
+    /** Thay toàn bộ các đoạn nhạc nền: mỗi mục là một khung bắt đầu đoạn mới. */
+    music(dreamId: string, markers: { partId: string; page: number; index: number; music: string }[]): Promise<Dream>
+  }
+  files: {
+    add(name: string, bytes: Uint8Array): Promise<Settings>
+    remove(id: string): Promise<Settings>
+    read(id: string): Promise<Uint8Array>
   }
   usage(): Promise<UsageWindow[]>
   onProgress(listener: (progress: DrawProgress) => void): () => void

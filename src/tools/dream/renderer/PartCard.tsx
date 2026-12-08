@@ -111,12 +111,17 @@ export function PartCard({ dream, part, index }: { dream: Dream; part: Part; ind
       {part.cost && (
         <p className="text-[11px] text-neutral-500">
           Lần vẽ này: {tokens(part.cost.input)} token đọc, {tokens(part.cost.output)} token viết
-          {part.cost.percent !== null && ` · khoảng ${part.cost.percent < 1 ? 'dưới 1' : part.cost.percent}% phiên 5 giờ`}
+          {part.cost.session != null && ` · khoảng ${part.cost.session < 1 ? 'dưới 1' : part.cost.session}% phiên 5 giờ`}
         </p>
       )}
       {part.pages.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {part.pages.map((page, i) => <ComicPage key={i} id={`t-${part.id}-${i}`} page={page} cast={part.looks} className="dm-still w-44 rounded-lg shadow" />)}
+          {part.pages.map((page, i) => (
+            <button key={i} type="button" aria-label={`Xem trang ${i + 1} của phần ${index + 1}`} title="Xem truyện từ trang này"
+              className="cursor-pointer rounded-lg transition hover:-translate-y-0.5 hover:shadow-lg" onClick={() => read(part.id, i)}>
+              <ComicPage id={`t-${part.id}-${i}`} page={page} cast={part.looks} className="dm-still w-44 rounded-lg shadow" />
+            </button>
+          ))}
         </div>
       )}
     </section>

@@ -30,6 +30,15 @@ export const dreamBridge: DreamApi = {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch)
   },
+  audio: {
+    panel: (dreamId, partId, page, panel, audio) => invoke('audio:panel', dreamId, partId, page, panel, audio),
+    music: (dreamId, markers) => invoke('audio:music', dreamId, markers)
+  },
+  files: {
+    add: (name, bytes) => invoke('files:add', name, bytes),
+    remove: (id) => invoke('files:remove', id),
+    read: (id) => invoke('files:read', id)
+  },
   usage: () => invoke('usage:get'),
   onProgress: (listener) => subscribe(toolChannel(dream.id, 'event'), listener)
 }

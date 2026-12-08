@@ -27,6 +27,14 @@
 .dm-still *, .dm-hidden * { animation: none !important; }
 .dm-still .dm-flash, .dm-hidden .dm-flash { opacity: 0; }
 
+/* Thanh kéo hai đầu: hai thanh trượt chồng nhau, chỉ hai nút tròn bắt chuột. */
+.dm-range { position: relative; height: 20px; }
+.dm-range::before, .dm-range::after { content: ''; position: absolute; top: 7px; height: 6px; border-radius: 3px; }
+.dm-range::before { left: 0; right: 0; background: #e5e7eb; }
+.dm-range::after { left: calc(var(--from) * (100% - 20px) + 10px); width: calc((var(--to) - var(--from)) * (100% - 20px)); background: var(--color); }
+.dm-range input { position: absolute; inset: 0; width: 100%; margin: 0; appearance: none; background: none; pointer-events: none; }
+.dm-range input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border: 3px solid var(--color); border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); cursor: grab; pointer-events: auto; }
+
 @keyframes dm-turn { from { opacity: 0; scale: 0.97; } }
 @keyframes dm-pop { from { opacity: 0; scale: 0.5; } }
 @keyframes dm-sfx { from { opacity: 0; scale: 2.2; } }

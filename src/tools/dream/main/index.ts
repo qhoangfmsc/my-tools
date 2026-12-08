@@ -7,13 +7,17 @@ import { dream as info } from '../info'
 import { library, lookSchema, mergeCast, snapshot } from '../shared/story'
 import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
 import { createArtist } from './draw'
-import { dreams, images, newPart, partOf } from './repository'
+import { dreams, images, newPart, partOf, sounds } from './repository'
 
 const id = z.string().uuid()
 // Nhân vật tự tạo không có phần phụ kiện kỳ ảo.
 const ownLook = lookSchema.transform((look) => ({ ...look, extra: 'khong' as const }))
 const role = z.object({ id: z.string().regex(/^nv-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook })
-const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS) })
+const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS), sound: z.boolean(), files: z.array(z.object({ id, name: z.string().max(120) })).max(LIMITS.files) })
+const audioRef = z.string().regex(/^(file:[0-9a-f-]{36}|[a-z-]{2,20})$/)
+const panelAudio = z.object({ music: audioRef.optional(), sounds: z.array(audioRef).max(LIMITS.panelSounds).optional(), hold: z.number().min(LIMITS.holdMin).max(LIMITS.holdMax).optional() }).strict()
+const index = z.number().int().min(0).max(200)
+const musicMarker = z.object({ partId: id, page: index, index, music: audioRef })
 /** Bản đọc từ máy giữ nguyên phụ kiện cũ, để còn chụp lại cho truyện đã vẽ. */
 const storedSchema = settingsSchema.extend({ me: lookSchema })
 
@@ -120,7 +124,39 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('images:read', [id], (imageId) => images.read(imageId))
 
   handle('settings:get', [], () => store.current)
-  handle('settings:update', [settingsSchema.partial().strict()], (patch) => store.update(patch))
+  handle('settings:update', [settingsSchema.omit({ files: true }).partial().strict()], (patch) => store.update(patch))
+  handle('audio:panel', [id, id, index, index, panelAudio], (dreamId, partId, page, panel, audio) => dreams.change(dreamId, (d) => {
+    const target = partOf(d, partId).pages[page]?.panels[panel]
+    if (!target) throw new Error('Khung này không còn nữa')
+    target.audio = audio.music || audio.sounds || audio.hold ? audio : undefined
+  }))
+  // Ghi lại toàn bộ các đoạn nhạc một lượt: bỏ dấu cũ rồi đặt dấu mới.
+  handle('audio:music', [id, z.array(musicMarker).max(1000)], (dreamId, markers) => dreams.change(dreamId, (d) => {
+    d.music = undefined
+    for (const panel of d.parts.flatMap((p) => p.pages.flatMap((page) => page.panels))) {
+      if (!panel.audio?.music) continue
+      const { music: _, ...rest } = panel.audio
+      panel.audio = rest.sounds || rest.hold ? rest : undefined
+    }
+    for (const { partId, page, index: at, music } of markers) {
+      const panel = partOf(d, partId).pages[page]?.panels[at]
+      if (panel) panel.audio = { ...panel.audio, music }
+    }
+  }))
+  handle('files:add', [z.string().trim().min(1).max(120), z.instanceof(Uint8Array)], async (name, bytes) => {
+    if (bytes.byteLength > LIMITS.fileBytes) throw new Error('File âm thanh tối đa 20 MB')
+    if (store.current.files.length >= LIMITS.files) throw new Error(`Tối đa ${LIMITS.files} file, hãy xóa bớt`)
+    const fileId = await sounds.save(bytes)
+    return store.update({ files: [...store.current.files, { id: fileId, name }] })
+  })
+  // Khung nào đang dùng file bị xóa sẽ tự quay về tiếng tự động.
+  handle('files:remove', [id], async (fileId) => {
+    const next = await store.update({ files: store.current.files.filter((f) => f.id !== fileId) })
+    await sounds.discard(fileId)
+    return next
+  })
+  handle('files:read', [id], (fileId) => sounds.read(fileId))
+
   handle('usage:get', [], () => claudeUsage(claudeBinary(), claudeWorkdir()))
 
   return { dispose: () => artist.cancel() }

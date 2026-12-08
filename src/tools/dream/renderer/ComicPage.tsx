@@ -96,14 +96,14 @@ function letter(page: Page, slots: Slot[]): Words[] {
 }
 
 /** Một trang truyện. `reveal` là số khung đã hiện; bỏ trống thì hiện hết. */
-export function ComicPage({ page: source, id, cast = [], reveal = Infinity, className }: { page: Page; id: string; cast?: Role[]; reveal?: number; className?: string }) {
+export function ComicPage({ page: source, id, cast = [], reveal = Infinity, crop, className }: { page: Page; id: string; cast?: Role[]; reveal?: number; crop?: Slot; className?: string }) {
   const looks = useMemo(() => new Map(cast.map((r) => [r.id, r.look])), [cast])
   const slots = LAYOUTS[source.layout]?.slots ?? LAYOUTS.mot!.slots
   const page = useMemo(() => ({ ...source, panels: source.panels.map((panel, i) => ({ ...panel, actors: panel.actors.map((a) => burstOut(a, slots[i] ?? slots[0]!)) })) }), [source, slots])
   const words = useMemo(() => letter(page, slots), [page, slots])
   const each = <T,>(draw: (panel: Panel, slot: Slot, i: number) => T) => slots.map((slot, i) => page.panels[i] && draw(page.panels[i], slot, i))
   return (
-    <svg viewBox={`0 0 ${PAGE.width} ${PAGE.height}`} className={className} role="img" aria-label={page.panels.map((p) => p.caption).join(' ')}>
+    <svg viewBox={crop ? `${crop.x} ${crop.y} ${crop.w} ${crop.h}` : `0 0 ${PAGE.width} ${PAGE.height}`} className={className} role="img" aria-label={page.panels.map((p) => p.caption).join(' ')}>
       <defs>
         <radialGradient id="dm-vignette" cx="50%" cy="45%" r="75%"><stop offset="0.6" stopColor="#140a24" stopOpacity="0" /><stop offset="1" stopColor="#140a24" stopOpacity="0.32" /></radialGradient>
       </defs>
