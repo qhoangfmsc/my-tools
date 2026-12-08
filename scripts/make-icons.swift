@@ -64,16 +64,22 @@ let glyph = keyed.cropping(to: CGRect(x: minX, y: minY, width: maxX - minX + 1, 
 print("hình:", glyph.width, "x", glyph.height)
 
 /// canvas: cạnh ảnh vuông xuất ra; fill: tỉ lệ cạnh dài của hình so với cạnh ảnh;
-/// plate: lót khối trắng bo tròn theo lưới icon macOS (khối 824 trong 1024).
+/// plate: lót khối xanh lá bo tròn theo lưới icon macOS (khối 824 trong 1024).
 func export(_ path: String, canvas: Int, fill: CGFloat, plate: Bool = false) {
   let context = CGContext(data: nil, width: canvas, height: canvas, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: rgba)!
   context.interpolationQuality = .high
   if plate {
     let side = CGFloat(canvas) * 824 / 1024
     let rect = CGRect(x: (CGFloat(canvas) - side) / 2, y: (CGFloat(canvas) - side) / 2, width: side, height: side)
+    context.saveGState()
     context.addPath(RoundedRectangle(cornerRadius: side * 0.2237, style: .continuous).path(in: rect).cgPath)
-    context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
-    context.fillPath()
+    context.clip()
+    // Xanh lá chuyển sắc, sáng ở trên: đậm hơn phần đất liền để Globe vẫn nổi.
+    let top = CGColor(srgbRed: 0x8c / 255, green: 0xd9 / 255, blue: 0x6f / 255, alpha: 1)
+    let bottom = CGColor(srgbRed: 0x2f / 255, green: 0x8a / 255, blue: 0x4c / 255, alpha: 1)
+    let gradient = CGGradient(colorsSpace: space, colors: [top, bottom] as CFArray, locations: [0, 1])!
+    context.drawLinearGradient(gradient, start: CGPoint(x: rect.midX, y: rect.maxY), end: CGPoint(x: rect.midX, y: rect.minY), options: [])
+    context.restoreGState()
   }
   let scale = CGFloat(canvas) * fill / CGFloat(max(glyph.width, glyph.height))
   let size = CGSize(width: CGFloat(glyph.width) * scale, height: CGFloat(glyph.height) * scale)
@@ -84,7 +90,7 @@ func export(_ path: String, canvas: Int, fill: CGFloat, plate: Bool = false) {
   print(path)
 }
 
-// macOS không cho icon app trong suốt: nó tự lót một tấm xám, nên ta lót nền trắng.
-export("build/icon.png", canvas: 1024, fill: 0.7, plate: true) // icon app
+// macOS không cho icon app trong suốt: nó tự lót một tấm xám, nên ta lót nền xanh lá. Chỉ icon app có nền.
+export("build/icon.png", canvas: 1024, fill: 0.6, plate: true) // icon app
 export("src/core/renderer/assets/app-icon.png", canvas: 256, fill: 1) // trong giao diện và tab mép màn hình
 export("resources/icons/tray.png", canvas: 36, fill: 1)    // menu bar, 18pt @2x
