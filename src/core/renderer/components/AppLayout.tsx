@@ -66,7 +66,7 @@ export function AppLayout() {
   }
 
   return (
-    <Section title="Bố cục ứng dụng" open>
+    <Section title="Bố cục" open>
       <p className="text-neutral-500">Kéo mini app để đổi thứ tự hoặc sang thư mục khác. Màn chào hiện đúng như bố cục này.</p>
       {containers.map(({ id: folder, name, apps }) => {
         return (

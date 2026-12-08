@@ -23,6 +23,11 @@ src/tools/<mã>/
 - `setShortcuts([{ action, accelerator, run }])`, `window()`, `assertNotUpdating()`.
 - Trả về `{ dispose() }`: tắt hết timer, tiến trình con.
 
+## Widget macOS (WidgetKit)
+Mẫu: `tools/garden/widget-mac/` (Swift, chỉ hiển thị), `shared/widget.ts` (tính sẵn 24 giờ), `main/widget-mac.ts`
+(thư mục dùng chung và lệnh từ nút), `scripts/widget-mac.sh` (build, ký, gắn vào app; cần Xcode và Apple Development).
+Đổi tên hình hay trường dữ liệu thì sửa cả `art.tsx`, `shared/widget.ts` và `GardenWidget.swift`.
+
 ## Lưu dữ liệu
 Dữ liệu gọn (cài đặt, tiến độ, game): `SettingsStore`, không cần bảng mới.
 ```ts

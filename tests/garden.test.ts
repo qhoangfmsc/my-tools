@@ -1,3 +1,4 @@
+import { widgetSnapshot } from '../src/tools/garden/shared/widget'
 import { describe, expect, it, vi } from 'vitest'
 import { locate } from '../src/tools/garden/main/location'
 import { actionSchema, gardenSchema } from '../src/tools/garden/main/schema'
@@ -555,5 +556,49 @@ describe('thời tiết', () => {
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
     const weather = createWeather(async () => new Response('', { status: 500 }))
     await expect(weather(CITIES[0]!, false)).rejects.toThrow('Không lấy được thời tiết')
+  })
+})
+
+describe('dữ liệu cho widget macOS', () => {
+  const now = new Date(2026, 11, 8, 9, 30).getTime()
+  const planted = { ...EMPTY, started: true, plant: { species: 'sunflower', planted: now, bonus: 0, watered: 0 } }
+
+  it('tính sẵn các mốc cây lớn, tới lúc chín thì mời thu hoạch', () => {
+    const { entries, running } = widgetSnapshot(planted, null, now, true)
+    expect(running).toBe(true)
+    expect(entries[0]).toMatchObject({ at: now, state: 'growing', waterAt: null, sky: 'morning-clear' })
+    expect(entries[0]!.layers).toContain('sunflower-0')
+    expect(entries.some((e) => e.layers.includes('sunflower-4') && e.state === 'ripe')).toBe(true)
+    expect(entries.map((e) => e.at)).toEqual([...entries.map((e) => e.at)].sort((a, b) => a - b))
+  })
+
+  it('đang chờ tưới thì có mốc tưới lại được, và đổi nền theo buổi', () => {
+    const { entries } = widgetSnapshot({ ...planted, plant: { ...planted.plant, watered: now } }, null, now, true)
+    expect(entries[0]!.waterAt).toBeGreaterThan(now)
+    expect(new Set(entries.map((e) => e.sky.split('-')[0]))).toEqual(new Set(['morning', 'noon', 'afternoon', 'night']))
+  })
+
+  it('chưa vào vườn thì mời mở app', () => {
+    const [first] = widgetSnapshot(EMPTY, null, now, false).entries
+    expect(first!.state).toBe('new')
+  })
+})
+
+describe('chọn hạt gieo kế tiếp', () => {
+  const context = { now: 1_000_000, random: () => 0 }
+  const state = { ...EMPTY, started: true, bag: ['cactus', 'sunflower', 'cactus'] }
+
+  it('không chọn thì gieo đầu túi, chọn thì gieo đúng loại đó một lần', () => {
+    expect(reduce(state, { type: 'sow' }, context).plant!.species).toBe('cactus')
+    const sown = reduce(reduce(state, { type: 'pick', species: 'sunflower' }, context), { type: 'sow' }, context)
+    expect(sown.plant!.species).toBe('sunflower')
+    expect(sown.bag).toEqual(['cactus', 'cactus'])
+    expect(sown.picked).toBeNull()
+  })
+
+  it('không chọn được hạt không có trong túi, và widget biết tên hạt sắp gieo', () => {
+    expect(() => reduce(state, { type: 'pick', species: 'khong-co' }, context)).toThrow()
+    expect(widgetSnapshot({ ...state, picked: 'sunflower' }, null, context.now, true).next).toBe('Hướng dương')
+    expect(widgetSnapshot(EMPTY, null, context.now, true).entries[0]!.state).toBe('new')
   })
 })

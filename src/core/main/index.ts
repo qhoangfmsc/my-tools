@@ -104,9 +104,9 @@ async function run() {
   ipc.handle('core:diagnostics:run', [], () => coreDiagnostics())
   ipc.handle('core:storage:size', [], () => storageSize())
   ipc.handle('core:update:check', [], () => updater.check())
-  ipc.handle('core:update:install', [], () => {
+  ipc.handle('core:update:install', [z.boolean().optional()], (rebuild) => {
     if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi cập nhật')
-    updater.install()
+    updater.install(rebuild)
   })
   ipc.handle('core:system:usage', [], () => readUsage())
   ipc.handle('core:window:hide', [], () => main.hide())

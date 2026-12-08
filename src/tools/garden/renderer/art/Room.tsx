@@ -50,7 +50,7 @@ export const Room = memo(function Room({ period, sky, decor }: { period: Period;
       <div className="absolute inset-x-0 bottom-[180px] h-2.5 bg-white/80 shadow-sm" />
       <Corner id={decor.corner} className="absolute bottom-[138px] left-[3%] h-[min(40%,230px)] w-[min(30%,165px)] drop-shadow-md" />
       {/* Trời mưa thì ra ngồi ngay dưới cửa sổ. */}
-      <Pet id={decor.pet} mood={mood} className={`absolute bottom-[108px] w-[min(28%,160px)] ${mood === 'watch' ? 'right-[13%]' : 'right-[3%]'}`} />
+      <Pet id={decor.pet} mood={mood} className={`absolute bottom-[108px] w-[min(28%,160px)] will-change-transform ${mood === 'watch' ? 'right-[13%]' : 'right-[3%]'}`} />
       {night && <div className="absolute inset-0 bg-indigo-950/40" />}
       {night && <div className="absolute inset-x-0 top-0 h-3/4" style={{ background: 'radial-gradient(ellipse 45% 70% at 50% 14%, rgb(255 214 130 / 0.45), transparent 70%)' }} />}
       <Lamp id={decor.lamp} className="absolute top-0 left-1/2 h-[min(17%,100px)] w-[100px] -translate-x-1/2" />

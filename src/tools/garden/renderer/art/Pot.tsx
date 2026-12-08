@@ -214,6 +214,27 @@ function Trim({ skin }: { skin: string }) {
   return null
 }
 
+/** Bóng đổ và đất, nằm dưới cây. */
+export const Soil = () => (
+  <>
+    <ellipse cx="100" cy="220" rx="62" ry="8" fill="#000" opacity="0.15" />
+    <ellipse cx="100" cy="150" rx="48" ry="8" fill="#6b4430" />
+  </>
+)
+
+/** Thân chậu, nằm trước cây. */
+export function PotFront({ skin }: { skin: string }) {
+  const { body, rim } = SKINS[skin] ?? SKINS['pot-clay']!
+  return (
+    <>
+      <path d="M54 160H146L134 212Q132 220 122 220H78Q68 220 66 212Z" fill={body} />
+      <path d="M54 160H146L143.5 171H56.5Z" fill="#000" opacity="0.1" />
+      <path d="M44 150q56 14 112 0v9q0 6-6 7-50 10-100 0-6-1-6-7Z" fill={rim} />
+      <Trim skin={skin} />
+    </>
+  )
+}
+
 const WHOLE: View = [0, 0, 200, 230]
 const POT_ONLY: View = [10, 114, 180, 118]
 
@@ -223,7 +244,6 @@ const POT_ONLY: View = [10, 114, 180, 118]
  * Xếp lớp từ dưới lên: hiệu ứng khuất, đất, cây, thân chậu, hiệu ứng phía trước.
  */
 export const Pot = memo(function Pot({ species, stage = 0, skin = 'pot-clay', bare, className = '' }: { species?: Species; stage?: Stage; skin?: string; bare?: boolean; className?: string }) {
-  const { body, rim } = SKINS[skin] ?? SKINS['pot-clay']!
   const view = bare ? POT_ONLY : WHOLE
   const [back, front] = useMemo(() => {
     const effects = [POT_EFFECTS[skin], species && plantEffect(species.rarity, stage)]
@@ -235,8 +255,7 @@ export const Pot = memo(function Pot({ species, stage = 0, skin = 'pot-clay', ba
       <span className="pot-frame" role="img" aria-label={species ? `Chậu ${species.name}` : 'Chậu trống'} style={{ '--ratio': view[2] / view[3] } as React.CSSProperties}>
         {back.length > 0 && <MotionCanvas painters={back} view={view} className="pot-fx" />}
         <svg {...svg} aria-hidden>
-          <ellipse cx="100" cy="220" rx="62" ry="8" fill="#000" opacity="0.15" />
-          <ellipse cx="100" cy="150" rx="48" ry="8" fill="#6b4430" />
+          <Soil />
         </svg>
         {species && (
           // Lớp riêng cho cây: đung đưa và "vươn vai" mà không phải vẽ lại hình.
@@ -247,10 +266,7 @@ export const Pot = memo(function Pot({ species, stage = 0, skin = 'pot-clay', ba
           </span>
         )}
         <svg {...svg} aria-hidden>
-          <path d="M54 160H146L134 212Q132 220 122 220H78Q68 220 66 212Z" fill={body} />
-          <path d="M54 160H146L143.5 171H56.5Z" fill="#000" opacity="0.1" />
-          <path d="M44 150q56 14 112 0v9q0 6-6 7-50 10-100 0-6-1-6-7Z" fill={rim} />
-          <Trim skin={skin} />
+          <PotFront skin={skin} />
         </svg>
         {front.length > 0 && <MotionCanvas painters={front} view={view} className="pot-fx" />}
       </span>

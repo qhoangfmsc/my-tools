@@ -8,12 +8,14 @@ import { periodOf, placeOf, SKY_NAMES } from '../shared/weather'
 import { freeSpinIn } from '../shared/wheel'
 import { cheer, CHEER_MS, type Care as CareKind } from './art/cheer'
 import type { Painter, View } from '../../../core/renderer/motion/canvas'
+import { setFrameRate } from '../../../core/renderer/motion/clock'
 import { MotionCanvas } from '../../../core/renderer/motion/MotionCanvas'
 import { Pot } from './art/Pot'
 import { Room } from './art/Room'
 import { Thermometer } from './art/Thermometer'
 import { CanIcon, FertilizerIcon } from './art/Tools'
 import { duration, skyEmoji } from './format'
+import { Music } from './Music'
 import { Album } from './popups/Album'
 import { Bag } from './popups/Bag'
 import { Coin, RarityTag } from './popups/bits'
@@ -154,6 +156,12 @@ function Controls({ plant, now, onWater, onBoost }: { plant: Plant; now: number;
 
 export function Game() {
   const { garden, forecast, popup, loot, act, loadWeather } = useGarden()
+  const fps = useGarden((s) => s.options.fps)
+  // Độ mượt đã chọn chỉ áp dụng khi đang ở vườn.
+  useEffect(() => {
+    setFrameRate(fps)
+    return () => setFrameRate(null)
+  }, [fps])
   const now = useNow()
   const [pouring, setPouring] = useState(false)
   const [burst, setBurst] = useState<Painter[] | null>(null)
@@ -196,31 +204,36 @@ export function Game() {
     delight('feed', stageOf(plant, Date.now()))
   }
   const Open = popup && POPUPS[popup]
+  // Có cửa sổ che lên thì cảnh phía sau đứng yên. Trừ Cài đặt: ở đó đang đo máy và thử độ mượt.
+  const covered = Boolean((popup && popup !== 'settings') || loot) || undefined
 
   return (
     <div className="card relative min-h-0 flex-1 overflow-hidden">
-      <Room period={periodOf(new Date(now).getHours())} sky={forecast?.now.sky ?? 'clear'} decor={garden.decor} />
-      <div className="absolute inset-0 flex flex-col items-center justify-end gap-1 px-2 pb-2">
-        <div className="flex min-h-0 w-full flex-1 items-end justify-center">
-          {/* Khung giữ đúng tỉ lệ chậu để bình tưới luôn rót trúng. */}
-          <div ref={frame} className="relative aspect-[200/230] h-[min(100%,310px)] max-w-full">
-            <button type="button" aria-label="Lay chậu cây" className="block size-full cursor-pointer" onClick={shake}>
-              <Pot species={species} stage={plant ? stageOf(plant, now) : 0} skin={garden.decor.pot} className="size-full" />
-            </button>
-            {burst && <MotionCanvas painters={burst} view={FRAME} className="pot-fx" />}
-            {pouring && <WateringCan />}
+      <div data-still={covered} className="garden-scene contents">
+        <Room period={periodOf(new Date(now).getHours())} sky={forecast?.now.sky ?? 'clear'} decor={garden.decor} />
+        <div className="absolute inset-0 flex flex-col items-center justify-end gap-1 px-2 pb-2">
+          <div className="flex min-h-0 w-full flex-1 items-end justify-center">
+            {/* Khung giữ đúng tỉ lệ chậu để bình tưới luôn rót trúng. */}
+            <div ref={frame} className="relative aspect-[200/230] h-[min(100%,310px)] max-w-full">
+              <button type="button" aria-label="Lay chậu cây" className="block size-full cursor-pointer" onClick={shake}>
+                <Pot species={species} stage={plant ? stageOf(plant, now) : 0} skin={garden.decor.pot} className="size-full" />
+              </button>
+              {burst && <MotionCanvas painters={burst} view={FRAME} className="pot-fx" />}
+              {pouring && <WateringCan />}
+            </div>
           </div>
+          {plant ? <Controls plant={plant} now={now} onWater={() => void water()} onBoost={() => void boost()} /> : (
+            <>
+              <p className="garden-ink text-center text-[12px]">
+                {garden.bag.length ? `Chậu trống · còn ${garden.bag.length} hạt` : 'Chậu trống và túi hết hạt'}
+              </p>
+              <Care label="Gieo hạt" caption={garden.bag.length ? 'Gieo hạt' : 'Nhặt hạt rồi gieo'} onClick={() => void act({ type: 'sow' })}><span className="text-[26px]">🌱</span></Care>
+            </>
+          )}
         </div>
-        {plant ? <Controls plant={plant} now={now} onWater={() => void water()} onBoost={() => void boost()} /> : (
-          <>
-            <p className="garden-ink text-center text-[12px]">
-              {garden.bag.length ? `Chậu trống · còn ${garden.bag.length} hạt` : 'Chậu trống và túi hết hạt'}
-            </p>
-            <Care label="Gieo hạt" caption={garden.bag.length ? 'Gieo hạt' : 'Nhặt hạt rồi gieo'} onClick={() => void act({ type: 'sow' })}><span className="text-[26px]">🌱</span></Care>
-          </>
-        )}
       </div>
       <Corners now={now} />
+      <Music />
       {Open && <Open />}
       {loot && <Reward loot={loot} />}
     </div>

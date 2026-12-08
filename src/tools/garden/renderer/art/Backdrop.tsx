@@ -1,7 +1,6 @@
 /** Bầu trời nhìn qua cửa sổ: đổi theo buổi trong ngày và thời tiết. Cả khung trời vẽ trên một canvas. */
 import { useMemo } from 'react'
 import { breath, cycle, sprite, times, track, type Painter } from '../../../../core/renderer/motion/canvas'
-import { SLOW_FPS } from '../../../../core/renderer/motion/clock'
 import { MotionCanvas } from '../../../../core/renderer/motion/MotionCanvas'
 import type { Period, Sky } from '../../shared/weather'
 
@@ -138,14 +137,15 @@ const fog: Painter = (g, t, { width, height }) => {
   g.drawImage(band, shift - 0.2 * width, 0.25 * height, 1.4 * width, 0.55 * height)
 }
 
-export function Backdrop({ period, sky }: { period: Period; sky: Sky }) {
+/** Màu trời và các nét vẽ của một buổi, một kiểu thời tiết. */
+export function skyScene(period: Period, sky: Sky): { colors: [string, string]; painters: Painter[] } {
   const night = period === 'night'
   const wet = sky === 'rain' || sky === 'storm'
   const overcast = wet || sky === 'fog' || sky === 'snow'
-  const [top, bottom] = overcast ? (night ? ['#222844', '#4a5170'] : ['#93a9bd', '#dbe4ea']) : SKIES[period]
-  const painters = useMemo(() => {
-    const cloud = night ? '#8089b8' : overcast ? '#eef2f5' : '#fff'
-    return [
+  const cloud = night ? '#8089b8' : overcast ? '#eef2f5' : '#fff'
+  return {
+    colors: overcast ? (night ? ['#222844', '#4a5170'] : ['#93a9bd', '#dbe4ea']) : SKIES[period],
+    painters: [
       ...(night && !overcast ? [stars()] : []),
       ...(overcast ? [] : [sunOrMoon(period)]),
       clouds(sky === 'clear' ? FAIR : [...FAIR, ...MORE], cloud),
@@ -154,11 +154,15 @@ export function Backdrop({ period, sky }: { period: Period; sky: Sky }) {
       ...(sky === 'storm' ? [flash] : []),
       ...(sky === 'fog' ? [fog] : [])
     ]
-  }, [period, sky, night, wet, overcast])
+  }
+}
+
+export function Backdrop({ period, sky }: { period: Period; sky: Sky }) {
+  const { colors: [top, bottom], painters } = useMemo(() => skyScene(period, sky), [period, sky])
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: `linear-gradient(${top}, ${bottom})` }}>
       {/* Mây và nắng trôi chậm nên vẽ thưa; mưa, tuyết thì cần đủ nhịp. */}
-      <MotionCanvas painters={painters} rate={wet || sky === 'snow' ? undefined : SLOW_FPS} />
+      <MotionCanvas painters={painters} slow={sky !== 'rain' && sky !== 'storm' && sky !== 'snow'} />
     </div>
   )
 }

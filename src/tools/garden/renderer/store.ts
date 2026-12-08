@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { errorText, reportError } from '../../../core/renderer/store'
 import { EMPTY, type Action, type Garden, type Loot } from '../shared/game'
+import { DEFAULT_OPTIONS, type Options } from '../shared/options'
 import { HERE, type Forecast } from '../shared/weather'
 import { api } from './api'
 
@@ -9,6 +10,9 @@ export type PopupName = 'checkin' | 'wheel' | 'shop' | 'album' | 'bag' | 'weathe
 
 interface State {
   garden: Garden
+  options: Options
+  /** Đổi tuỳ chỉnh: hiện ngay rồi mới lưu. */
+  change(patch: Partial<Options>): Promise<void>
   /** Cửa sổ nhỏ đang mở trên màn game. */
   popup: PopupName | null
   /** Quà đang khoe. */
@@ -28,6 +32,7 @@ interface State {
 
 export const useGarden = create<State>((set, get) => ({
   garden: EMPTY,
+  options: DEFAULT_OPTIONS,
   popup: null,
   loot: null,
   forecast: null,
@@ -35,14 +40,25 @@ export const useGarden = create<State>((set, get) => ({
   loading: false,
 
   async init() {
-    const garden = await api.state.get()
+    const [garden, options] = await Promise.all([api.state.get(), api.options.get()])
     // Lần đầu vào vườn thì có quà là cây đầu tiên.
-    set({ garden, loot: garden.loot })
+    set({ garden, options, loot: garden.loot })
+    // Chăm cây từ widget thì màn vườn cũng đổi theo, có quà (lên cấp) thì khoe.
+    api.onChange((next) => set({ garden: next, ...(next.loot ? { loot: next.loot } : {}) }))
     // Không chờ: mất mạng thì vườn vẫn mở được.
     void get().loadWeather()
   },
 
   open: (popup) => set({ popup }),
+
+  async change(patch) {
+    set({ options: { ...get().options, ...patch } })
+    try {
+      await api.options.set(patch)
+    } catch (error) {
+      reportError(error)
+    }
+  },
   show: (loot) => set({ loot }),
 
   async act(action, quiet = false) {

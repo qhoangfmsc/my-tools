@@ -10,6 +10,7 @@ import { garden } from '../info'
 import { decorById } from '../shared/catalog'
 import { dateKey, within } from '../../../core/shared/date'
 import { EMPTY, growMs, isRipe, waterCut, type Garden } from '../shared/game'
+import { createOptions } from './options'
 import { gardenSchema } from './schema'
 
 const MINUTE = 60_000
@@ -67,12 +68,14 @@ export function dueNotice(state: Garden, sent: Sent, now: number): { kind: Kind;
 export function startReminder(context: BackgroundContext): ToolInstance {
   // Chỉ đọc vườn; sổ đã gửi nằm ở khoá riêng.
   const store = new SettingsStore<Garden>(garden.id, gardenSchema, EMPTY)
+  const options = createOptions()
   return start<Sent>(context, {
     key: `${garden.id}-remind`,
     schema: sentSchema,
     empty: NONE,
     first: 30_000,
     async due(sent, now) {
+      if (!(await options.load()).notify) return null
       const state = await store.load()
       const notice = dueNotice(state, sent, now.getTime())
       // Thú cưng là đứa lên tiếng.

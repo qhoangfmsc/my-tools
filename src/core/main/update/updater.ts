@@ -62,8 +62,9 @@ export class Updater {
     return this.status()
   }
 
-  install(): void {
-    if (this.state !== 'available' && this.state !== 'failed') return
+  /** `rebuild`: đóng gói lại dù mã nguồn không đổi, ví dụ máy vừa có thêm công cụ để gắn widget. */
+  install(rebuild = false): void {
+    if (this.state !== 'available' && this.state !== 'failed' && !(rebuild && this.state === 'current')) return
     const logFile = join(app.getPath('userData'), 'update.log')
     const log = openSync(logFile, 'w')
     // Script tự đọc cấu hình của dự án, không thừa hưởng cấu hình của bản đang chạy.

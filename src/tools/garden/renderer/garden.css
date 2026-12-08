@@ -13,6 +13,14 @@
   /* Chữ và icon đặt thẳng lên phòng, không khung: viền sáng mờ cho dễ đọc trên mọi màu tường. */
   .garden-ink { @apply font-bold text-[#46302a]; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 8px rgb(255 255 255 / 0.7); }
   .garden-icon { @apply relative grid size-8 shrink-0 cursor-pointer place-items-center text-[19px] leading-none; }
+  /* Công tắc bật/tắt: núm tròn ngủ gật khi tắt, nảy mầm khi bật. */
+  .garden-switch { @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[#e8dfcc] transition-colors checked:bg-[#8fce74]; }
+  .garden-switch::before {
+    content: '💤'; @apply absolute top-0.5 left-0.5 grid size-5 place-items-center rounded-full bg-white text-[11px] leading-none shadow-md;
+    transition: translate 0.28s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+  .garden-switch:checked::before { content: '🌱'; translate: 20px 0; }
+  .garden-switch:active::before { scale: 1.12 0.92; }
   /* Nút trong cửa sổ nhỏ. */
   .garden-button { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold text-white transition hover:brightness-105 active:translate-y-px disabled:cursor-default disabled:opacity-50; }
 }
@@ -44,6 +52,8 @@
 .pot-box { display: grid; place-items: center; container-type: size; overflow: clip; }
 .pot-frame { position: relative; width: min(100cqw, calc(100cqh * var(--ratio))); aspect-ratio: var(--ratio); }
 .pot-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Cảnh chính: vật chuyển động nằm lớp riêng, khỏi vẽ lại cả phòng mỗi khung. Chậu nhỏ trong tiệm, sổ thì không, để đỡ tốn bộ nhớ. */
+.garden-scene :is(.pot-grow, .pot-sway, .pot-fx) { will-change: transform; }
 /* Gốc cây ở (100, 150) trong khung 200×230. */
 .pot-grow, .pot-sway { position: absolute; inset: 0; transform-origin: 50% 65.2%; }
 .pot-sway { animation: pot-sway 4s ease-in-out infinite alternate; }
@@ -54,4 +64,5 @@
   .garden-confetti { display: none; }
   .garden-z { animation: none; opacity: 1; }
   .garden-wheel { transition: none; }
+  .garden-switch::before { transition: none; }
 }

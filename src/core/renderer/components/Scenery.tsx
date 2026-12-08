@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Effect } from '../../shared/types'
 import { nextQuestion } from '../places'
 import { useCore } from '../store'
 import { SCENES } from './effects'
 import { GlobeLogo } from './GlobeLogo'
 
 /** Đầu trang chủ: cảnh theo hiệu ứng đang chọn và Globe hỏi thăm. Bấm vào Globe để nó đáp lại và hỏi câu khác. */
-export function Scenery() {
-  const scene = SCENES[useCore((s) => s.settings.effect)]
+export function Scenery({ effect }: { /** Xem trước một hiệu ứng khác hiệu ứng đang dùng. */ effect?: Effect }) {
+  const selected = useCore((s) => s.settings.effect)
+  const scene = SCENES[effect ?? selected]
   const [question, setQuestion] = useState(() => nextQuestion())
   // Bấm vào: Globe nhô lên, cười tít mắt một lát rồi trở lại bình thường.
   const [happy, setHappy] = useState(false)

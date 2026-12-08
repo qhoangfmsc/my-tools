@@ -2,7 +2,7 @@
  * Vẽ hiệu ứng lên canvas theo nhịp chung. Mỗi nét vẽ là một hàm của thời gian, không giữ trạng thái;
  * hình phức tạp vẽ một lần thành "con dấu" (sprite) rồi dán lại, như game vẫn làm.
  */
-import { onFrame } from './clock'
+import { isStill, onFrame, slowFps } from './clock'
 
 /** Phần khung đang được nhìn: [x, y, rộng, cao]. */
 export type View = readonly [number, number, number, number]
@@ -12,10 +12,10 @@ export type Painter = (g: CanvasRenderingContext2D, t: number, box: Box) => void
 
 /**
  * Cho `painters` chạy trên canvas tới khi gọi hàm trả về. Có `view` thì vẽ theo toạ độ đó, không thì theo
- * điểm ảnh CSS của canvas. `rate`: vẽ tối đa bấy nhiêu khung mỗi giây, cho cảnh trôi chậm.
+ * điểm ảnh CSS của canvas. `slow`: vẽ thưa hơn, cho cảnh trôi chậm.
  * Bật "giảm chuyển động" thì chỉ vẽ một hình đứng yên.
  */
-export function animate(canvas: HTMLCanvasElement, painters: readonly Painter[], view?: View, rate?: number): () => void {
+export function animate(canvas: HTMLCanvasElement, painters: readonly Painter[], view?: View, slow?: boolean): () => void {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let size: Box = { width: 0, height: 0 }
   let visible = true
@@ -50,8 +50,8 @@ export function animate(canvas: HTMLCanvasElement, painters: readonly Painter[],
   let drawn = -1
   const release = still ? undefined : onFrame((t) => {
     // Làm tròn theo mốc chung để các lớp thưa cùng vẽ ở một khung.
-    const slot = rate ? Math.floor(t * rate) : t
-    if (slot === drawn) return
+    const slot = slow ? Math.floor(t * slowFps()) : t
+    if (slot === drawn || isStill(canvas)) return
     drawn = slot
     draw(t)
   })

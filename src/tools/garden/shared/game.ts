@@ -54,6 +54,8 @@ export interface Garden {
   plant: Plant | null
   /** Hạt chờ gieo, theo thứ tự nhận được. */
   bag: string[]
+  /** Loại người chơi chọn gieo kế tiếp; null (mặc định, và sau mỗi lần gieo) là hạt đầu túi. */
+  picked: string | null
   /** Loại đã trồng xong: số cây đã trồng và số cây đã đem đổi. */
   album: Record<string, { grown: number; traded: number }>
   gold: number
@@ -83,6 +85,7 @@ export const EMPTY: Garden = {
   since: 0,
   plant: null,
   bag: [],
+  picked: null,
   album: {},
   gold: 0,
   gems: 0,
@@ -103,8 +106,10 @@ export type Action =
   | { type: 'water' }
   | { type: 'fertilize' }
   | { type: 'harvest' }
-  /** Gieo hạt đầu túi; túi trống thì nhặt được một hạt Common. */
+  /** Gieo hạt đã chọn, không chọn thì hạt đầu túi; túi trống thì nhặt được một hạt Common. */
   | { type: 'sow' }
+  /** Chọn hạt gieo kế tiếp. */
+  | { type: 'pick'; species: string }
   | { type: 'trade'; species: string }
   | { type: 'checkin' }
   | { type: 'makeup' }
@@ -223,6 +228,10 @@ function receive(state: Garden, from: Loot['from'], rewards: Reward[], random: (
   }
 }
 
+/** Vị trí trong túi của hạt sẽ được gieo kế tiếp; -1 là túi trống. */
+export const nextSeedAt = ({ bag, picked }: Pick<Garden, 'bag' | 'picked'>) =>
+  picked && bag.includes(picked) ? bag.indexOf(picked) : bag.length ? 0 : -1
+
 const planted = (species: string, now: number): Plant => ({ species, planted: now, bonus: 0, watered: 0 })
 
 function ripeness(state: Garden, now: number) {
@@ -279,9 +288,14 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
     }
     case 'sow': {
       if (state.plant) throw new Error('Chậu đang có cây rồi')
-      const [next = pickOf('common', random), ...bag] = state.bag
-      return { ...state, bag, plant: planted(next, now) }
+      const at = nextSeedAt(state)
+      const species = state.bag[at] ?? pickOf('common', random)
+      // Chọn chỉ cho một lần: gieo xong lại theo thứ tự trong túi.
+      return { ...state, bag: state.bag.filter((_, i) => i !== at), picked: null, plant: planted(species, now) }
     }
+    case 'pick':
+      if (!state.bag.includes(action.species)) throw new Error('Trong túi không có hạt này')
+      return { ...state, picked: action.species }
     case 'trade': {
       const species = speciesById.get(action.species)
       const target = species && nextRarity(species.rarity)

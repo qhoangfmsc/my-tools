@@ -18,6 +18,8 @@ npm run db:migrate
 IDENTITY="$(bash scripts/signing.sh)"
 npm run package
 codesign --force --deep --timestamp=none --sign "$IDENTITY" "$BUILT"
+# Máy có Xcode và chứng chỉ Apple thì gắn thêm widget (ký lại bằng chứng chỉ đó); không thì thôi.
+bash scripts/widget-mac.sh "$BUILT" || [ $? -eq 3 ]
 codesign --verify --deep "$BUILT"
 
 # App dùng model trong thư mục dữ liệu, không phụ thuộc thư mục dự án.
@@ -53,4 +55,6 @@ rm -rf "$TARGET"
 # Chuyển hẳn đi để máy chỉ có một bản, tránh macOS lẫn quyền giữa hai bản.
 mv "$BUILT" "$TARGET"
 open "$TARGET"
+# Báo cho macOS biết có widget mới.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$TARGET" || true
 echo "Đã cài: $TARGET"

@@ -1,9 +1,11 @@
+import type { Effect } from '../../shared/types'
 import { useCore } from '../store'
 import { FLIGHTS } from './flights'
 
 /** Màn chuyển cảnh: đi tới "vùng đất" của mini app sắp mở, theo hiệu ứng đang chọn. Phủ kín khung app. */
-export function Flight({ name, place, icon }: { name: string; place?: string; icon?: string }) {
-  const scene = FLIGHTS[useCore((s) => s.settings.effect)]
+export function Flight({ name, place, icon, effect }: { name: string; place?: string; icon?: string; effect?: Effect }) {
+  const selected = useCore((s) => s.settings.effect)
+  const scene = FLIGHTS[effect ?? selected]
   const [soil, grass] = scene.island
   return (
     <div role="status" aria-live="polite" className="flight absolute inset-0 z-50 grid place-content-center justify-items-center gap-3 overflow-hidden px-4"

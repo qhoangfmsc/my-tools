@@ -29,7 +29,7 @@ export interface CoreApi {
   storage: { size(): Promise<StorageSize> }
   update: {
     check(): Promise<UpdateStatus>
-    install(): Promise<void>
+    install(rebuild?: boolean): Promise<void>
   }
   system: {
     /** Tài nguyên app đang dùng; xem `UsagePanel`. */

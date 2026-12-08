@@ -1,4 +1,4 @@
-import { onFrame, SLOW_FPS } from './clock'
+import { isStill, onFrame, slowFps } from './clock'
 
 /**
  * Chuyển động CSS lặp mãi bắt máy vẽ theo tần số màn hình (tới 120 khung/giây). Ở đây app giữ chúng đứng yên
@@ -17,9 +17,11 @@ export function steadyCss(): void {
         held.delete(animation)
         continue
       }
+      if (isStill(target)) continue
       // Nét bên trong SVG đổi là phải vẽ lại cả hình, đắt hơn hẳn trượt một lớp: đẩy thưa hơn.
       const redraws = target instanceof SVGElement && !(target instanceof SVGSVGElement)
-      const time = (redraws ? Math.floor(seconds * SLOW_FPS) / SLOW_FPS : seconds) * 1000
+      const slow = slowFps()
+      const time = (redraws ? Math.floor(seconds * slow) / slow : seconds) * 1000
       if (animation.currentTime !== time) animation.currentTime = time
     }
     if (!held.size) {

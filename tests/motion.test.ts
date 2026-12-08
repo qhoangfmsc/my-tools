@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FPS, fpsFor, IDLE_MS } from '../src/core/renderer/motion/clock'
+import { FPS, fpsFor, IDLE_MS, SLOW_FPS, slowFpsFor } from '../src/core/renderer/motion/clock'
 import { parseFootprint } from '../src/core/shared/usage'
 
 describe('nhịp chuyển động chung', () => {
@@ -9,6 +9,15 @@ describe('nhịp chuyển động chung', () => {
     expect(fpsFor({ shown: true, focused: false, idle: 0 })).toBe(FPS.away)
     expect(FPS.active).toBeGreaterThan(FPS.watching)
     expect(FPS.watching).toBeGreaterThan(FPS.away)
+  })
+
+  it('người dùng tự chọn độ mượt thì giữ số đó khi đang nhìn, ẩn hay sang app khác vẫn tiết kiệm', () => {
+    expect(fpsFor({ shown: true, focused: true, idle: IDLE_MS, rate: 60 })).toBe(60)
+    expect(fpsFor({ shown: true, focused: false, idle: 0, rate: 60 })).toBe(FPS.away)
+    expect(fpsFor({ shown: false, focused: true, idle: 0, rate: 60 })).toBe(0)
+    expect(slowFpsFor(null)).toBe(SLOW_FPS)
+    expect(slowFpsFor(15)).toBe(SLOW_FPS)
+    expect(slowFpsFor(60)).toBe(30)
   })
 
   it('ẩn cửa sổ thì dừng hẳn', () => {

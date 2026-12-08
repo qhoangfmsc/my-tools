@@ -8,6 +8,7 @@ import { periodOf } from '../../shared/weather'
 import { span } from '../format'
 import { useGarden, useNow } from '../store'
 import { Popup, Tabs } from './bits'
+import { OptionsTab } from './OptionsTab'
 
 function Rows({ rows }: { rows: readonly (readonly [string, string])[] }) {
   return (
@@ -27,7 +28,7 @@ const glow = (rarity?: Rarity) => (!rarity || rarity === 'common' || rarity === 
 export function Settings() {
   const { garden, forecast, act, open } = useGarden()
   const now = useNow()
-  const [tab, setTab] = useState<'garden' | 'machine'>('garden')
+  const [tab, setTab] = useState<'garden' | 'options' | 'machine'>('garden')
   const [sure, setSure] = useState(false)
   const reset = async () => {
     if (await act({ type: 'reset' })) open(null)
@@ -39,8 +40,8 @@ export function Settings() {
   const plant = garden.plant && speciesById.get(garden.plant.species)!
   return (
     <Popup title="Vườn của bạn" tall>
-      <Tabs items={[['garden', '🌱 Vườn'], ['machine', '📊 Máy đang tốn']] as const} current={tab} onSelect={setTab} />
-      {tab === 'machine' ? (
+      <Tabs items={[['garden', '🌱 Vườn'], ['options', '🎛️ Tuỳ chỉnh'], ['machine', '📊 Máy']] as const} current={tab} onSelect={setTab} />
+      {tab === 'options' ? <OptionsTab /> : tab === 'machine' ? (
         <>
           <UsagePanel />
           <p className="mt-3 mb-1.5 text-[12px] font-bold">Đang chạy trong vườn</p>
