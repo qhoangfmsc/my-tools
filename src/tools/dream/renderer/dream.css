@@ -1,0 +1,51 @@
+/* Truyện tranh động của Nhật ký giấc mơ. */
+.dm-panel { transition: opacity 0.45s ease, translate 0.45s ease; }
+.dm-hidden { opacity: 0; translate: 0 14px; }
+.dm-turn { animation: dm-turn 0.4s ease; }
+.dm-pop { transform-box: fill-box; transform-origin: center; animation: dm-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.dm-sfx { transform-box: fill-box; transform-origin: center; animation: dm-sfx 0.7s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+/* Viền trắng và bóng đổ tách phần tràn khung khỏi trang, nhìn như bật ra ngoài. */
+.dm-popout { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(3px 6px 4px rgb(20 10 36 / 0.45)); }
+
+.dm-bay, .dm-troi, .dm-nhap, .dm-quay, .dm-lac, .dm-breathe, .dm-run, .dm-blink { transform-box: fill-box; transform-origin: center; }
+.dm-bay { animation: dm-bay 3s ease-in-out infinite; }
+.dm-troi { animation: dm-troi 7s ease-in-out infinite alternate; }
+.dm-nhap { animation: dm-nhap 1.6s ease-in-out infinite; }
+.dm-quay { animation: dm-quay 9s linear infinite; }
+.dm-lac { animation: dm-lac 2.4s ease-in-out infinite; }
+.dm-breathe { transform-origin: bottom; animation: dm-breathe 3.4s ease-in-out infinite; }
+.dm-run { animation: dm-run 0.4s ease-in-out infinite; }
+.dm-blink { animation: dm-blink 4.2s infinite; }
+.dm-rung { animation: dm-rung 0.5s linear 2; }
+.dm-zoom { transform-origin: 50% 50%; transform-box: view-box; animation: dm-zoom 4s ease-out both; }
+.dm-rain { animation: dm-rain 0.8s linear infinite; }
+.dm-snow { animation: dm-snow 6s linear infinite; }
+.dm-flash { animation: dm-flash 1.4s ease-out 2 both; }
+.dm-haze { opacity: 0.25; animation: dm-haze 4s ease-in-out infinite alternate; }
+
+/* Ảnh thu nhỏ và khung chưa hiện đứng yên, đỡ tốn máy. */
+.dm-still *, .dm-hidden * { animation: none !important; }
+.dm-still .dm-flash, .dm-hidden .dm-flash { opacity: 0; }
+
+@keyframes dm-turn { from { opacity: 0; scale: 0.97; } }
+@keyframes dm-pop { from { opacity: 0; scale: 0.5; } }
+@keyframes dm-sfx { from { opacity: 0; scale: 2.2; } }
+@keyframes dm-bay { 50% { translate: 0 -8px; } }
+@keyframes dm-troi { from { translate: -14px 0; } to { translate: 14px 0; } }
+@keyframes dm-nhap { 50% { opacity: 0.35; } }
+@keyframes dm-quay { to { rotate: 360deg; } }
+@keyframes dm-lac { 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
+@keyframes dm-breathe { 50% { scale: 1 1.015; } }
+@keyframes dm-run { 50% { translate: 0 -6px; } }
+@keyframes dm-blink { 0%, 93%, 100% { scale: 1 1; } 96% { scale: 1 0.1; } }
+@keyframes dm-rung { 20% { translate: -7px 3px; } 40% { translate: 6px -4px; } 60% { translate: -5px -2px; } 80% { translate: 4px 3px; } }
+@keyframes dm-zoom { to { scale: 1.14; } }
+@keyframes dm-rain { from { translate: 8px -30px; } to { translate: -8px 30px; } }
+@keyframes dm-snow { from { translate: 0 -40px; } to { translate: 14px 40px; } }
+@keyframes dm-flash { 0%, 100% { opacity: 0; } 12% { opacity: 0.85; } }
+@keyframes dm-haze { to { opacity: 0.05; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='dm-'] { animation: none !important; }
+  .dm-flash { opacity: 0; }
+}

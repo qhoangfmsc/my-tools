@@ -6,5 +6,6 @@ import { composeMain } from './compose/main'
 import { gardenMain } from './garden/main'
 import { interviewMain } from './interview/main'
 import { voiceAssistantMain } from './voice-assistant/main'
+import { dreamMain } from './dream/main'
 
-export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain, aptisMain, composeMain, gardenMain]
+export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain, aptisMain, composeMain, gardenMain, dreamMain]

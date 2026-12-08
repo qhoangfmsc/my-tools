@@ -7,6 +7,8 @@ export interface AIRequest {
   prompt: string
   /** Ghi đè model mặc định cho request này. */
   model?: string
+  /** Ảnh gửi kèm lời nhắc (base64). */
+  images?: { mediaType: 'image/jpeg' | 'image/png'; data: string }[]
   onDelta: (text: string) => void
 }
 
@@ -15,6 +17,8 @@ export interface AIResponse {
   /** Tên model thật mà CLI đã dùng. */
   model: string | null
   claudeSessionId: string
+  /** Số token của riêng lượt này; `input` gồm cả phần đọc và ghi bộ nhớ đệm. */
+  usage: { input: number; output: number }
 }
 
 export interface AIProvider {
@@ -180,7 +184,9 @@ export class ClaudeProvider implements AIProvider {
         turn.reject(new Error(`Claude: ${detail}`))
       } else {
         live.sessionId = event.session_id ?? live.sessionId
-        turn.resolve({ text: event.result || turn.streamed, model: turn.model, claudeSessionId: live.sessionId })
+        const used = event.usage ?? {}
+        const input = (used.input_tokens ?? 0) + (used.cache_creation_input_tokens ?? 0) + (used.cache_read_input_tokens ?? 0)
+        turn.resolve({ text: event.result || turn.streamed, model: turn.model, claudeSessionId: live.sessionId, usage: { input, output: used.output_tokens ?? 0 } })
       }
     }
   }
@@ -201,9 +207,10 @@ export class ClaudeProvider implements AIProvider {
         resolve: (r) => (clearTimeout(timer), resolve(r)),
         reject: (e) => (clearTimeout(timer), reject(e))
       }
-      live.child.stdin.write(
-        JSON.stringify({ type: 'user', message: { role: 'user', content: request.prompt } }) + '\n'
-      )
+      const content = request.images?.length
+        ? [...request.images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.data } })), { type: 'text', text: request.prompt }]
+        : request.prompt
+      live.child.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n')
     })
   }
 

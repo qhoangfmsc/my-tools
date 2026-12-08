@@ -6,5 +6,6 @@ import { composeRenderer } from './compose/renderer'
 import { gardenRenderer } from './garden/renderer'
 import { interviewRenderer } from './interview/renderer'
 import { voiceAssistantRenderer } from './voice-assistant/renderer'
+import { dreamRenderer } from './dream/renderer'
 
-export const rendererTools: RendererTool[] = [voiceAssistantRenderer, interviewRenderer, avatarRenderer, aptisRenderer, composeRenderer, gardenRenderer]
+export const rendererTools: RendererTool[] = [voiceAssistantRenderer, interviewRenderer, avatarRenderer, aptisRenderer, composeRenderer, gardenRenderer, dreamRenderer]

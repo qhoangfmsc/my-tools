@@ -33,6 +33,7 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 | `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; khung cha `relative`; Esc xử lý ở `escape()` |
 | `UsagePanel.tsx` | xem app tốn CPU/GPU/RAM | xem `effects.md` |
 | `AutoIcon.tsx` | icon bật/tắt chế độ tự động | |
+| `ClaudeUsage.tsx` | xem gói Claude đã dùng bao nhiêu | `load` gọi `claudeUsage()` ở `core/main/ai/claude-usage.ts` qua IPC; không tốn token |
 
 ## Cài đặt (`components/settings.tsx`)
 `Section`, `Field`, `ShortcutSection` + `ShortcutField`, `DiagnosticsSection`.

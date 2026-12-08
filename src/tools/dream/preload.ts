@@ -1,0 +1,35 @@
+import { call, subscribe } from '../../core/preload/bridge'
+import { toolChannel } from '../../core/shared/tool'
+import { dream } from './info'
+import type { DreamApi } from './shared/api'
+
+const invoke = (name: string, ...args: unknown[]) => call(toolChannel(dream.id, name), ...args)
+
+export const dreamBridge: DreamApi = {
+  dreams: {
+    list: () => invoke('dreams:list'),
+    create: () => invoke('dreams:create'),
+    rename: (id, title) => invoke('dreams:rename', id, title),
+    pin: (id, pinned) => invoke('dreams:pin', id, pinned),
+    delete: (id) => invoke('dreams:delete', id)
+  },
+  parts: {
+    add: (dreamId) => invoke('parts:add', dreamId),
+    setText: (dreamId, partId, text) => invoke('parts:setText', dreamId, partId, text),
+    remove: (dreamId, partId) => invoke('parts:remove', dreamId, partId),
+    draw: (dreamId, partId, fix) => invoke('parts:draw', dreamId, partId, fix),
+    cancel: () => invoke('parts:cancel')
+  },
+  images: {
+    add: (dreamId, partId, data) => invoke('images:add', dreamId, partId, data),
+    note: (dreamId, partId, imageId, note) => invoke('images:note', dreamId, partId, imageId, note),
+    remove: (dreamId, partId, imageId) => invoke('images:remove', dreamId, partId, imageId),
+    read: (imageId) => invoke('images:read', imageId)
+  },
+  settings: {
+    get: () => invoke('settings:get'),
+    update: (patch) => invoke('settings:update', patch)
+  },
+  usage: () => invoke('usage:get'),
+  onProgress: (listener) => subscribe(toolChannel(dream.id, 'event'), listener)
+}

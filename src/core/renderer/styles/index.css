@@ -3,6 +3,7 @@
 @import "../../../tools/voice-assistant/renderer/styles.css";
 @import "../../../tools/compose/renderer/compose.css";
 @import "../../../tools/garden/renderer/garden.css";
+@import "../../../tools/dream/renderer/dream.css";
 
 /* Giao diện của tool nằm ngoài thư mục gốc của Vite nên phải chỉ cho Tailwind quét. */
 @source "../../../tools";

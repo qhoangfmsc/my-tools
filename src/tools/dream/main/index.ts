@@ -1,0 +1,129 @@
+import { z } from 'zod'
+import { claudeUsage } from '../../../core/main/ai/claude-usage'
+import { SettingsStore } from '../../../core/main/database/settings-store'
+import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
+import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
+import { dream as info } from '../info'
+import { library, lookSchema, mergeCast, snapshot } from '../shared/story'
+import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
+import { createArtist } from './draw'
+import { dreams, images, newPart, partOf } from './repository'
+
+const id = z.string().uuid()
+// Nhân vật tự tạo không có phần phụ kiện kỳ ảo.
+const ownLook = lookSchema.transform((look) => ({ ...look, extra: 'khong' as const }))
+const role = z.object({ id: z.string().regex(/^nv-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook })
+const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS) })
+/** Bản đọc từ máy giữ nguyên phụ kiện cũ, để còn chụp lại cho truyện đã vẽ. */
+const storedSchema = settingsSchema.extend({ me: lookSchema })
+
+/** Truyện vẽ từ trước chưa lưu ngoại hình: chụp lại một lần theo nhân vật đang có. */
+async function freezeOldStories(settings: Settings) {
+  const loose = (part: Part) => part.pages.length > 0 && !part.looks
+  for (const dream of await dreams.list()) {
+    if (!dream.parts.some(loose)) continue
+    await dreams.change(dream.id, (d) => d.parts.filter(loose).forEach((p) => void (p.looks = snapshot(p.pages, library(settings), d.cast))))
+  }
+}
+
+async function activate(tool: ToolContext): Promise<ToolInstance> {
+  const saved = new SettingsStore<Settings>(info.id, storedSchema, DEFAULT_SETTINGS)
+  await saved.load()
+  await freezeOldStories(saved.current)
+  const store = new SettingsStore<Settings>(info.id, settingsSchema, DEFAULT_SETTINGS)
+  await store.load()
+  const artist = createArtist()
+  const { handle } = tool.ipc
+
+  handle('dreams:list', [], () => dreams.list())
+  handle('dreams:create', [], () => dreams.create())
+  handle('dreams:rename', [id, z.string().trim().max(LIMITS.title)], (dreamId, title) => dreams.change(dreamId, (d) => void (d.title = title || d.title)))
+  handle('dreams:pin', [id, z.boolean()], (dreamId, pinned) => dreams.change(dreamId, (d) => void (d.pinned = pinned)))
+  handle('dreams:delete', [id], (dreamId) => dreams.delete(dreamId))
+
+  handle('parts:add', [id], (dreamId) => dreams.change(dreamId, (d) => {
+    if (d.parts.length >= LIMITS.parts) throw new Error('Giấc mơ này đã quá nhiều phần')
+    d.parts.push(newPart())
+  }))
+  handle('parts:setText', [id, id, z.string().max(LIMITS.text)], (dreamId, partId, text) => dreams.change(dreamId, (d) => {
+    const part = partOf(d, partId)
+    if (part.text === text) return
+    part.text = text
+    part.stale = part.pages.length > 0
+  }))
+  handle('parts:remove', [id, id], async (dreamId, partId) => {
+    const gone: string[] = []
+    const next = await dreams.change(dreamId, (d) => {
+      gone.push(...partOf(d, partId).images.map((i) => i.id))
+      d.parts = d.parts.filter((p) => p.id !== partId)
+    })
+    await Promise.all(gone.map(images.discard))
+    return next
+  })
+  handle('parts:draw', [id, id, z.string().trim().max(LIMITS.fix)], async (dreamId, partId, fix) => {
+    tool.assertNotUpdating()
+    const before = await dreams.get(dreamId)
+    const part = partOf(before, partId)
+    if (!part.text.trim()) throw new Error('Hãy kể đoạn này trước đã')
+    tool.setActivity('processing')
+    try {
+      const mine = library(store.current)
+      const { story, cost } = await artist.draw(before, part, part.pages.length ? fix : '', mine, store.current.model, (panels) => tool.emit({ partId, panels }))
+      const own = new Set(mine.map((r) => r.id))
+      return await dreams.change(dreamId, (d) => {
+        const target = partOf(d, partId)
+        // Lời kể bị sửa trong lúc đang vẽ thì vẫn đánh dấu là hình đã cũ.
+        target.stale = target.text !== part.text
+        target.pages = story.pages
+        target.cost = cost
+        d.cast = mergeCast(d.cast, story.cast.filter((r) => !own.has(r.id)), !!fix)
+        target.looks = snapshot(story.pages, mine, d.cast)
+        // Tên mặc định thì lấy tên Claude đặt.
+        if (story.title && /^Giấc mơ \d/.test(d.title)) d.title = story.title
+      })
+    } finally {
+      tool.setActivity('idle')
+    }
+  })
+  handle('parts:cancel', [], () => artist.cancel())
+
+  handle('images:add', [id, id, z.string().max(LIMITS.imageChars)], async (dreamId, partId, data) => {
+    const imageId = await images.save(data)
+    try {
+      return await dreams.change(dreamId, (d) => {
+        const part = partOf(d, partId)
+        if (part.images.length >= LIMITS.images) throw new Error(`Mỗi phần tối đa ${LIMITS.images} ảnh`)
+        part.images.push({ id: imageId, note: '' })
+        part.stale = part.pages.length > 0
+      })
+    } catch (error) {
+      await images.discard(imageId)
+      throw error
+    }
+  })
+  handle('images:note', [id, id, id, z.string().max(LIMITS.note)], (dreamId, partId, imageId, note) => dreams.change(dreamId, (d) => {
+    const part = partOf(d, partId)
+    const image = part.images.find((i) => i.id === imageId)
+    if (!image || image.note === note) return
+    image.note = note
+    part.stale = part.pages.length > 0
+  }))
+  handle('images:remove', [id, id, id], async (dreamId, partId, imageId) => {
+    const next = await dreams.change(dreamId, (d) => {
+      const part = partOf(d, partId)
+      part.images = part.images.filter((i) => i.id !== imageId)
+      part.stale = part.pages.length > 0
+    })
+    await images.discard(imageId)
+    return next
+  })
+  handle('images:read', [id], (imageId) => images.read(imageId))
+
+  handle('settings:get', [], () => store.current)
+  handle('settings:update', [settingsSchema.partial().strict()], (patch) => store.update(patch))
+  handle('usage:get', [], () => claudeUsage(claudeBinary(), claudeWorkdir()))
+
+  return { dispose: () => artist.cancel() }
+}
+
+export const dreamMain: MainTool = { info, activate }

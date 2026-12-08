@@ -52,6 +52,8 @@ const ai = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdi
 const { text } = await ai.send({ appSessionId: randomUUID(), claudeSessionId: null, prompt, onDelta: () => {} })
 ai.dispose()
 ```
+Gửi kèm ảnh: `images: [{ mediaType, data }]` (base64). Số token của lượt: `usage` trong kết quả.
+Mức đã dùng của gói: `claudeUsage()` (`core/main/ai/claude-usage.ts`).
 
 ## Chạy thử cho người dùng xem
 Mở cửa sổ thật (không chạy ẩn), dùng dữ liệu giả ở thư mục riêng, báo trước khi mở hoặc cho script bấm:
