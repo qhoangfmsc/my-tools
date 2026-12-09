@@ -159,7 +159,9 @@ describe('âm thanh người dùng tự chỉnh', () => {
     expect(holdOf({ ...panel, audio: { hold: 7 } })).toBe(7)
     // Khung cuối trang luôn 4.5 giây, dù chữ dài hay đã tự chỉnh.
     expect(holdOf(panel, true)).toBe(4.5)
-    expect(holdOf({ ...panel, caption: 'a'.repeat(300), audio: { hold: 7 } }, true)).toBe(4.5)
+    expect(holdOf({ ...panel, caption: 'a'.repeat(300) }, true)).toBe(4.5)
+    // Khung cuối trang cũng chỉnh tay được.
+    expect(holdOf({ ...panel, audio: { hold: 7 } }, true)).toBe(7)
   })
 
   it('file đã xóa thì quay về mặc định, bỏ hết tiếng thì im', () => {

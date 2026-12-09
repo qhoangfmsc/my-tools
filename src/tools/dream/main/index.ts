@@ -4,7 +4,7 @@ import { SettingsStore } from '../../../core/main/database/settings-store'
 import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { dream as info } from '../info'
-import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot, type FrameRef } from '../shared/story'
+import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot, textSchema, type FrameRef } from '../shared/story'
 import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
 import { createArtist } from './draw'
 import { dreams, images, newPart, partOf, sounds } from './repository'
@@ -158,6 +158,13 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
 
   handle('settings:get', [], () => store.current)
   handle('settings:update', [settingsSchema.omit({ files: true }).partial().strict()], (patch) => store.update(patch))
+  handle('text:panel', [id, id, index, index, textSchema], (dreamId, partId, page, panel, text) => dreams.change(dreamId, (d) => {
+    const target = partOf(d, partId).pages[page]?.panels[panel]
+    if (!target) throw new Error('Khung này không còn nữa')
+    target.caption = text.caption.trim()
+    target.lines = text.lines.filter((l) => l.text.trim()).map((l) => ({ ...l, text: l.text.trim() }))
+    target.sfx = text.sfx.filter((s) => s.text.trim()).map((s) => ({ ...s, text: s.text.trim() }))
+  }))
   handle('audio:panel', [id, id, index, index, panelAudio], (dreamId, partId, page, panel, audio) => dreams.change(dreamId, (d) => {
     const target = partOf(d, partId).pages[page]?.panels[panel]
     if (!target) throw new Error('Khung này không còn nữa')

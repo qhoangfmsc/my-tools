@@ -1,33 +1,26 @@
 /** Bảng chỉnh nằm bên phải trang truyện: nhạc nền và màu nền của cả truyện, rồi tới những gì riêng của khung đang xem. */
-import { Clock, FolderOpen, Minus, Music, PaintBucket, Play, Plus, Upload, Volume2, X } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { Clock, FolderOpen, MessageCircle, Minus, Music, PaintBucket, Play, Plus, Settings, Upload, Volume2, X } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
 import { DEFAULT_PAPER, paperName } from '../shared/paper'
 import { applyRange, segments } from '../shared/ranges'
-import { defaultHold, fileId, fileRef, musicColor, musicName, PAGE_END_HOLD, SOUND_NAMES, soundRefs } from '../shared/sound'
+import { fileId, fileRef, holdOf, musicColor, musicName, SOUND_NAMES, soundRefs } from '../shared/sound'
 import { LIMITS, SOUNDS, type Dream, type Panel, type PanelAudio, type Sound, type SoundFile } from '../shared/types'
 import { api } from './api'
 import { saveMusic } from './MusicDialog'
+import { Section } from './Section'
 import { savePaper } from './PaperDialog'
 import { Timeline, type Legend } from './RangeDialog'
+import { TextCard } from './TextCard'
 import { useDream, type Draft } from './store'
 
 const nameOf = (ref: string, files: SoundFile[]) => files.find((f) => f.id === fileId(ref))?.name ?? SOUND_NAMES[ref as Sound]
 
 export interface Frame { panel: Panel; partId: string; page: number; pageAt: number; index: number }
 
-function Card({ icon: Icon, title, note, children }: { icon: typeof Music; title: string; note: string; children: ReactNode }) {
-  return (
-    <section className="space-y-2 rounded-2xl bg-petal p-2.5">
-      <header className="flex items-center gap-1.5">
-        <Icon size={14} className="text-brand" />
-        <b className="mr-auto">{title}</b>
-        <span className="text-[10px] text-neutral-400">{note}</span>
-      </header>
-      {children}
-    </section>
-  )
+function Card({ icon, title, children }: { icon: typeof Music; title: string; children: ReactNode }) {
+  return <Section id={title} icon={icon} title={title}>{children}</Section>
 }
 
 /** Các đoạn đang áp dụng trên cả truyện: bấm để sửa, bỏ, hoặc thêm đoạn mới từ khung đang xem. */
@@ -60,58 +53,74 @@ function Ranges({ kind, choices, at, name, color, fallback, editTip, clearHint, 
   )
 }
 
+/** Các nhóm chỉnh: chữ, nhạc nền, màu nền, âm thanh và thời gian dừng. */
+const TABS = [['general', 'Chung: màu nền, thời gian dừng', Settings], ['sound', 'Âm thanh: nhạc nền, tiếng động', Music], ['chat', 'Hội thoại: lời dẫn, thoại, chữ tượng thanh', MessageCircle]] as const
+type Tab = (typeof TABS)[number][0]
+
 export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
   dream: Dream; frames: Frame[]; at: number; choices: string[]; papers: string[]; jump: (frame: number) => void; preview: (ref: string) => void
 }) {
   const { settings, change, removeSound, addSound } = useDream()
   const picker = useRef<HTMLInputElement>(null)
+  const [tab, setTab] = useState<Tab>('general')
   const { files } = settings
   const { panel, partId, page, index } = frames[at]!
   const sounds = soundRefs(panel, files)
   const save = (patch: PanelAudio) => void change(() => api.audio.panel(dream.id, partId, page, index, { ...panel.audio, ...patch }))
   const add = (ref: string) => ref && !sounds.includes(ref) && save({ sounds: [...sounds, ref].slice(-LIMITS.panelSounds) })
   const hold = panel.audio?.hold
-  const endsPage = frames[at + 1]?.pageAt !== frames[at]!.pageAt
+  // Mặc định: tính theo lượng chữ; riêng khung cuối trang dừng lâu hơn để ngắm cả trang.
+  const normal = holdOf(panel.audio?.hold ? { ...panel, audio: { ...panel.audio, hold: undefined } } : panel, frames[at + 1]?.pageAt !== frames[at]!.pageAt)
   const setHold = (value: number | undefined) => {
     const next = value && Math.min(LIMITS.holdMax, Math.max(LIMITS.holdMin, value))
     if (next !== hold) save({ hold: next })
   }
   return (
-    <aside className="scroll w-[clamp(220px,28%,300px)] shrink-0 space-y-2 rounded-2xl bg-white p-2 text-[12px] text-ink">
+    <aside className="flex min-h-0 w-[clamp(220px,28%,300px)] shrink-0 flex-col gap-2 rounded-2xl bg-white p-2 text-[12px] text-ink">
+      <div role="tablist" aria-label="Chỉnh khung truyện" className="flex shrink-0 gap-1 rounded-2xl bg-mist p-1">
+        {TABS.map(([id, label, Icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} title={label} onClick={() => setTab(id)}
+            className={`flex flex-1 cursor-pointer items-center justify-center rounded-xl py-1.5 ${tab === id ? 'bg-white text-brand shadow-sm' : 'text-neutral-500 hover:text-ink'}`}>
+            <Icon size={16} />
+          </button>
+        ))}
+      </div>
+      <div className="scroll min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+      {tab === 'general' && <>
+        <Card icon={PaintBucket} title="Màu nền">
+          <Ranges kind="paper" choices={papers} at={at} fallback={DEFAULT_PAPER} name={paperName} color={(value) => value}
+            editTip="Đổi màu hoặc kéo lại đầu đuôi" clearHint="Về nền trắng" addLabel="Chọn nền" jump={jump}
+            clear={(result) => void change(() => savePaper(dream.id, frames, result))} />
+        </Card>
+
+
+      <Card icon={Clock} title="Thời gian dừng frame">
+        <div className="flex items-center gap-1.5">
+          <IconButton icon={Minus} className="ib-mini" tip={{ title: 'Bớt nửa giây' }} onClick={() => setHold((hold ?? normal) - 0.5)} />
+          <input key={`${at}-${hold ?? ''}`} type="number" className="field min-w-0 flex-1 !py-1 text-center" min={LIMITS.holdMin} max={LIMITS.holdMax} step={0.5}
+            aria-label="Số giây dừng" defaultValue={hold ?? ''} placeholder={String(normal)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            onBlur={(e) => setHold(Number(e.target.value) || undefined)} />
+          <span className="text-neutral-500">giây</span>
+          <IconButton icon={Plus} className="ib-mini" align="right" tip={{ title: 'Thêm nửa giây' }} onClick={() => setHold((hold ?? normal) + 0.5)} />
+        </div>
+        {hold && <button type="button" className="cursor-pointer text-[11px] text-brand underline" onClick={() => setHold(undefined)}>Về mặc định ({normal} giây)</button>}
+      </Card>
+      </>}
+
+      {tab === 'chat' && <TextCard key={`${partId}-${page}-${index}`} panel={panel} roles={dream.parts.find((p) => p.id === partId)?.looks ?? []}
+        write={(text) => change(() => api.text.panel(dream.id, partId, page, index, text))} />}
+
+      {tab === 'sound' && <>
       {!settings.sound && <p className="rounded-xl bg-amber-50 p-2 text-[11px] text-amber-700">Đang tắt tiếng. Bấm nút loa phía trên để nghe.</p>}
 
-      <Card icon={Music} title="Nhạc nền" note="cả truyện">
+      <Card icon={Music} title="Nhạc nền">
         <Ranges kind="music" choices={choices} at={at} fallback="tu-dong" name={(ref) => musicName(ref, files)} color={(ref) => musicColor(ref, files)}
           editTip="Đổi nhạc hoặc kéo lại đầu đuôi" clearHint="Về tự đổi theo cảnh" addLabel="Chọn nhạc" jump={jump}
           clear={(result) => void change(() => saveMusic(dream.id, frames, result))} />
       </Card>
 
-      <Card icon={PaintBucket} title="Màu nền" note="cả truyện">
-        <Ranges kind="paper" choices={papers} at={at} fallback={DEFAULT_PAPER} name={paperName} color={(value) => value}
-          editTip="Đổi màu hoặc kéo lại đầu đuôi" clearHint="Về nền trắng" addLabel="Chọn nền" jump={jump}
-          clear={(result) => void change(() => savePaper(dream.id, frames, result))} />
-      </Card>
-
-      <p className="px-1 pt-1 text-[11px] font-bold text-neutral-500">Riêng khung {at + 1}/{frames.length}</p>
-
-      <Card icon={Clock} title="Thời gian dừng" note={endsPage ? 'cố định' : hold ? 'tự chỉnh' : 'tự động'}>
-        {endsPage ? <p className="text-neutral-600">Khung cuối trang luôn dừng <b>{PAGE_END_HOLD} giây</b> rồi mới lật.</p> : (
-          <>
-            <div className="flex items-center gap-1.5">
-              <IconButton icon={Minus} className="ib-mini" tip={{ title: 'Bớt nửa giây' }} onClick={() => setHold((hold ?? defaultHold(panel)) - 0.5)} />
-              <input key={`${at}-${hold ?? ''}`} type="number" className="field min-w-0 flex-1 !py-1 text-center" min={LIMITS.holdMin} max={LIMITS.holdMax} step={0.5}
-                aria-label="Số giây dừng" defaultValue={hold ?? ''} placeholder={String(defaultHold(panel))}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                onBlur={(e) => setHold(Number(e.target.value) || undefined)} />
-              <span className="text-neutral-500">giây</span>
-              <IconButton icon={Plus} className="ib-mini" align="right" tip={{ title: 'Thêm nửa giây' }} onClick={() => setHold((hold ?? defaultHold(panel)) + 0.5)} />
-            </div>
-            {hold && <button type="button" className="cursor-pointer text-[11px] text-brand underline" onClick={() => setHold(undefined)}>Về tự động ({defaultHold(panel)} giây)</button>}
-          </>
-        )}
-      </Card>
-
-      <Card icon={Volume2} title="Tiếng động" note={panel.audio?.sounds ? 'tự chỉnh' : 'tự động'}>
+      <Card icon={Volume2} title="Tiếng động">
         <div className="flex flex-wrap gap-1.5">
           {sounds.map((ref) => (
             <span key={ref} className="chip chip-on flex max-w-full items-center gap-1 !py-0.5">
@@ -141,19 +150,18 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
       </Card>
 
       {!!files.length && (
-        <details className="rounded-2xl bg-petal p-2.5">
-          <summary className="flex cursor-pointer items-center gap-1.5"><FolderOpen size={14} className="text-brand" /><b>File của tôi ({files.length})</b></summary>
-          <div className="mt-2 space-y-1">
-            {files.map((f) => (
-              <div key={f.id} className="flex items-center gap-1.5">
-                <IconButton icon={Play} className="ib-mini" tip={{ title: 'Nghe thử' }} onClick={() => preview(fileRef(f.id))} />
-                <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                <Delete compact label="Xóa file" onConfirm={() => void removeSound(f.id)} />
-              </div>
-            ))}
-          </div>
-        </details>
+        <Section id="file-cua-toi" icon={FolderOpen} title={`File của tôi (${files.length})`}>
+          {files.map((f) => (
+            <div key={f.id} className="flex items-center gap-1.5">
+              <IconButton icon={Play} className="ib-mini" tip={{ title: 'Nghe thử' }} onClick={() => preview(fileRef(f.id))} />
+              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+              <Delete compact label="Xóa file" onConfirm={() => void removeSound(f.id)} />
+            </div>
+          ))}
+        </Section>
       )}
+      </>}
+      </div>
     </aside>
   )
 }

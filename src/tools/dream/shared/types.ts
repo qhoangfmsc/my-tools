@@ -98,6 +98,8 @@ export interface Actor { who: string; x: number; y: number; h: number; pose: (ty
   art?: string
 }
 export interface Line { who: string; text: string; x: number; y: number; kind?: (typeof BUBBLES)[number] }
+/** Chữ của một khung do người dùng tự sửa. */
+export interface PanelText { caption: string; lines: Line[]; sfx: Sfx[] }
 /** Chữ tượng thanh to, kiểu "RẦM!", "THÌNH THỊCH". */
 export interface Sfx { text: string; x: number; y: number; size: number; angle: number; color: string }
 export interface Panel {

@@ -46,9 +46,9 @@ const READING_SPEED = 1.5
 /** Số giây dừng ở một khung khi tự chạy: mặc định đủ đọc hết chữ. */
 export const defaultHold = (panel: Panel): number =>
   Math.round((22 + (panel.caption.length + panel.lines.reduce((n, l) => n + l.text.length, 0)) * 0.55) / READING_SPEED) / 10
-/** Khung cuối mỗi trang luôn dừng chừng này giây để ngắm cả trang trước khi lật. */
+/** Khung cuối mỗi trang mặc định dừng chừng này giây để ngắm cả trang trước khi lật; người dùng vẫn chỉnh được. */
 export const PAGE_END_HOLD = 4.5
-export const holdOf = (panel: Panel, endsPage = false): number => (endsPage ? PAGE_END_HOLD : (panel.audio?.hold ?? defaultHold(panel)))
+export const holdOf = (panel: Panel, endsPage = false): number => (panel.audio?.hold ?? (endsPage ? PAGE_END_HOLD : defaultHold(panel)))
 
 /** Tiếng của một khung: người dùng đã chỉnh thì theo họ (kể cả bỏ hết), chưa thì tự động. */
 export const soundRefs = (panel: Panel, files: SoundFile[]): string[] =>

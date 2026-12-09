@@ -43,6 +43,7 @@ const actor = z.object({
 })
 const line = z.object({ who: z.string().max(60).catch(''), text: z.string().max(300), x: coordinate, y: coordinate, kind: z.enum(BUBBLES).catch('noi') })
 const sfx = z.object({ text: z.string().max(24), x: coordinate, y: coordinate, size: z.number().min(14).max(90).catch(36), angle: z.number().min(-45).max(45).catch(-8), color: hex('#ffe14d') })
+export const textSchema = z.object({ caption: z.string().max(300), lines: z.array(line).max(4), sfx: z.array(sfx).max(3) }).strict()
 const panel = z.object({
   back: art, front: art, out: art,
   sfx: z.array(sfx).max(3).catch([]),

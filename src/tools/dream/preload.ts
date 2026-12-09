@@ -33,6 +33,9 @@ export const dreamBridge: DreamApi = {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch)
   },
+  text: {
+    panel: (dreamId, partId, page, panel, text) => invoke('text:panel', dreamId, partId, page, panel, text)
+  },
   audio: {
     panel: (dreamId, partId, page, panel, audio) => invoke('audio:panel', dreamId, partId, page, panel, audio),
     music: (dreamId, markers) => invoke('audio:music', dreamId, markers)

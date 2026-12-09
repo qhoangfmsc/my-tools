@@ -1,6 +1,6 @@
 import type { UsageWindow } from '../../../core/shared/claude-usage'
 import type { FrameRef } from './story'
-import type { Dream, PanelAudio, Portrait, Settings } from './types'
+import type { Dream, PanelAudio, PanelText, Portrait, Settings } from './types'
 
 export interface DrawProgress { partId: string; panels: number }
 
@@ -34,6 +34,10 @@ export interface DreamApi {
   settings: {
     get(): Promise<Settings>
     update(patch: Partial<Settings>): Promise<Settings>
+  }
+  /** Sửa tay chữ của một khung: lời dẫn, thoại, chữ tượng thanh. Dòng trống bị bỏ. */
+  text: {
+    panel(dreamId: string, partId: string, page: number, panel: number, text: PanelText): Promise<Dream>
   }
   audio: {
     panel(dreamId: string, partId: string, page: number, panel: number, audio: PanelAudio): Promise<Dream>
