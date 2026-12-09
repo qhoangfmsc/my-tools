@@ -1,0 +1,20 @@
+/* Trang web cho thiết bị khác vào phòng. Dùng chung Tailwind và màu với app (styles/theme.css). */
+@import "tailwindcss" source(none);
+@import "../styles/theme.css";
+/* Phần vẽ cây của Vườn cây (khung chậu, hiệu ứng) dùng chung CSS với app. */
+@import "../../../tools/garden/renderer/garden.css";
+/* Hoạt hình nhân vật và chuyển trang của truyện (Nhật ký giấc mơ). */
+@import "../../../tools/dream/renderer/dream.css";
+
+/* Chỉ quét thư mục web của mini app nên CSS gửi cho điện thoại nhỏ. Giao diện web mỗi mini app nằm ở src/tools/<mã>/web/. */
+@source "./";
+@source "../chat";
+@source "../../../tools/*/web/**/*.tsx";
+/* Hình vẽ của mini app mà trang web dùng lại (chậu cây…). */
+@source "../../../tools/garden/renderer/art/**/*.tsx";
+@source "../../../tools/dream/renderer/{ComicPage,Character,Lettering}.tsx";
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { background: linear-gradient(160deg, var(--color-petal), var(--color-blush) 55%, var(--color-leaf-soft)) fixed; @apply font-sans text-base text-ink antialiased; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+}

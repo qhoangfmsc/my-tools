@@ -1,0 +1,50 @@
+/// Phòng chat của mini app Kết nối: mỗi mạng (router) là một phòng.
+model KetRoom {
+  /// Mã mạng: r-<MAC router> hoặc s-<dải mạng>.
+  id         String       @id
+  name       String
+  createdAt  DateTime     @default(now())
+  lastSeenAt DateTime     @default(now())
+  messages   KetMessage[]
+}
+
+model KetMessage {
+  id       Int      @id @default(autoincrement())
+  roomId   String
+  room     KetRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  /// Mã công khai của người gửi ("host" là chủ phòng).
+  senderId String
+  name     String
+  host     Boolean  @default(false)
+  text     String
+  /// JSON của thẻ chia sẻ ({id, kind, title}) nếu tin này mời mở một mục chia sẻ; rỗng nếu là tin thường.
+  share    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([roomId, id])
+}
+
+/// Một mục mini app chia sẻ vào phòng (ví dụ Vườn cây). Mỗi (phòng, loại) có một mục; `id` nằm trong link /s/<id>.
+model KetShare {
+  id        String   @id
+  roomId    String
+  kind      String
+  /// Phân biệt nhiều mục cùng loại trong một phòng (ví dụ mã giấc mơ).
+  key       String   @default("")
+  title     String
+  createdAt DateTime @default(now())
+
+  @@index([roomId])
+}
+
+/// Thiết bị đã từng vào phòng. `id` là mã bí mật do trình duyệt tự sinh, không đưa cho thiết bị khác.
+model KetDevice {
+  id          String   @id
+  name        String
+  address     String   @default("")
+  /// Địa chỉ MAC của thiết bị (host đọc từ bảng ARP); khó đổi hơn mã trong trình duyệt. Rỗng nếu không đọc được.
+  mac         String   @default("")
+  blocked     Boolean  @default(false)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+}

@@ -21,6 +21,11 @@ export const gardenBridge: GardenApi = {
   location: {
     use: () => invoke('location:use')
   },
+  share: {
+    info: () => invoke('share:info'),
+    to: (roomId) => invoke('share:to', roomId),
+    stop: (shareId) => invoke('share:stop', shareId)
+  },
   weather: {
     get: (fresh) => invoke('weather:get', fresh)
   }

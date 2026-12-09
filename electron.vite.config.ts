@@ -27,7 +27,7 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(__dirname, 'src/core/renderer'),
-    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/core/renderer/index.html'), tab: resolve(__dirname, 'src/core/renderer/tab.html'), avatar: resolve(__dirname, 'src/core/renderer/avatar.html') } } },
+    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/core/renderer/index.html'), tab: resolve(__dirname, 'src/core/renderer/tab.html'), avatar: resolve(__dirname, 'src/core/renderer/avatar.html'), web: resolve(__dirname, 'src/core/renderer/web.html') } } },
     plugins: [react(), tailwindcss()]
   }
 })

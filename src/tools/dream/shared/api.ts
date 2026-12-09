@@ -2,6 +2,8 @@ import type { UsageWindow } from '../../../core/shared/claude-usage'
 import type { FrameRef } from './story'
 import type { Dream, PanelAudio, PanelText, Portrait, Settings } from './types'
 
+import type { LanShareChoices } from '../../../core/shared/lan'
+
 export interface DrawProgress { partId: string; panels: number }
 
 export interface DreamApi {
@@ -10,6 +12,10 @@ export interface DreamApi {
     create(): Promise<Dream>
     rename(id: string, title: string): Promise<Dream>
     pin(id: string, pinned: boolean): Promise<Dream>
+    /** Lời giới thiệu cho khách xem truyện qua link chia sẻ. */
+    blurb(id: string, blurb: string): Promise<Dream>
+    /** Đặt ảnh bìa (JPEG base64) hoặc `null` để về logo mặc định. */
+    cover(id: string, data: string | null): Promise<Dream>
     note(id: string, note: string): Promise<Dream>
     delete(id: string): Promise<void>
   }
@@ -50,6 +56,12 @@ export interface DreamApi {
     add(name: string, bytes: Uint8Array): Promise<Settings>
     remove(id: string): Promise<Settings>
     read(id: string): Promise<Uint8Array>
+  }
+  share: {
+    /** Các phòng chia sẻ được và truyện này đã chia sẻ vào đâu. */
+    info(dreamId: string): Promise<LanShareChoices>
+    to(dreamId: string, roomId: string): Promise<void>
+    stop(shareId: string): Promise<void>
   }
   usage(): Promise<UsageWindow[]>
   onProgress(listener: (progress: DrawProgress) => void): () => void

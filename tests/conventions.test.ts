@@ -36,6 +36,12 @@ describe('quy ước chung của mini app', () => {
     expect(sources.filter((file) => pattern.test(read(file)))).toEqual([])
   })
 
+  it('useEffect không trả về kết quả của scrollIntoView (Chromium mới trả Promise, React tưởng là hàm dọn dẹp và sập màn)', () => {
+    const risky = /use(?:Layout)?Effect\(\(\)\s*=>\s*[^{\s][^\n]*scrollIntoView/
+    const files = [...walk('src/tools'), ...walk('src/core/renderer')].filter((file) => /\.tsx?$/.test(file))
+    expect(files.filter((file) => risky.test(read(file)))).toEqual([])
+  })
+
   it('mini app không import lẫn nhau', () => {
     const crossed = sources.flatMap((file) => {
       const own = file.split('/')[2]!

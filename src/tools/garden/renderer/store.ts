@@ -6,7 +6,7 @@ import { DEFAULT_OPTIONS, type Options } from '../shared/options'
 import { HERE, type Forecast } from '../shared/weather'
 import { api } from './api'
 
-export type PopupName = 'checkin' | 'wheel' | 'shop' | 'album' | 'bag' | 'weather' | 'settings' | 'skills' | 'goals'
+export type PopupName = 'checkin' | 'wheel' | 'shop' | 'album' | 'bag' | 'weather' | 'settings' | 'skills' | 'goals' | 'share' | 'helplog'
 
 interface State {
   garden: Garden

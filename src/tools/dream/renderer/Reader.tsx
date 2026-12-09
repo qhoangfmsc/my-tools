@@ -1,11 +1,14 @@
-import { ChevronLeft, ChevronRight, Pause, Play, Presentation, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play, Presentation, Share2, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { core } from '../../../core/renderer/api'
+import { Popup } from '../../../core/renderer/components/ui/Popup'
+import { ShareRooms } from '../../../core/renderer/components/ui/ShareRooms'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
 import { reportError } from '../../../core/renderer/store'
+import type { LanShareChoices } from '../../../core/shared/lan'
 import { paperChoices } from '../shared/paper'
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs } from '../shared/sound'
-import type { Dream } from '../shared/types'
+import { LIMITS, type Dream } from '../shared/types'
 import { api } from './api'
 import { ComicPage } from './ComicPage'
 import { Editor } from './Editor'
@@ -14,6 +17,7 @@ import { MusicDialog } from './MusicDialog'
 import { PaperDialog } from './PaperDialog'
 import { Soundscape } from './soundscape'
 import { useDream } from './store'
+import { useAutosave } from './useAutosave'
 import { useSmooth } from './useSmooth'
 
 /** Đọc truyện: bấm vào trang để hiện khung tiếp theo, hết trang thì lật. */
@@ -42,6 +46,10 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   const saveSettings = useDream((s) => s.saveSettings)
   const files = useDream((s) => s.settings.files)
   const [editing, setEditing] = useState(false)
+  const [rooms, setRooms] = useState<LanShareChoices | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const [blurb, setBlurb, saveBlurb] = useAutosave(dream.blurb ?? '', (value) => useDream.getState().change(() => api.dreams.blurb(dream.id, value)))
+  const loadShare = useCallback(() => api.share.info(dream.id).then(setRooms, reportError), [dream.id])
   const player = useRef<Soundscape | null>(null)
   // Mọi khung của truyện nối thành một dãy, đánh số liên tục.
   const frames = useMemo(() => pages.flatMap((p, pageAt) => p.page.panels.map((panel, index) => ({ panel, partId: p.partId, page: p.index, pageAt, index }))), [pages])
@@ -138,6 +146,8 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
           <div className="flex items-center gap-2">
             <IconButton icon={SlidersHorizontal} className="ib-mini" align="right" side="bottom" active={editing} tip={{ title: 'Chỉnh sửa' }}
               onClick={() => (setEditing(!editing), setAuto(false))} />
+            <IconButton icon={Share2} className="ib-mini" align="right" side="bottom" tip={{ title: 'Chia sẻ truyện', hint: 'Mời người trong cùng mạng vào đọc (chỉ xem)' }}
+              onClick={() => (setAuto(false), setSharing(true), void loadShare())} />
             <IconButton icon={Presentation} className="ib-mini" align="right" side="bottom" tip={{ title: 'Chế độ trình chiếu', hint: 'Toàn màn hình, tự chạy như xem phim' }} onClick={present} />
             <IconButton icon={sound ? Volume2 : VolumeX} className="ib-mini" align="right" side="bottom" tip={{ title: sound ? 'Tắt âm thanh' : 'Bật âm thanh' }} onClick={() => void saveSettings({ sound: !sound })} />
             <IconButton icon={X} className="ib-mini" align="right" side="bottom" tip={{ title: 'Đóng truyện', keys: 'Escape' }} onClick={() => close(null)} />
@@ -149,6 +159,14 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
         {comic}
         {editing && !showing && <Editor dream={dream} frames={frames} at={frame} choices={choices} papers={papers} jump={jump} preview={(ref) => player.current?.preview(ref)} />}
       </div>
+      {sharing && (
+        <Popup title="Chia sẻ truyện" className="bg-white text-ink" onClose={() => setSharing(false)}>
+          <p className="mb-2.5 text-[12px] text-neutral-600">Mọi người trong phòng sẽ đọc được truyện này dạng trình chiếu: chạm nửa phải để sang tiếp, nửa trái để lùi. Họ không sửa được gì. Nhạc và tiếng bạn tự thêm vào truyện cũng được gửi cho người trong phòng nghe.</p>
+          <label htmlFor="dream-blurb" className="mb-1 block text-[12px] font-semibold">Giới thiệu truyện <span className="font-normal text-neutral-400">(khách thấy trước khi đọc)</span></label>
+          <textarea id="dream-blurb" rows={3} maxLength={LIMITS.description} className="field mb-3 w-full resize-none text-[12px] select-text" placeholder="Truyện này kể về…" value={blurb} onChange={(e) => setBlurb(e.target.value)} onBlur={() => void saveBlurb()} />
+          <ShareRooms choices={rooms} onShare={async (roomId) => (await api.share.to(dream.id, roomId), await loadShare())} onStop={async (shareId) => (await api.share.stop(shareId), await loadShare())} />
+        </Popup>
+      )}
       {tryingMusic && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} moods={moods} />}
       {picking?.kind === 'paper' && !showing && <PaperDialog dream={dream} pages={pages} frames={frames} choices={papers} />}
       {showing ? (

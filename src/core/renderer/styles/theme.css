@@ -1,0 +1,20 @@
+/* Màu và nút dùng chung của cả app lẫn trang web cho thiết bị khác (core/renderer/web). Thêm gì dùng chung thì thêm vào đây. */
+@theme {
+  --font-sans: "Work Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Nền trung tính, trắng là chính. */
+  --color-ink: #222a39;
+  --color-mist: #f5f6f8;
+  /* Primary (xanh trời): thao tác và trạng thái đang chọn / đang bật. */
+  --color-brand: #479fd8;
+  --color-petal: #f2f9fe; /* nền thẻ, mục */
+  --color-blush: #e1f3fd; /* nền mục đang chọn, nút đang bật */
+  /* Xanh lá cây cỏ, đi cùng xanh trời: nút phụ, tiêu đề mục, tên vùng đất. */
+  --color-leaf: #2f8a4c;
+  --color-leaf-soft: #e6f6e1;
+}
+
+@layer components {
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-[12px] font-semibold text-white transition active:scale-95 disabled:cursor-default disabled:opacity-50; }
+  .btn-soft { @apply bg-leaf-soft text-leaf; }
+  .field { @apply rounded-2xl border border-black/10 bg-white px-3 py-2 outline-none focus:border-brand/60; }
+}

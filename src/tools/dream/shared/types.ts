@@ -158,6 +158,10 @@ export interface Dream {
   /** Ghi chú riêng của người dùng, không gửi cho người vẽ. */
   note?: string
   pinned: boolean
+  /** Lời giới thiệu hiện cho khách trên trang web khi chia sẻ (khác ghi chú riêng). */
+  blurb?: string
+  /** Mã ảnh bìa (ảnh JPEG đã thu nhỏ); bỏ trống thì dùng logo app. */
+  cover?: string
   parts: Part[]
   cast: Role[]
   /** Nhạc của đoạn đầu truyện; bỏ trống thì đổi theo cảnh. */

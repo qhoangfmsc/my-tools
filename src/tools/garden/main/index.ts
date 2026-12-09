@@ -6,6 +6,7 @@ import { createOptions, optionsSchema } from './options'
 import { startReminder } from './reminder'
 import { actionSchema } from './schema'
 import { gardenService } from './service'
+import { gardenShare, SHARE_TITLE } from './share'
 import { startMacWidget } from './widget-mac'
 import { widgetSetup } from './widget-setup'
 
@@ -22,17 +23,31 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('options:get', [], () => options.current)
   handle('options:set', [optionsSchema.partial()], (patch) => options.update(patch))
   handle('widget:setup', [], () => widgetSetup())
-  const unsubscribe = service.subscribe((state, from) => from === 'widget' && tool.emit(state))
+  // Chia sẻ vườn (link cho thiết bị khác trong mạng): chọn phòng, dừng, xem nhật ký tưới hộ.
+  const share = gardenShare(tool.lan)
+  handle('share:info', [], async () => ({
+    running: tool.lan.status().running,
+    rooms: tool.lan.onlineRooms(),
+    shares: tool.lan.shares('garden').map(({ id, roomId, roomName }) => ({ id, roomId, roomName })),
+    log: await share.log()
+  }))
+  handle('share:to', [z.string().min(1).max(80)], async (roomId) => void (await tool.lan.shareTo(roomId, { kind: 'garden', title: SHARE_TITLE })))
+  handle('share:stop', [z.string().min(1).max(40)], (shareId) => tool.lan.unshare(shareId))
+  // Widget hay khách tưới hộ làm vườn đổi thì màn vườn cũng đổi theo.
+  const unsubscribe = service.subscribe((state, from) => from !== 'app' && tool.emit(state))
 
   return { dispose: unsubscribe }
 }
 
-/** Lúc mở app: nhắc giờ và nối với widget macOS. */
+/** Lúc mở app: nhắc giờ, nối với widget macOS và nhận khách tưới hộ. */
 function background(context: BackgroundContext): ToolInstance {
   const reminder = startReminder(context)
   const macWidget = startMacWidget()
+  // Đăng ký ngay lúc mở app: link đã chia sẻ vẫn tưới hộ được dù chủ vườn chưa mở Vườn cây.
+  const share = gardenShare(context.lan)
   return {
     dispose() {
+      share.dispose()
       reminder.dispose()
       macWidget.dispose()
     }

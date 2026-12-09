@@ -1,5 +1,6 @@
 import type { Action, Garden } from './game'
 import type { Options } from './options'
+import type { GardenShareInfo } from './help'
 import type { Forecast } from './weather'
 
 /** Máy đã sẵn sàng cho widget macOS tới đâu. */
@@ -25,6 +26,12 @@ export interface GardenApi {
   state: {
     get(): Promise<Garden>
     act(action: Action): Promise<Garden>
+  }
+  share: {
+    info(): Promise<GardenShareInfo>
+    /** Chia sẻ vườn vào một phòng đang kết nối (đăng thẻ mời vào chat). */
+    to(roomId: string): Promise<void>
+    stop(shareId: string): Promise<void>
   }
   location: {
     /** Dò vị trí hiện tại theo mạng rồi chuyển dự báo sang đó. */

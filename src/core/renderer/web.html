@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Our Globe" />
+    <meta name="theme-color" content="#f2f9fe" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'" />
+    <title>Our Globe</title>
+    <!-- Thiệp mời khi dán link vào ứng dụng nhắn tin: máy chủ điền các __OG_…__ theo phòng đang mở. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Our Globe" />
+    <meta property="og:url" content="__OG_URL__" />
+    <meta property="og:title" content="__OG_TITLE__" />
+    <meta property="og:description" content="__OG_DESCRIPTION__" />
+    <meta property="og:image" content="__OG_IMAGE__" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="675" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="__OG_TITLE__" />
+    <meta name="twitter:image" content="__OG_IMAGE__" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./web/main.tsx"></script>
+  </body>
+</html>

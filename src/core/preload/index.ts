@@ -21,7 +21,7 @@ const core: CoreApi = {
     shortcuts: () => call('core:settings:shortcuts')
   },
   diagnostics: { run: () => call('core:diagnostics:run') },
-  storage: { size: () => call('core:storage:size') },
+  storage: { size: () => call('core:storage:size'), tools: () => call('core:storage:tools') },
   update: { check: () => call('core:update:check'), install: (rebuild) => call('core:update:install', rebuild) },
   system: { usage: () => call('core:system:usage') },
   window: { hide: () => call('core:window:hide'), fit: (size) => call('core:window:fit', size) },

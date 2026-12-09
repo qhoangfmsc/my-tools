@@ -11,6 +11,8 @@ export const dreamBridge: DreamApi = {
     create: () => invoke('dreams:create'),
     rename: (id, title) => invoke('dreams:rename', id, title),
     pin: (id, pinned) => invoke('dreams:pin', id, pinned),
+    blurb: (id, blurb) => invoke('dreams:blurb', id, blurb),
+    cover: (id, data) => invoke('dreams:cover', id, data),
     note: (id, note) => invoke('dreams:note', id, note),
     delete: (id) => invoke('dreams:delete', id)
   },
@@ -45,6 +47,11 @@ export const dreamBridge: DreamApi = {
     add: (name, bytes) => invoke('files:add', name, bytes),
     remove: (id) => invoke('files:remove', id),
     read: (id) => invoke('files:read', id)
+  },
+  share: {
+    info: (dreamId) => invoke('share:info', dreamId),
+    to: (dreamId, roomId) => invoke('share:to', dreamId, roomId),
+    stop: (shareId) => invoke('share:stop', shareId)
   },
   usage: () => invoke('usage:get'),
   onProgress: (listener) => subscribe(toolChannel(dream.id, 'event'), listener)

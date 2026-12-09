@@ -16,7 +16,7 @@ const rounded = (share: Share): Share => ({
 })
 
 /** `Device Utilization %` mà macOS công bố cho card đồ hoạ; không cần quyền quản trị. */
-const gpuBusy = () => new Promise<number | null>((resolve) => {
+export const gpuBusy = () => new Promise<number | null>((resolve) => {
   if (process.platform !== 'darwin') return resolve(null)
   execFile('/usr/sbin/ioreg', ['-r', '-d', '1', '-w', '0', '-c', 'IOAccelerator'], { timeout: 2000 }, (error, out) => {
     const found = !error && /"Device Utilization %"=(\d+)/.exec(out)

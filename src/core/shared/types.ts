@@ -55,6 +55,27 @@ export interface StorageSize {
   data: number
 }
 
+/** Dữ liệu của một mini app, tính bằng byte. */
+export interface ToolStorage {
+  id: string
+  name: string
+  /** Cơ sở dữ liệu: bảng riêng của app và cài đặt. */
+  database: number
+  /** File riêng: ảnh, âm thanh, bản ghi… */
+  files: number
+  total: number
+}
+
+export interface StorageBreakdown {
+  /** Gói app đã cài; null ở bản chạy thử. */
+  app: number | null
+  tools: ToolStorage[]
+  /** Phần không thuộc mini app nào: model dùng chung, cơ sở dữ liệu chung, bộ nhớ đệm. */
+  shared: { label: string; bytes: number }[]
+  /** Gói app + thư mục dữ liệu: đúng con số ở Cài đặt. */
+  total: number
+}
+
 export interface UpdateStatus {
   /** unsupported: bản dev, hoặc không tìm thấy thư mục dự án. */
   state: 'unsupported' | 'current' | 'available' | 'updating' | 'failed'

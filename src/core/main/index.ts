@@ -9,10 +9,11 @@ import { coreDiagnostics } from './diagnostics'
 import { loadEnv } from './env'
 import { createIpc } from './ipc'
 import { createLock } from './lock'
+import { createLan } from './lan'
 import { askMicrophone } from './permissions'
 import { createCoreSettings } from './settings'
 import { ShortcutManager } from './shortcuts'
-import { storageSize } from './storage'
+import { storageSize, toolStorage } from './storage'
 import { ToolHost } from './tools/host'
 import { Updater } from './update/updater'
 import { readUsage } from './usage'
@@ -58,6 +59,10 @@ async function run() {
   const updater = new Updater((status) => emit({ type: 'update', status }))
   const window = () => main.window
 
+  const lan = createLan()
+  // Máy chủ lỗi (cổng bận, bị chặn) không được làm app không mở được.
+  await lan.init().catch(() => {})
+
   const ipc = createIpc(window)
   const toolId = z.string().regex(/^[a-z-]{1,40}$/)
   const lock = await createLock(ipc, toolId, (state) => emit({ type: 'lock', state }))
@@ -76,7 +81,8 @@ async function run() {
       }))),
       assertNotUpdating: () => {
         if (updater.updating) throw new Error('App đang cập nhật, đợi mở lại rồi làm tiếp')
-      }
+      },
+      lan
     }),
     onActivity: (toolId, state) => {
       edgeTab?.setActivity(host.busiest)
@@ -103,6 +109,7 @@ async function run() {
   ipc.handle('core:settings:shortcuts', [], () => shortcuts.status)
   ipc.handle('core:diagnostics:run', [], () => coreDiagnostics())
   ipc.handle('core:storage:size', [], () => storageSize())
+  ipc.handle('core:storage:tools', [], () => toolStorage(mainTools.map((tool) => tool.info)))
   ipc.handle('core:update:check', [], () => updater.check())
   ipc.handle('core:update:install', [z.boolean().optional()], (rebuild) => {
     if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi cập nhật')
@@ -135,6 +142,7 @@ async function run() {
   // Giữ tham chiếu tới thông báo, nếu không nó bị dọn trước khi kịp bấm.
   const notices = new Set<Notification>()
   const background = mainTools.flatMap((tool) => tool.background?.({
+    lan,
     notify: (message) => {
       const notice = new Notification(message)
       notices.add(notice)
@@ -167,6 +175,7 @@ async function run() {
     shortcuts.dispose()
     updater.dispose()
     background.forEach((b) => b.dispose())
+    lan.dispose()
     host.dispose()
     lock.dispose()
     tray.destroy()

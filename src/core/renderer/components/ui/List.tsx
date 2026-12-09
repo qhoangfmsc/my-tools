@@ -54,12 +54,14 @@ export function ListPanel({ title, create, header, search, filters, total, shown
   )
 }
 
-export function ListItem({ title, preview, date, active, onOpen, badges, pin, onRename, remove }: {
+export function ListItem({ title, preview, date, active, onOpen, thumb, badges, pin, onRename, remove }: {
   title: string
   preview: string
   date: string
   active?: boolean
   onOpen: () => void
+  /** Ảnh nhỏ đứng đầu mục (ảnh bìa…). */
+  thumb?: ReactNode
   /** Icon nhỏ nói thêm về mục này, đứng trước các nút. */
   badges?: ReactNode
   pin?: { pinned: boolean; onToggle: () => void }
@@ -76,6 +78,9 @@ export function ListItem({ title, preview, date, active, onOpen, badges, pin, on
   return (
     <li aria-current={active} onClick={onOpen}
       className={`cursor-pointer rounded-[18px] p-3 text-left transition ${active ? 'bg-blush' : 'bg-petal hover:bg-blush'}`}>
+      <div className="flex items-start gap-2.5">
+      {thumb}
+      <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5">
         {draft === null ? (
           <button type="button" className="min-w-0 flex-1 cursor-pointer truncate text-left text-[13px] font-semibold">{title}</button>
@@ -108,6 +113,8 @@ export function ListItem({ title, preview, date, active, onOpen, badges, pin, on
       </div>
       <span className="mt-0.5 block truncate text-[11px] text-neutral-500">{preview}</span>
       <span className="mt-1 block text-[10px] text-neutral-400">{formatStamp(new Date(date))}</span>
+      </div>
+      </div>
     </li>
   )
 }

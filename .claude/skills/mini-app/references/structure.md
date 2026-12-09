@@ -41,6 +41,13 @@ Chú ý: dữ liệu cũ **không khớp schema bị coi như chưa có gì**. �
 Dữ liệu nhiều dòng (bài hát, tin nhắn): thêm `prisma/schema/<mã>.prisma` (tên model có tiền tố của app) rồi
 `DATABASE_URL="file:$PWD/out/dev.db" npx prisma migrate dev --name <ten>`.
 
+### Đặt tên để được tính dung lượng
+Tab "Dung lượng mini app" (`core.storage.tools()`, luật ở `core/shared/storage.ts`) nhận ra dữ liệu của app theo tên:
+khoá `SettingsStore` là `<mã>` hoặc `<mã>-…`; thư mục/file trong thư mục dữ liệu là `<mã>-…` (ví dụ `dream-images`);
+tên bảng Prisma bắt đầu bằng từ đầu của mã viết hoa chữ đầu (`voice-assistant` → `VoiceSession`). Đặt khác thì
+dữ liệu bị tính vào phần "dùng chung".
+Hiện dung lượng cho người dùng: `readableSize` (`core/shared/storage.ts`), cùng kiểu Finder như ở Cài đặt.
+
 ## Luật chơi, tính toán
 Viết thành hàm thuần trong `shared/` nhận `now`, `random` từ ngoài vào (xem `tools/garden/shared/game.ts`)
 để test không phụ thuộc giờ máy hay may rủi. Ngày giờ: `core/shared/date.ts` (`dateKey`, `daysBetween`,

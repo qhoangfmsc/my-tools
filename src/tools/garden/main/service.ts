@@ -8,8 +8,8 @@ import { gardenSchema } from './schema'
 import { isOld, sinceOf, tidyDecor, upgrade } from './upgrade'
 import { createWeather } from './weather'
 
-/** Nơi vừa làm thay đổi vườn: nơi còn lại cần được báo. */
-export type Source = 'app' | 'widget'
+/** Nơi vừa làm thay đổi vườn (khách tưới hộ qua link chia sẻ là `guest`): các nơi còn lại cần được báo. */
+export type Source = 'app' | 'widget' | 'guest'
 
 export interface GardenService {
   readonly current: Garden

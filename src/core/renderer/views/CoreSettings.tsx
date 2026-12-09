@@ -1,5 +1,6 @@
 import { RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { readableSize as readable } from '../../shared/storage'
 import type { Effect, StorageSize } from '../../shared/types'
 import { core } from '../api'
 import { AppHeader } from '../components/AppHeader'
@@ -9,12 +10,6 @@ import { DiagnosticsSection, Section, ShortcutField, ShortcutSection } from '../
 import { AppLayout } from '../components/AppLayout'
 import { IconButton } from '../components/ui/IconButton'
 import { useCore } from '../store'
-
-/** Đơn vị theo kiểu Finder: 1 GB = 1000 MB. */
-const readable = (bytes: number) => {
-  const [value, unit] = bytes >= 1e9 ? [bytes / 1e9, 'GB'] : [bytes / 1e6, 'MB']
-  return `${value.toLocaleString('vi-VN', { maximumFractionDigits: unit === 'GB' ? 2 : 0 })} ${unit}`
-}
 
 function Storage() {
   const report = useCore((s) => s.report)

@@ -2,11 +2,13 @@ import { z } from 'zod'
 import { claudeUsage } from '../../../core/main/ai/claude-usage'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
-import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
+import type { BackgroundContext, MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { dream as info } from '../info'
 import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot, textSchema, type FrameRef } from '../shared/story'
 import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
+import { DREAM_SHARE_KIND } from '../shared/share'
 import { createArtist } from './draw'
+import { dreamShare } from './share'
 import { dreams, images, newPart, partOf, sounds } from './repository'
 
 const id = z.string().uuid()
@@ -47,7 +49,23 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('dreams:rename', [id, z.string().trim().max(LIMITS.title)], (dreamId, title) => dreams.change(dreamId, (d) => void (d.title = title || d.title)))
   handle('dreams:note', [id, z.string().max(LIMITS.description)], (dreamId, note) => dreams.change(dreamId, (d) => void (d.note = note || undefined)))
   handle('dreams:pin', [id, z.boolean()], (dreamId, pinned) => dreams.change(dreamId, (d) => void (d.pinned = pinned)))
-  handle('dreams:delete', [id], (dreamId) => dreams.delete(dreamId))
+  handle('dreams:blurb', [id, z.string().max(LIMITS.description)], (dreamId, blurb) => dreams.change(dreamId, (d) => void (d.blurb = blurb.trim() || undefined)))
+  // Ảnh bìa: thay ảnh mới thì bỏ ảnh cũ; data rỗng là về mặc định (logo app).
+  handle('dreams:cover', [id, z.string().max(LIMITS.imageChars).nullable()], async (dreamId, data) => {
+    const saved = data ? await images.save(data) : undefined
+    let old: string | undefined
+    const updated = await dreams.change(dreamId, (d) => {
+      old = d.cover
+      d.cover = saved
+    })
+    if (old) await images.discard(old)
+    return updated
+  })
+  handle('dreams:delete', [id], async (dreamId) => {
+    await dreams.delete(dreamId)
+    // Link đã chia sẻ của truyện này không còn trỏ vào đâu nữa.
+    for (const share of tool.lan.shares(DREAM_SHARE_KIND).filter((s) => s.key === dreamId)) await tool.lan.unshare(share.id)
+  })
 
   handle('parts:add', [id], (dreamId) => dreams.change(dreamId, (d) => {
     if (d.parts.length >= LIMITS.parts) throw new Error('Giấc mơ này đã quá nhiều phần')
@@ -207,7 +225,21 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
 
   handle('usage:get', [], () => claudeUsage(claudeBinary(), claudeWorkdir()))
 
+  // Chia sẻ truyện vào phòng nội bộ (mỗi truyện một link).
+  handle('share:info', [id], async (dreamId) => ({
+    running: tool.lan.status().running,
+    rooms: tool.lan.onlineRooms(),
+    shares: tool.lan.shares(DREAM_SHARE_KIND).filter((s) => s.key === dreamId).map(({ id: shareId, roomId, roomName }) => ({ id: shareId, roomId, roomName }))
+  }))
+  handle('share:to', [id, z.string().min(1).max(80)], async (dreamId, roomId) => void (await tool.lan.shareTo(roomId, { kind: DREAM_SHARE_KIND, key: dreamId, title: (await dreams.get(dreamId)).title })))
+  handle('share:stop', [z.string().min(1).max(40)], (shareId) => tool.lan.unshare(shareId))
+
   return { dispose: () => artist.cancel() }
 }
 
-export const dreamMain: MainTool = { info, activate }
+/** Lúc mở app: nhận khách xem truyện đã chia sẻ. */
+function background(context: BackgroundContext): ToolInstance {
+  return { dispose: dreamShare(context.lan) }
+}
+
+export const dreamMain: MainTool = { info, activate, background }

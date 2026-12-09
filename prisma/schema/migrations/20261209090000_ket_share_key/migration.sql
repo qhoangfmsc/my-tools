@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "KetShare" ADD COLUMN "key" TEXT NOT NULL DEFAULT '';

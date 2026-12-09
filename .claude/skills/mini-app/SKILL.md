@@ -25,6 +25,7 @@ Có ngay đủ khung (info, main, preload, store, màn hình, icon tạm) và đ
 | Micro, ghi âm, chép lời, file WAV | `core/renderer/audio/`, `core/main/speech/` | `references/audio.md` |
 | Header, danh sách, nút xoá, popup, tooltip, nút chờ, cài đặt, báo lỗi, lớp CSS | `core/renderer/components/` | `references/ui.md` |
 | Chuyển cảnh, hiệu ứng, đo CPU/RAM | `Flight`, `UsagePanel` | `references/effects.md` |
+| Chat, chia sẻ cho điện thoại/iPad/máy khác trong cùng mạng | `ToolContext.lan` (`core/main/lan/`) | `references/lan.md` |
 
 ## Trước khi báo xong
 ```bash

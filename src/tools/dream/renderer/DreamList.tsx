@@ -3,6 +3,7 @@ import { ListItem, ListPanel } from '../../../core/renderer/components/ui/List'
 import { ClaudeUsage } from '../../../core/renderer/components/ui/ClaudeUsage'
 import { fold } from '../../../core/shared/text'
 import { api } from './api'
+import { Cover } from './Cover'
 import { useDream } from './store'
 
 export function DreamList() {
@@ -17,7 +18,7 @@ export function DreamList() {
         search={{ label: 'Tìm giấc mơ', placeholder: 'Tìm theo tên, mô tả, lời kể', value: query, onChange: setQuery }}
         empty={{ icon: MoonStar, text: <>Chưa có giấc mơ nào.<br />Bấm dấu + để ghi lại.</> }}>
         {shown.map((d) => (
-          <ListItem key={d.id} title={d.title} preview={(d.note || d.parts[0]?.text)?.slice(0, 100) || 'Chưa kể gì'} date={d.createdAt} active={d.id === dreamId}
+          <ListItem key={d.id} title={d.title} preview={(d.note || d.parts[0]?.text)?.slice(0, 100) || 'Chưa kể gì'} date={d.createdAt} active={d.id === dreamId} thumb={<Cover id={d.cover} />}
             onOpen={() => select(d.id)} pin={{ pinned: d.pinned, onToggle: () => void change(() => api.dreams.pin(d.id, !d.pinned)) }}
             onRename={(title) => void change(() => api.dreams.rename(d.id, title))} remove={{ label: 'Xóa giấc mơ', onConfirm: () => void remove(d.id) }} />
         ))}

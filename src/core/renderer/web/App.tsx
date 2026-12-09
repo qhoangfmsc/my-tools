@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import appIcon from '../assets/app-icon.png'
+import { LAN_LIMITS, shareIdOf } from '../../shared/lan'
+import { Chat } from './Chat'
+import { Lost } from './Lost'
+import { SharePage } from './SharePage'
+import { BUTTON, INPUT } from './styles'
+import { savedName, useRoom } from './useRoom'
+
+function Notice({ title, children, action }: { title: string; children: string; action?: { label: string; run: () => void } }) {
+  return (
+    <main className="grid min-h-dvh place-content-center justify-items-center gap-3 p-6 text-center">
+      <img src={appIcon} width={72} height={72} alt="" />
+      <h1 className="text-[22px] font-semibold">{title}</h1>
+      <p className="max-w-80 text-neutral-500">{children}</p>
+      {action && <button type="button" className={BUTTON} onClick={action.run}>{action.label}</button>}
+    </main>
+  )
+}
+
+function NameForm({ roomName, hostName, onEnter }: { roomName: string; hostName: string; onEnter: (name: string) => void }) {
+  const [name, setName] = useState(savedName())
+  return (
+    <main className="grid min-h-dvh place-content-center justify-items-center gap-3 p-6 text-center">
+      <img src={appIcon} width={72} height={72} alt="" />
+      <h1 className="text-[22px] font-semibold">{roomName}</h1>
+      <p className="max-w-80 text-neutral-500">{hostName} đang ở trong phòng này. Nhập tên để mọi người biết bạn là ai.</p>
+      <form className="flex w-80 max-w-full flex-col gap-2.5" onSubmit={(e) => (e.preventDefault(), onEnter(name))}>
+        <input className={INPUT} value={name} maxLength={LAN_LIMITS.name} placeholder="Tên của bạn" aria-label="Tên của bạn" autoComplete="nickname" enterKeyHint="go" onChange={(e) => setName(e.target.value)} />
+        <button type="submit" className={BUTTON}>Vào phòng</button>
+      </form>
+    </main>
+  )
+}
+
+/** Hai trang: chat của phòng (`/`) và một mục chia sẻ (`/s/<id>`). Cả hai đều phải đăng ký tên trước. */
+function Room() {
+  const shareId = shareIdOf(location.pathname)
+  const { phase, chat, notice, clearNotice, device, enter, say, rename, retry } = useRoom(!shareId)
+
+  if (phase.name === 'loading') return <Notice title="Our Globe">Đang kết nối…</Notice>
+  if (phase.name === 'nohost') return <Notice title="Chưa có ai host" action={{ label: 'Thử lại', run: retry }}>Máy chủ Our Globe đang tắt, máy đang ngủ hoặc bạn không cùng mạng với máy đó. Trang sẽ tự vào khi máy chủ mở lại.</Notice>
+  if (phase.name === 'noroom') return <Notice title="Chưa có phòng ở mạng này" action={{ label: 'Thử lại', run: retry }}>Máy chủ đang chạy nhưng chưa có phòng nào cho mạng bạn đang dùng.</Notice>
+  if (phase.name === 'blocked') return <Notice title="Không vào được">Thiết bị này đã bị chủ phòng chặn.</Notice>
+  if (phase.name === 'kicked') return <Notice title="Bạn đã được mời ra khỏi phòng" action={{ label: 'Vào lại', run: retry }}>Chủ phòng đã mời bạn ra. Bạn có thể vào lại nếu muốn.</Notice>
+  if (phase.name === 'name') return <NameForm roomName={phase.room.name} hostName={phase.hostName} onEnter={(name) => void enter(name)} />
+  if (shareId) return <SharePage id={shareId} device={device} onLost={retry} />
+  if (!chat) return <Notice title="Our Globe">Đang kết nối…</Notice>
+  return <Chat chat={chat} notice={notice} clearNotice={clearNotice} say={say} rename={rename} />
+}
+
+/** Mục chia sẻ còn không? Không còn thì hiện trang lạc đường luôn, không bắt khách nhập tên trước. */
+function ShareGate({ id }: { id: string }) {
+  const [state, setState] = useState<'checking' | 'ok' | 'gone'>('checking')
+  useEffect(() => {
+    fetch(`/api/share/${id}/exists`, { cache: 'no-store' }).then((res) => setState(res.status === 404 ? 'gone' : 'ok'), () => setState('ok'))
+  }, [id])
+  if (state === 'gone') return <Lost title="Ơ, mục này đi đâu mất rồi">Chủ phòng có thể đã dừng chia sẻ hoặc xoá nó. Hỏi lại họ để xin link mới nhé.</Lost>
+  return state === 'ok' ? <Room /> : <Notice title="Our Globe">Đang kết nối…</Notice>
+}
+
+/** Địa chỉ nào ngoài hai trang trên thì hiện trang "lạc đường". */
+export function App() {
+  const shareId = shareIdOf(location.pathname)
+  if (shareId) return <ShareGate id={shareId} />
+  return location.pathname === '/' ? <Room /> : <Lost />
+}

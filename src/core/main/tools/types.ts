@@ -1,6 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import type { ToolInfo } from '../../shared/tool'
 import type { Activity } from '../../shared/types'
+import type { Lan } from '../lan'
 import type { Ipc } from '../ipc'
 import type { ShortcutBinding } from '../shortcuts'
 
@@ -14,6 +15,8 @@ export interface ToolContext {
   setShortcuts(bindings: ShortcutBinding[]): void
   /** Ném lỗi nếu app đang cập nhật (không nên bắt đầu việc mới). */
   assertNotUpdating(): void
+  /** Máy chủ phòng nội bộ: chat và chia sẻ cho thiết bị khác trong cùng mạng. */
+  lan: Lan
 }
 
 export interface ToolInstance {
@@ -23,6 +26,8 @@ export interface ToolInstance {
 export interface BackgroundContext {
   /** Thông báo của hệ điều hành; bấm vào thì mở app đúng tool này. */
   notify(message: { title: string; body: string }): void
+  /** Máy chủ phòng nội bộ: đăng ký chia sẻ ngay từ lúc mở app để link cũ còn dùng được. */
+  lan: Lan
 }
 
 export interface MainTool {

@@ -122,9 +122,11 @@ export type Action =
   | { type: 'city'; city: string }
   /** "Trồng lại vườn cây mới": xoá hết, chỉ giữ nơi xem thời tiết. */
   | { type: 'reset' }
-  /** Hai thao tác chỉ phần nền gửi. */
+  /** Các thao tác chỉ phần nền gửi. */
   | { type: 'start' }
   | { type: 'spot'; spot: Spot }
+  /** Người khác tưới hộ (qua link chia sẻ): cây lớn thêm bằng một lần tưới, không tính vào thời gian chờ hay thành tựu của chủ vườn. */
+  | { type: 'assist' }
 
 export interface Context { now: number; random: () => number }
 
@@ -138,8 +140,11 @@ export const progress = (plant: Plant, now: number) => (growMs(plant.species) - 
 export const isRipe = (plant: Plant, now: number) => remaining(plant, now) === 0
 
 /** Mỗi lần tưới cách nhau 1/5 thời gian lớn của cây, kỹ năng tưới nhanh rút ngắn thêm `cut` %. */
+export const waterCooldown = (plant: Plant, cut = 0) => (growMs(plant.species) / 5) * (1 - cut / 100)
+
+/** Còn phải chờ bao lâu (ms) để chủ vườn tưới tiếp; 0 là tưới được. */
 export function waterIn(plant: Plant, now: number, cut = 0) {
-  const cooldown = (growMs(plant.species) / 5) * (1 - cut / 100)
+  const cooldown = waterCooldown(plant, cut)
   // Chặn trên: chỉnh lùi đồng hồ máy cũng không phải đợi quá một nhịp tưới.
   return plant.watered ? Math.min(cooldown, Math.max(0, plant.watered + cooldown - now)) : 0
 }
@@ -258,6 +263,11 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       if (ripe) return state
       if (waterIn(plant, now, waterCut(state))) throw new Error('Đất còn ẩm, đợi chút')
       return did({ ...state, plant: { ...plant, watered: now, bonus: plant.bonus + growMs(plant.species) / 10 } }, 'water')
+    }
+    case 'assist': {
+      const { plant, ripe } = ripeness(state, now)
+      if (ripe) throw new Error('Cây đã lớn xong rồi')
+      return { ...state, plant: { ...plant, bonus: plant.bonus + growMs(plant.species) / 10 } }
     }
     case 'fertilize': {
       const { plant, ripe } = ripeness(state, now)

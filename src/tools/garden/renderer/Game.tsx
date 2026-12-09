@@ -10,6 +10,7 @@ import { cheer, CHEER_MS, type Care as CareKind } from './art/cheer'
 import type { Painter, View } from '../../../core/renderer/motion/canvas'
 import { setFrameRate } from '../../../core/renderer/motion/clock'
 import { MotionCanvas } from '../../../core/renderer/motion/MotionCanvas'
+import { CROWN_Y, FRAME, POUR_MS, stretch, WateringCan } from './art/care'
 import { Pot } from './art/Pot'
 import { Room } from './art/Room'
 import { Thermometer } from './art/Thermometer'
@@ -23,34 +24,21 @@ import { CheckIn } from './popups/CheckIn'
 import { Goals } from './popups/Goals'
 import { Reward } from './popups/Reward'
 import { Settings } from './popups/Settings'
+import { HelpLog, Share } from './popups/Share'
 import { Shop } from './popups/Shop'
 import { Skills } from './popups/Skills'
 import { Weather } from './popups/Weather'
 import { Wheel } from './popups/Wheel'
 import { useGarden, useNow, type PopupName } from './store'
 
-const POPUPS = { checkin: CheckIn, wheel: Wheel, shop: Shop, album: Album, bag: Bag, weather: Weather, settings: Settings, skills: Skills, goals: Goals }
-const POUR_MS = 1600
-const FRAME: View = [0, 0, 200, 230]
-/** Độ cao tán cây theo giai đoạn, để chớp lấp lánh nổ đúng chỗ. */
-const CROWN_Y = [140, 130, 116, 96, 88]
-
-/** Cây vươn vai: nhún xuống lấy đà, vươn cao rồi về dáng cũ. Bón phân thì vươn mạnh hơn. */
-function stretch(frame: Element | null, care: CareKind) {
-  const reach = care === 'feed' ? 1.2 : 1.13
-  frame?.querySelector('.pot-grow')?.animate(
-    [{ scale: '1 1' }, { scale: '1.07 0.9', offset: 0.2 }, { scale: `0.94 ${reach}`, offset: 0.48 }, { scale: '1.04 0.96', offset: 0.7 }, { scale: '0.99 1.02', offset: 0.86 }, { scale: '1 1' }],
-    { duration: 1000, easing: 'ease-in-out' }
-  )
-}
-
+const POPUPS = { checkin: CheckIn, wheel: Wheel, shop: Shop, album: Album, bag: Bag, weather: Weather, settings: Settings, skills: Skills, goals: Goals, share: Share, helplog: HelpLog }
 /** Icon trơn, không khung. Chỉ chấm đỏ khi có việc đang chờ. */
 function IconButton({ popup, emoji, label, alert }: { popup: PopupName; emoji: string; label: string; alert?: boolean }) {
   const open = useGarden((s) => s.open)
   return (
     <button type="button" aria-label={alert ? `${label} (có quà)` : label} className="garden-icon group" onClick={() => open(popup)}>
       <span aria-hidden className="drop-shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition group-hover:scale-115">{emoji}</span>
-      <span aria-hidden className="pointer-events-none absolute top-1/2 right-full mr-1 -translate-y-1/2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-bold whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>
+      <span aria-hidden className="pointer-events-none absolute top-full right-0 z-10 mt-1 rounded-md bg-black/70 px-2 py-1 text-[11px] font-bold whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>
       {alert && <span aria-hidden className="absolute top-0.5 right-0.5 size-2.5 rounded-full border border-white bg-red-500" />}
     </button>
   )
@@ -83,30 +71,17 @@ function Corners({ now }: { now: number }) {
           <span className="h-1.5 w-14 overflow-hidden rounded-full bg-black/25"><span className="block h-full rounded-full bg-amber-300" style={{ width: `${(into / need) * 100}%` }} /></span>
         </button>
       </div>
-      <nav aria-label="Trong vườn" className="absolute top-1.5 right-1.5 flex flex-col gap-0.5">
+      <nav aria-label="Trong vườn" className="absolute top-1.5 right-1.5 flex flex-row-reverse flex-wrap justify-start gap-0.5">
         <IconButton popup="checkin" emoji="🎁" label="Điểm danh" alert={!cycle.checked} />
         <IconButton popup="wheel" emoji="🎡" label="Vòng quay may mắn" alert={!freeSpinIn(garden.spun, now)} />
         <IconButton popup="goals" emoji="🏆" label="Thành tựu" alert={hasGift(garden)} />
         <IconButton popup="shop" emoji="🛍️" label="Tiệm vườn" />
         <IconButton popup="album" emoji="📖" label="Sổ sưu tầm" />
         <IconButton popup="bag" emoji="🌰" label="Túi hạt" />
+        <IconButton popup="helplog" emoji="📒" label="Nhật ký tưới hộ" />
         <IconButton popup="settings" emoji="⚙️" label="Cài đặt vườn" />
       </nav>
     </>
-  )
-}
-
-function WateringCan() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute top-[34%] left-[60%] w-[38%]">
-      <CanIcon className="garden-can w-full" />
-      {/* Giọt nước rơi ra từ đúng đầu vòi. */}
-      <svg className="absolute top-[60%] -left-[12%] w-1/2 overflow-visible" viewBox="0 0 40 60" fill="#7cc8ff">
-        {[[8, 4], [11, 2], [6, 8], [10, 6]].map(([x, y], i) => (
-          <circle key={i} className="garden-drop" cx={x} cy={y} r="2.5" style={{ animationDelay: `${0.45 + i * 0.12}s` }} />
-        ))}
-      </svg>
-    </div>
   )
 }
 
@@ -122,7 +97,7 @@ function Care({ label, caption, disabled, title, onClick, children }: { label: s
 }
 
 function Controls({ plant, now, onWater, onBoost }: { plant: Plant; now: number; onWater: () => void; onBoost: () => void }) {
-  const { garden, act } = useGarden()
+  const { garden, act, open } = useGarden()
   const species = speciesById.get(plant.species)!
   const ripe = isRipe(plant, now)
   const wait = waterIn(plant, now, waterCut(garden))
@@ -147,6 +122,7 @@ function Controls({ plant, now, onWater, onBoost }: { plant: Plant; now: number;
               title={garden.fertilizer ? 'Bớt một nửa thời gian còn lại' : 'Hết phân: mua ở tiệm hoặc săn quà'} onClick={onBoost}>
               <FertilizerIcon className="h-7" />
             </Care>
+            <Care label="Nhờ bạn bè tưới giúp" caption="Nhờ bạn" title="Mời bạn bè cùng mạng vào tưới giúp" onClick={() => open('share')}><span className="text-[24px]">🧑‍🤝‍🧑</span></Care>
           </>
         )}
       </div>

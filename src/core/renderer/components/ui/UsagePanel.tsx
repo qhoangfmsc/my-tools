@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react'
 import { LEVEL_NAMES, levelFor, LIMITS, type Level, type Usage } from '../../../shared/usage'
 import { core } from '../../api'
 
-const COLORS = ['#22a05a', '#d9a400', '#ee7a1a', '#dc3b3b'] as const
+export const LEVEL_COLORS = ['#22a05a', '#d9a400', '#ee7a1a', '#dc3b3b'] as const
 const PARTS = [['ui', 'Giao diện, hiệu ứng'], ['graphics', 'Dựng hình'], ['background', 'Chạy nền, dữ liệu']] as const
 
 function Meter({ name, text, level }: { name: string; text: string; level: Level | null }) {
   return (
     <div className="rounded-2xl bg-white p-2 text-center">
       <p className="text-[10px] font-semibold text-neutral-400 uppercase">{name}</p>
-      <p className="text-[15px] font-bold tabular-nums" style={{ color: level === null ? '#9ca3af' : COLORS[level] }}>{text}</p>
+      <p className="text-[15px] font-bold tabular-nums" style={{ color: level === null ? '#9ca3af' : LEVEL_COLORS[level] }}>{text}</p>
       <p className="flex items-center justify-center gap-1 text-[10px] text-neutral-500">
-        {level === null ? 'đang đo…' : <><i className="size-1.5 rounded-full" style={{ background: COLORS[level] }} />{LEVEL_NAMES[level]}</>}
+        {level === null ? 'đang đo…' : <><i className="size-1.5 rounded-full" style={{ background: LEVEL_COLORS[level] }} />{LEVEL_NAMES[level]}</>}
       </p>
     </div>
   )
