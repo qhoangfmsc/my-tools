@@ -2,6 +2,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import appIcon from '../../../core/renderer/assets/app-icon.png'
+import { setFrameRate } from '../../../core/renderer/motion/clock'
 import { MotionCanvas } from '../../../core/renderer/motion/MotionCanvas'
 import type { Painter } from '../../../core/renderer/motion/canvas'
 import type { ShareViewProps } from '../../../core/renderer/web/shareTypes'
@@ -39,6 +40,11 @@ export function GardenShare({ view, busy, message, act }: ShareViewProps) {
   const frame = useRef<HTMLDivElement>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  // Trên web chạy 30 khung/giây cho mượt, rời trang thì trả lại nhịp mặc định.
+  useEffect(() => {
+    setFrameRate(30)
+    return () => setFrameRate(null)
+  }, [])
   const species = data.plant ? speciesById.get(data.plant.species) : undefined
   const later = (ms: number, run: () => void) => timers.current.push(setTimeout(run, ms))
 
@@ -59,8 +65,8 @@ export function GardenShare({ view, busy, message, act }: ShareViewProps) {
   const ripe = data.plant?.ripe ?? false
   const rarity = species ? rarityOf(species.rarity) : null
   return (
-    <div className="flex h-dvh justify-center bg-[#fffaf0]">
-      <div className="relative h-full w-full max-w-[460px] overflow-hidden bg-[#fffaf0]">
+    <div className="flex h-dvh justify-center md:p-6 lg:p-10">
+      <div className="relative h-full w-full max-w-[460px] overflow-hidden bg-[#fffaf0] md:rounded-[28px] md:shadow-[0_20px_60px_rgb(71_159_216/0.25)]">
         <div className="garden-scene contents">
           <Room period={periodOf(new Date().getHours())} sky="clear" decor={data.decor} />
           <div className="absolute inset-0 flex flex-col items-center justify-end gap-1.5 px-2 pt-16 pb-[max(1rem,env(safe-area-inset-bottom))]">
