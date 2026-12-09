@@ -17,6 +17,9 @@ export const EYE_SHAPES = ['tron', 'hanh-nhan', 'mot-mi', 'xech', 'cup'] as cons
 export const NOSES = ['nho', 'cao', 'tron'] as const
 export const LIPS = ['nho', 'rong', 'day', 'meo'] as const
 export const EXTRAS = ['khong', 'kinh', 'non', 'sung', 'tai-meo', 'canh'] as const
+export const BEARDS = ['khong', 'lun-phun', 'ria', 'de', 'quai-non', 'dai'] as const
+export const GLASSES = ['khong', 'bo-goc', 'tron', 'vuong', 'mat-meo', 'ram'] as const
+export const BLUSHES = ['co', 'khong'] as const
 export const POSES = ['dung', 'ngoi', 'nam', 'chay', 'bay', 'nga', 'chi', 'vay-tay'] as const
 export const FACES = ['binh-thuong', 'vui', 'so', 'buon', 'gian', 'ngac-nhien', 'nham', 'dau', 'khoc', 'ngau'] as const
 export const BUBBLES = ['noi', 'het', 'nghi', 'thi-tham'] as const
@@ -45,11 +48,19 @@ export interface Look {
   bottomColor: string
   /** Sừng, cánh… chỉ AI dùng cho nhân vật trong mơ; nhân vật tự tạo luôn là "khong". */
   extra: (typeof EXTRAS)[number]
+  beard: (typeof BEARDS)[number]
+  beardColor: string
+  glasses: (typeof GLASSES)[number]
+  /** Màu gọng. */
+  glassesColor: string
+  /** Má hồng. */
+  blush: (typeof BLUSHES)[number]
 }
 
 export const DEFAULT_LOOK: Look = {
   gender: 'nam', height: 'vua', build: 'vua', hair: 'side-part', hairColor: '#2b2b33', skin: '#f6d3b8', eyes: '#3a2f2a',
-  eyeShape: 'tron', nose: 'nho', mouth: 'nho', top: 'ao-thun', topColor: '#479fd8', bottomColor: '#3b4256', extra: 'khong'
+  eyeShape: 'tron', nose: 'nho', mouth: 'nho', top: 'ao-thun', topColor: '#479fd8', bottomColor: '#3b4256', extra: 'khong',
+  beard: 'khong', beardColor: '#2b2b33', glasses: 'khong', glassesColor: '#2a1c2e', blush: 'co'
 }
 
 /** Nhân vật của người kể: luôn có, không xóa được. */
@@ -75,6 +86,8 @@ export interface Panel {
   sounds?: Sound[]
   /** Người dùng tự chỉnh; bỏ trống mục nào thì mục đó tự động. */
   audio?: PanelAudio
+  /** Đổi màu nền trang từ khung này ("#rrggbb"), kéo dài tới khung đổi màu kế tiếp. */
+  paper?: string
 }
 /**
  * `music`: bắt đầu một đoạn nhạc từ khung này, kéo dài tới đoạn kế ("tat", "tu-dong", một không khí hoặc "file:<id>").
@@ -103,12 +116,16 @@ export interface Part {
   /** Ngoại hình lúc vẽ, để sửa nhân vật sau này không làm đổi truyện cũ. */
   looks?: Role[]
   cost: Cost | null
+  /** Nhân vật của tôi được gắn thẻ cho phần này; bỏ trống là chỉ có "Tôi". */
+  who?: string[]
   /** Lời kể hoặc ảnh đã đổi sau lần vẽ gần nhất. */
   stale: boolean
 }
 export interface Dream {
   id: string
   title: string
+  /** Ghi chú riêng của người dùng, không gửi cho người vẽ. */
+  note?: string
   pinned: boolean
   parts: Part[]
   cast: Role[]
@@ -128,4 +145,4 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { me: DEFAULT_LOOK, others: [], model: 'sonnet', sound: true, files: [] }
 
-export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, holdMin: 1, holdMax: 60 }
+export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, redraw: 24, holdMin: 1, holdMax: 60 }

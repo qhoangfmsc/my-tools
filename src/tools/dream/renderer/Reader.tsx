@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { core } from '../../../core/renderer/api'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
 import { reportError } from '../../../core/renderer/store'
+import { paperChoices } from '../shared/paper'
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs } from '../shared/sound'
 import type { Dream } from '../shared/types'
 import { api } from './api'
@@ -10,6 +11,7 @@ import { ComicPage } from './ComicPage'
 import { Editor } from './Editor'
 import { Filmstrip } from './Filmstrip'
 import { MusicDialog } from './MusicDialog'
+import { PaperDialog } from './PaperDialog'
 import { Soundscape } from './soundscape'
 import { useDream } from './store'
 
@@ -45,9 +47,11 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   const choices = useMemo(() => musicChoices(frames.map((f) => f.panel), dream.music, files), [frames, dream.music, files])
   const moods = useMemo(() => moodTrack(pages.map((p) => p.page)).flat(), [pages])
   const music = useMemo(() => musicTrack(choices, moods), [choices, moods])
+  const papers = useMemo(() => paperChoices(frames.map((f) => f.panel)), [frames])
   const picking = useDream((s) => s.picking)
+  const tryingMusic = picking?.kind === 'music'
   // Đang mở popup chọn nhạc thì truyện im hẳn, để chỉ nghe bản đang thử trong popup.
-  const playing = picking ? 'tat' : music[frame]
+  const playing = tryingMusic ? 'tat' : music[frame]
   const jump = useCallback((to: number) => {
     const target = frames[to]
     if (target) setAt({ page: target.pageAt, reveal: target.index + 1 })
@@ -89,8 +93,8 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
     }
   }, [sound])
   useEffect(() => {
-    if (picking) player.current?.show([])
-    if (playing) player.current?.setMusic(playing, !!picking)
+    if (tryingMusic) player.current?.show([])
+    if (playing) player.current?.setMusic(playing, tryingMusic)
   }, [sound, playing])
   useEffect(() => {
     const panel = frames[frame]?.panel
@@ -102,7 +106,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
     if (!auto || last || !current || picking) return
     const panel = current.page.panels[at.reveal - 1]
     if (!panel) return
-    const timer = setTimeout(next, holdOf(panel) * 1000)
+    const timer = setTimeout(next, holdOf(panel, at.reveal === total) * 1000)
     return () => clearTimeout(timer)
   }, [auto, at, last, current, next, picking])
 
@@ -120,7 +124,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   if (!current) return null
   const comic = (
     <button type="button" className={`min-h-0 min-w-0 flex-1 ${showing && !moved ? 'cursor-none' : 'cursor-pointer'}`} aria-label="Khung tiếp theo" onClick={next}>
-      <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} className="dm-turn mx-auto h-full w-full" />
+      <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} paper={papers[frame]} className="dm-turn mx-auto h-full w-full" />
     </button>
   )
   return (
@@ -141,9 +145,10 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
       <div className="flex min-h-0 flex-1 gap-3">
         {editing && !showing && <Filmstrip pages={pages} frames={frames} at={frame} choices={choices} files={files} jump={jump} />}
         {comic}
-        {editing && !showing && <Editor dream={dream} frames={frames} at={frame} choices={choices} jump={jump} preview={(ref) => player.current?.preview(ref)} />}
+        {editing && !showing && <Editor dream={dream} frames={frames} at={frame} choices={choices} papers={papers} jump={jump} preview={(ref) => player.current?.preview(ref)} />}
       </div>
-      {picking && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} moods={moods} />}
+      {tryingMusic && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} moods={moods} />}
+      {picking?.kind === 'paper' && !showing && <PaperDialog dream={dream} pages={pages} frames={frames} choices={papers} />}
       {showing ? (
         moved && <div className="absolute top-4 right-4"><IconButton icon={X} className="ib-mini" align="right" side="bottom" tip={{ title: 'Thoát trình chiếu', keys: 'Escape' }} onClick={() => void document.exitFullscreen()} /></div>
       ) : (

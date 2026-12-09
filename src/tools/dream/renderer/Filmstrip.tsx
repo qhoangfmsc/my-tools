@@ -5,6 +5,7 @@
 import { memo, useEffect, useRef } from 'react'
 import { Tooltip } from '../../../core/renderer/components/ui/Tooltip'
 import { LAYOUTS, PAGE } from '../shared/layouts'
+import { pagePapers } from '../shared/paper'
 import type { Page, Role, SoundFile } from '../shared/types'
 import { ComicPage } from './ComicPage'
 import type { Frame } from './Editor'
@@ -23,6 +24,7 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
     active.current?.scrollIntoView({ block: 'nearest' })
   }, [pageAt])
   const panels = frames.map((f) => f.panel)
+  const papers = pagePapers(pages.map((p) => p.page))
   return (
     <nav aria-label="Các khung truyện" className="scroll w-[clamp(170px,19%,230px)] shrink-0 overflow-x-hidden pr-1">
       {/* Bảng giải thích: đúng icon và màu như trong danh sách. */}
@@ -40,7 +42,7 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
             <li key={key} ref={p === pageAt ? active : undefined} className="space-y-1">
               <span className={`text-[10px] ${p === pageAt ? 'font-bold text-white' : 'text-white/50'}`}>Trang {p + 1}</span>
               <div className={`relative [content-visibility:auto] [contain-intrinsic-size:auto_220px] ${p === pageAt ? '' : 'opacity-70'}`}>
-                <Still id={`s-${key}`} page={page} cast={cast} className="dm-still block w-full rounded-md" />
+                <Still id={`s-${key}`} page={page} cast={cast} paper={papers[p]} className="dm-still block w-full rounded-md" />
                 {mine.map(({ frame, i }) => {
                   const slot = LAYOUTS[page.layout]?.slots[frame.index] ?? LAYOUTS.mot!.slots[0]!
                   return (

@@ -19,10 +19,7 @@ const CHOICES = ['tat', ...MOODS]
 export const startsMusic = (panel: Panel, files: SoundFile[]): boolean =>
   !!panel.audio?.music && known(panel.audio.music, ['tu-dong', ...CHOICES], files)
 
-/*
- * Nhạc nền là các đoạn nối tiếp nhau trên dãy khung của cả truyện, mỗi khung chỉ thuộc một đoạn nên không bao giờ
- * có hai bản nhạc cùng lúc. `choices[i]` là nhạc đã chọn cho khung i; "tu-dong" là đổi theo cảnh.
- */
+/** Nhạc đã chọn cho từng khung; "tu-dong" là đổi theo cảnh. */
 export function musicChoices(panels: Panel[], whole: string | undefined, files: SoundFile[]): string[] {
   let chosen = whole && known(whole, CHOICES, files) ? whole : 'tu-dong'
   return panels.map((panel) => (chosen = startsMusic(panel, files) ? panel.audio!.music! : chosen))
@@ -30,24 +27,6 @@ export function musicChoices(panels: Panel[], whole: string | undefined, files: 
 
 /** Nhạc thật sự phát ở từng khung. */
 export const musicTrack = (choices: string[], moods: Mood[]): string[] => choices.map((c, i) => (c === 'tu-dong' ? moods[i]! : c))
-
-/** Đặt một bản nhạc cho đoạn từ khung `from` đến `to` (tính cả hai đầu), phần nhạc cũ trong đó bị thay. */
-export const applyMusic = (choices: string[], from: number, to: number, music: string): string[] =>
-  choices.map((c, i) => (i >= from && i <= to ? music : c))
-
-export function segments(choices: string[]): { from: number; to: number; music: string }[] {
-  const found: { from: number; to: number; music: string }[] = []
-  choices.forEach((music, i) => {
-    const last = found.at(-1)
-    if (last?.music === music) last.to = i
-    else found.push({ from: i, to: i, music })
-  })
-  return found
-}
-
-/** Chỗ cần ghi dấu "đổi nhạc từ đây" để dựng lại đúng các đoạn: [số khung, nhạc]. */
-export const markersOf = (choices: string[]): [number, string][] =>
-  segments(choices).filter((s) => s.from > 0 || s.music !== 'tu-dong').map((s) => [s.from, s.music])
 
 export function musicName(ref: string, files: SoundFile[]): string {
   if (ref === 'tu-dong') return 'Tự đổi theo cảnh'
@@ -61,10 +40,15 @@ const FILE_COLORS = ['#17a2a2', '#b0713a', '#4f63c8', '#9aa52c', '#c2477a']
 export const musicColor = (ref: string, files: SoundFile[]): string =>
   COLORS[ref] ?? FILE_COLORS[Math.max(0, files.findIndex((f) => fileRef(f.id) === ref)) % FILE_COLORS.length]!
 
+/** Tốc độ tự chạy so với nhịp đọc chậm ban đầu; tăng số này thì chuyển khung nhanh hơn. */
+const READING_SPEED = 1.5
+
 /** Số giây dừng ở một khung khi tự chạy: mặc định đủ đọc hết chữ. */
 export const defaultHold = (panel: Panel): number =>
-  Math.round(22 + (panel.caption.length + panel.lines.reduce((n, l) => n + l.text.length, 0)) * 0.55) / 10
-export const holdOf = (panel: Panel): number => panel.audio?.hold ?? defaultHold(panel)
+  Math.round((22 + (panel.caption.length + panel.lines.reduce((n, l) => n + l.text.length, 0)) * 0.55) / READING_SPEED) / 10
+/** Khung cuối mỗi trang luôn dừng chừng này giây để ngắm cả trang trước khi lật. */
+export const PAGE_END_HOLD = 4.5
+export const holdOf = (panel: Panel, endsPage = false): number => (endsPage ? PAGE_END_HOLD : (panel.audio?.hold ?? defaultHold(panel)))
 
 /** Tiếng của một khung: người dùng đã chỉnh thì theo họ (kể cả bỏ hết), chưa thì tự động. */
 export const soundRefs = (panel: Panel, files: SoundFile[]): string[] =>

@@ -4,7 +4,7 @@ import { SettingsStore } from '../../../core/main/database/settings-store'
 import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { dream as info } from '../info'
-import { library, lookSchema, mergeCast, snapshot } from '../shared/story'
+import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot, type FrameRef } from '../shared/story'
 import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
 import { createArtist } from './draw'
 import { dreams, images, newPart, partOf, sounds } from './repository'
@@ -17,7 +17,10 @@ const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.
 const audioRef = z.string().regex(/^(file:[0-9a-f-]{36}|[a-z-]{2,20})$/)
 const panelAudio = z.object({ music: audioRef.optional(), sounds: z.array(audioRef).max(LIMITS.panelSounds).optional(), hold: z.number().min(LIMITS.holdMin).max(LIMITS.holdMax).optional() }).strict()
 const index = z.number().int().min(0).max(200)
+const frameRef = z.object({ page: index, index })
+const roleId = z.string().regex(/^(toi|nv-[\w-]{1,40})$/)
 const musicMarker = z.object({ partId: id, page: index, index, music: audioRef })
+const paperMarker = z.object({ partId: id, page: index, index, paper: z.string().regex(/^#[0-9a-f]{6}$/) })
 /** Bản đọc từ máy giữ nguyên phụ kiện cũ, để còn chụp lại cho truyện đã vẽ. */
 const storedSchema = settingsSchema.extend({ me: lookSchema })
 
@@ -42,6 +45,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('dreams:list', [], () => dreams.list())
   handle('dreams:create', [], () => dreams.create())
   handle('dreams:rename', [id, z.string().trim().max(LIMITS.title)], (dreamId, title) => dreams.change(dreamId, (d) => void (d.title = title || d.title)))
+  handle('dreams:note', [id, z.string().max(LIMITS.description)], (dreamId, note) => dreams.change(dreamId, (d) => void (d.note = note || undefined)))
   handle('dreams:pin', [id, z.boolean()], (dreamId, pinned) => dreams.change(dreamId, (d) => void (d.pinned = pinned)))
   handle('dreams:delete', [id], (dreamId) => dreams.delete(dreamId))
 
@@ -55,6 +59,11 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     part.text = text
     part.stale = part.pages.length > 0
   }))
+  handle('parts:setWho', [id, id, z.array(roleId).max(LIMITS.characters + 1)], (dreamId, partId, who) => dreams.change(dreamId, (d) => {
+    const part = partOf(d, partId)
+    part.who = who
+    part.stale = part.pages.length > 0
+  }))
   handle('parts:remove', [id, id], async (dreamId, partId) => {
     const gone: string[] = []
     const next = await dreams.change(dreamId, (d) => {
@@ -64,20 +73,35 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     await Promise.all(gone.map(images.discard))
     return next
   })
-  handle('parts:draw', [id, id, z.string().trim().max(LIMITS.fix)], async (dreamId, partId, fix) => {
+  handle('parts:draw', [id, id, z.string().trim().max(LIMITS.fix), z.array(frameRef).max(LIMITS.redraw)], async (dreamId, partId, fix, picked) => {
     tool.assertNotUpdating()
     const before = await dreams.get(dreamId)
     const part = partOf(before, partId)
     if (!part.text.trim()) throw new Error('Hãy kể đoạn này trước đã')
+    // Có chọn khung thì chỉ vẽ lại đúng các khung đó, theo thứ tự trong truyện.
+    const targets: FrameRef[] = part.pages.flatMap((page, p) => page.panels.flatMap((_, i) => (picked.some((t) => t.page === p && t.index === i) ? [{ page: p, index: i }] : [])))
+    if (picked.length && !targets.length) throw new Error('Khung đã chọn không còn nữa')
     tool.setActivity('processing')
     try {
       const mine = library(store.current)
-      const { story, cost } = await artist.draw(before, part, part.pages.length ? fix : '', mine, store.current.model, (panels) => tool.emit({ partId, panels }))
       const own = new Set(mine.map((r) => r.id))
+      const progress = (panels: number) => tool.emit({ partId, panels })
+      if (targets.length) {
+        const { result, cost } = await artist.draw(part, promptForRedraw(before, part, fix, mine, targets), (text) => parseRedraw(text, targets.length), store.current.model, progress)
+        return await dreams.change(dreamId, (d) => {
+          const target = partOf(d, partId)
+          target.pages = replacePanels(target.pages, targets, result.panels)
+          target.cost = cost
+          d.cast = mergeCast(d.cast, result.cast.filter((r) => !own.has(r.id)), false)
+          // Ai đã có trong phần này giữ ngoại hình cũ, để khung mới không lệch với các khung còn lại.
+          target.looks = snapshot(target.pages, [...mine, ...(target.looks ?? [])], d.cast)
+        })
+      }
+      const { result: story, cost } = await artist.draw(part, promptFor(before, part, part.pages.length ? fix : '', mine), parseStory, store.current.model, progress)
       return await dreams.change(dreamId, (d) => {
         const target = partOf(d, partId)
-        // Lời kể bị sửa trong lúc đang vẽ thì vẫn đánh dấu là hình đã cũ.
-        target.stale = target.text !== part.text
+        // Lời kể hoặc thẻ bị sửa trong lúc đang vẽ thì vẫn đánh dấu là hình đã cũ.
+        target.stale = target.text !== part.text || String(target.who) !== String(part.who)
         target.pages = story.pages
         target.cost = cost
         d.cast = mergeCast(d.cast, story.cast.filter((r) => !own.has(r.id)), !!fix)
@@ -141,6 +165,14 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     for (const { partId, page, index: at, music } of markers) {
       const panel = partOf(d, partId).pages[page]?.panels[at]
       if (panel) panel.audio = { ...panel.audio, music }
+    }
+  }))
+  // Màu nền cũng ghi lại một lượt như nhạc.
+  handle('paper:set', [id, z.array(paperMarker).max(1000)], (dreamId, markers) => dreams.change(dreamId, (d) => {
+    for (const panel of d.parts.flatMap((p) => p.pages.flatMap((page) => page.panels))) delete panel.paper
+    for (const { partId, page, index: at, paper } of markers) {
+      const panel = partOf(d, partId).pages[page]?.panels[at]
+      if (panel) panel.paper = paper
     }
   }))
   handle('files:add', [z.string().trim().min(1).max(120), z.instanceof(Uint8Array)], async (name, bytes) => {

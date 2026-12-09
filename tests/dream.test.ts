@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { parseUsage } from '../src/core/shared/claude-usage'
 import { burstOut, faceBox, placeBubbles } from '../src/tools/dream/shared/bubbles'
 import { LAYOUTS, layoutFor } from '../src/tools/dream/shared/layouts'
-import { library, mergeCast, parseStory, snapshot } from '../src/tools/dream/shared/story'
-import { applyMusic, holdOf, markersOf, moodTrack, musicChoices, musicTrack, segments, soundRefs, soundsOf } from '../src/tools/dream/shared/sound'
+import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot } from '../src/tools/dream/shared/story'
+import { paperChoices, pagePapers } from '../src/tools/dream/shared/paper'
+import { applyRange, markersOf, segments } from '../src/tools/dream/shared/ranges'
+import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs, soundsOf } from '../src/tools/dream/shared/sound'
 import { marksOf } from '../src/tools/dream/renderer/marks'
 import { cleanSvg } from '../src/tools/dream/shared/svg'
 import { DEFAULT_LOOK } from '../src/tools/dream/shared/types'
@@ -139,22 +141,25 @@ describe('âm thanh người dùng tự chỉnh', () => {
 
   it('chọn đoạn mới thì cắt đoạn cũ, không bao giờ chồng nhau', () => {
     const empty = Array<string>(8).fill('tu-dong')
-    const first = applyMusic(empty, 2, 7, 'so')
-    const second = applyMusic(first, 5, 7, 'gay-can')
+    const first = applyRange(empty, 2, 7, 'so')
+    const second = applyRange(first, 5, 7, 'gay-can')
     expect(segments(second)).toEqual([
-      { from: 0, to: 1, music: 'tu-dong' },
-      { from: 2, to: 4, music: 'so' },
-      { from: 5, to: 7, music: 'gay-can' }
+      { from: 0, to: 1, value: 'tu-dong' },
+      { from: 2, to: 4, value: 'so' },
+      { from: 5, to: 7, value: 'gay-can' }
     ])
-    expect(markersOf(second)).toEqual([[2, 'so'], [5, 'gay-can']])
+    expect(markersOf(second, 'tu-dong')).toEqual([[2, 'so'], [5, 'gay-can']])
     // Hai đoạn cùng nhạc đứng cạnh nhau thì gộp làm một.
-    expect(markersOf(applyMusic(second, 5, 7, 'so'))).toEqual([[2, 'so']])
-    expect(markersOf(applyMusic(second, 0, 7, 'tu-dong'))).toEqual([])
+    expect(markersOf(applyRange(second, 5, 7, 'so'), 'tu-dong')).toEqual([[2, 'so']])
+    expect(markersOf(applyRange(second, 0, 7, 'tu-dong'), 'tu-dong')).toEqual([])
   })
 
   it('thời gian dừng: mặc định theo chữ, chỉnh rồi thì theo mình', () => {
-    expect(holdOf(panel)).toBe(2.2)
+    expect(holdOf(panel)).toBe(1.5)
     expect(holdOf({ ...panel, audio: { hold: 7 } })).toBe(7)
+    // Khung cuối trang luôn 4.5 giây, dù chữ dài hay đã tự chỉnh.
+    expect(holdOf(panel, true)).toBe(4.5)
+    expect(holdOf({ ...panel, caption: 'a'.repeat(300), audio: { hold: 7 } }, true)).toBe(4.5)
   })
 
   it('file đã xóa thì quay về mặc định, bỏ hết tiếng thì im', () => {
@@ -172,4 +177,47 @@ it('danh sách khung: mỗi loại một dấu, nhiều tiếng thì kèm số l
   expect(marks.map((m) => m.kind)).toEqual(['music', 'sound', 'effect'])
   expect(marks[1]).toMatchObject({ title: 'Tiếng động: Mèo, Chó, Tim đập', count: 3 })
   expect(marksOf([plain], ['tu-dong'], 0, [])).toEqual([])
+})
+
+it('màu nền: giữ tới đoạn kế, ảnh thu nhỏ lấy màu khung cuối trang', () => {
+  const plain = { back: '', front: '', actors: [], caption: '', lines: [], effect: 'khong' as const }
+  const panels = [plain, { ...plain, paper: '#000000' }, plain, { ...plain, paper: '#ffffff' }]
+  expect(paperChoices(panels)).toEqual(['#ffffff', '#000000', '#000000', '#ffffff'])
+  expect(markersOf(paperChoices(panels), '#ffffff')).toEqual([[1, '#000000'], [3, '#ffffff']])
+  expect(pagePapers([{ layout: 'hai', panels: panels.slice(0, 2) }, { layout: 'mot', panels: [plain] }])).toEqual(['#000000', '#000000'])
+  expect(marksOf(panels, Array(4).fill('tu-dong'), 2, [])).toEqual([{ kind: 'paper', title: 'Màu nền: Đen', hint: 'Từ khung 2 đến 3' }])
+})
+
+describe('gắn thẻ nhân vật và vẽ lại vài khung', () => {
+  const plain = { back: '', front: '', actors: [], caption: '', lines: [], effect: 'khong' as const }
+  const mine = library({ me: DEFAULT_LOOK, others: [{ id: 'nv-1', name: 'Người đàn bà', look: DEFAULT_LOOK }] })
+  const part = { id: 'p', text: 'a', images: [], cost: null, stale: false, pages: [{ layout: 'hai', panels: [{ ...plain, caption: 'một' }, { ...plain, caption: 'hai', audio: { hold: 4 }, paper: '#000000' }] }] }
+  const dream = { id: 'd', title: 't', pinned: false, parts: [part], cast: [], createdAt: '', note: 'ghi chú riêng' }
+  const ids = (list: { id: string }[]) => list.map((r) => r.id)
+
+  it('phần mới chỉ có "Tôi", gắn thẻ thì theo thẻ, ghi chú không gửi đi', () => {
+    const first = JSON.parse(promptFor(dream, part, '', mine))
+    expect(ids(first.nhanVatTrongPhan)).toEqual(['toi'])
+    expect(ids(first.nhanVatKhac)).toEqual(['nv-1'])
+    expect(JSON.stringify(first)).not.toContain('ghi chú riêng')
+    const swapped = JSON.parse(promptFor(dream, { ...part, who: ['nv-1', 'nv-da-xoa'] }, '', mine))
+    expect(ids(swapped.nhanVatTrongPhan)).toEqual(['nv-1'])
+    expect(swapped.nhanVatKhac).toEqual([])
+  })
+
+  it('chỉ gửi và thay đúng khung đã chọn, giữ phần người dùng chỉnh', () => {
+    const sent = JSON.parse(promptForRedraw(dream, part, 'trời tối hơn', mine, [{ page: 0, index: 1 }]))
+    expect(sent.khungCanVeLai).toHaveLength(1)
+    expect(sent.khungCanVeLai[0].banVeCu).toEqual({ ...plain, caption: 'hai' })
+    const { panels } = parseRedraw(JSON.stringify({ panels: [{ back: '', caption: 'mới' }] }), 1)
+    const [page] = replacePanels(part.pages, [{ page: 0, index: 1 }], panels)
+    expect(page!.panels[0]).toBe(part.pages[0]!.panels[0])
+    expect(page!.panels[1]).toMatchObject({ caption: 'mới', audio: { hold: 4 }, paper: '#000000' })
+    expect(() => parseRedraw(JSON.stringify({ panels: [{ back: '' }] }), 2)).toThrow('sai định dạng')
+  })
+
+  it('nhân vật lưu từ trước chưa có râu, kính thì mặc định không có', () => {
+    const { beard: _, glasses: __, beardColor: ___, glassesColor: ____, blush: _____, ...old } = DEFAULT_LOOK
+    expect(lookSchema.parse(old)).toEqual(DEFAULT_LOOK)
+  })
 })

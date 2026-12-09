@@ -11,8 +11,8 @@ const imageDir = () => join(app.getPath('userData'), 'dream-images')
 const imagePath = (id: string) => join(imageDir(), `${basename(id)}.jpg`)
 
 const toDream = (r: { id: string; title: string; pinned: boolean; data: string; createdAt: Date }): Dream => {
-  const data = JSON.parse(r.data) as { parts: Part[]; cast: Role[]; music?: string }
-  return { id: r.id, title: r.title, pinned: r.pinned, parts: data.parts, cast: data.cast, music: data.music, createdAt: r.createdAt.toISOString() }
+  const data = JSON.parse(r.data) as { parts: Part[]; cast: Role[]; music?: string; note?: string }
+  return { id: r.id, title: r.title, pinned: r.pinned, parts: data.parts, cast: data.cast, music: data.music, note: data.note, createdAt: r.createdAt.toISOString() }
 }
 export const newPart = (): Part => ({ id: randomUUID(), text: '', images: [], pages: [], cost: null, stale: false })
 
@@ -31,7 +31,7 @@ export const dreams = {
   change: (id: string, edit: (dream: Dream) => void) => inTurn(async () => {
     const dream = await dreams.get(id)
     edit(dream)
-    return toDream(await db().dreamEntry.update({ where: { id }, data: { title: dream.title, pinned: dream.pinned, data: JSON.stringify({ parts: dream.parts, cast: dream.cast, music: dream.music }) } }))
+    return toDream(await db().dreamEntry.update({ where: { id }, data: { title: dream.title, pinned: dream.pinned, data: JSON.stringify({ parts: dream.parts, cast: dream.cast, music: dream.music, note: dream.note }) } }))
   }),
   delete: (id: string) => inTurn(async () => {
     const dream = await dreams.get(id)

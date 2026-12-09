@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { library } from '../shared/story'
 import {
-  BUILDS, DEFAULT_LOOK, EYE_SHAPES, GENDERS, HAIR_BY_GENDER, HEIGHTS, LIMITS, LIPS, ME, NOSES, TOPS_BY_GENDER, type Look, type Role
+  BEARDS, BLUSHES, BUILDS, DEFAULT_LOOK, EYE_SHAPES, GENDERS, GLASSES, HAIR_BY_GENDER, HEIGHTS, LIMITS, LIPS, ME, NOSES, TOPS_BY_GENDER, type Look, type Role
 } from '../shared/types'
 import { Character } from './Character'
 import { useDream } from './store'
@@ -22,12 +22,15 @@ const NAMES = {
   },
   eyeShape: { tron: 'Tròn', 'hanh-nhan': 'Hạnh nhân', 'mot-mi': 'Một mí', xech: 'Xếch', cup: 'Cụp hiền' },
   nose: { nho: 'Nhỏ', cao: 'Cao', tron: 'Tròn' },
-  mouth: { nho: 'Nhỏ', rong: 'Cười rộng', day: 'Môi dày', meo: 'Môi mèo' }
+  mouth: { nho: 'Nhỏ', rong: 'Cười rộng', day: 'Môi dày', meo: 'Môi mèo' },
+  beard: { khong: 'Không', 'lun-phun': 'Lún phún', ria: 'Ria mép', de: 'Râu dê', 'quai-non': 'Quai nón', dai: 'Râu dài' },
+  glasses: { khong: 'Không', 'bo-goc': 'Bo góc', tron: 'Tròn', vuong: 'Vuông', 'mat-meo': 'Mắt mèo', ram: 'Kính râm' },
+  blush: { co: 'Có', khong: 'Không' }
 } as const
 const COLORS = [['hairColor', 'Tóc'], ['skin', 'Da'], ['eyes', 'Mắt'], ['topColor', 'Áo'], ['bottomColor', 'Quần/váy']] as const
 
-const Figure = ({ look, className }: { look: Look; className: string }) => (
-  <svg viewBox="-80 -235 160 245" className={className} aria-hidden>
+export const Figure = ({ look, className, viewBox = '-80 -235 160 245' }: { look: Look; className: string; viewBox?: string }) => (
+  <svg viewBox={viewBox} className={className} aria-hidden>
     <Character actor={{ who: ME, x: 0, y: 0, h: 200, pose: 'dung', face: 'binh-thuong', flip: false }} look={look} />
   </svg>
 )
@@ -56,6 +59,7 @@ function Editor({ role, save, remove }: { role: Role; save: (role: Role) => void
       if (!(HAIR_BY_GENDER[next.gender] as readonly string[]).includes(next.hair)) next.hair = HAIR_BY_GENDER[next.gender][0]
       if (!(TOPS_BY_GENDER[next.gender] as readonly string[]).includes(next.top)) next.top = TOPS_BY_GENDER[next.gender][0]
     }
+    if (patch.gender === 'nu') next.beard = 'khong'
     save({ ...role, look: next })
   }
   return (
@@ -83,9 +87,13 @@ function Editor({ role, save, remove }: { role: Role; save: (role: Role) => void
           <Choice title="Mắt" field="eyeShape" options={EYE_SHAPES} look={look} change={change} />
           <Choice title="Mũi" field="nose" options={NOSES} look={look} change={change} />
           <Choice title="Miệng" field="mouth" options={LIPS} look={look} change={change} />
+          {look.gender === 'nam' && <Choice title="Râu" field="beard" options={BEARDS} look={look} change={change} />}
+          <Choice title="Mắt kính" field="glasses" options={GLASSES} look={look} change={change} />
+          {/* Râu rậm che má nên không có gì để chọn. */}
+          {look.beard !== 'quai-non' && look.beard !== 'dai' && <Choice title="Má hồng" field="blush" options={BLUSHES} look={look} change={change} />}
           <h2>Màu</h2>
           <div className="flex flex-wrap gap-3">
-            {COLORS.map(([key, label]) => (
+            {[...COLORS, ...(look.beard !== 'khong' ? [['beardColor', 'Râu'] as const] : []), ...(look.glasses !== 'khong' ? [['glassesColor', 'Gọng kính'] as const] : [])].map(([key, label]) => (
               <label key={key} className="grid justify-items-center gap-1 text-neutral-500">
                 <input type="color" value={look[key]} onChange={(e) => change({ [key]: e.target.value })} className="h-7 w-10 cursor-pointer" />
                 {label}
@@ -112,7 +120,7 @@ export function People() {
   }
   return (
     <div className="sheet scroll min-h-0 min-w-0 flex-1 space-y-3 text-[13px]">
-      <p className="text-[11px] text-neutral-500">Truyện đã vẽ giữ nguyên hình cũ; thay đổi ở đây áp dụng khi bạn vẽ truyện mới hoặc bấm “Vẽ lại”. Trong lời kể cứ gọi đúng tên, ví dụ “Vợ”.</p>
+      <p className="text-[11px] text-neutral-500">Truyện đã vẽ giữ nguyên hình cũ; thay đổi ở đây áp dụng khi bạn vẽ truyện mới hoặc bấm “Vẽ lại”. Muốn ai xuất hiện thì gắn thẻ người đó ở từng phần của giấc mơ.</p>
       <div className="flex flex-wrap gap-2">
         {roles.map((r) => (
           <button key={r.id} type="button" aria-pressed={r.id === role.id} onClick={() => setPicked(r.id)}

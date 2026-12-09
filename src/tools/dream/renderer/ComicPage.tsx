@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { burstOut, captionBlock, placeBubbles, type Box, type Bubble, type TextBlock } from '../shared/bubbles'
 import { LAYOUTS, PAGE, type Slot } from '../shared/layouts'
+import { DEFAULT_PAPER } from '../shared/paper'
 import { cleanSvg } from '../shared/svg'
 import { DEFAULT_LOOK, type Look, type Page, type Panel, type Role } from '../shared/types'
 import { Character } from './Character'
@@ -95,8 +96,8 @@ function letter(page: Page, slots: Slot[]): Words[] {
   })
 }
 
-/** Một trang truyện. `reveal` là số khung đã hiện; bỏ trống thì hiện hết. */
-export function ComicPage({ page: source, id, cast = [], reveal = Infinity, crop, className }: { page: Page; id: string; cast?: Role[]; reveal?: number; crop?: Slot; className?: string }) {
+/** Một trang truyện. `reveal` là số khung đã hiện; bỏ trống thì hiện hết. `paper` là màu nền trang. */
+export function ComicPage({ page: source, id, cast = [], reveal = Infinity, paper = DEFAULT_PAPER, crop, className }: { page: Page; id: string; cast?: Role[]; reveal?: number; paper?: string; crop?: Slot; className?: string }) {
   const looks = useMemo(() => new Map(cast.map((r) => [r.id, r.look])), [cast])
   const slots = LAYOUTS[source.layout]?.slots ?? LAYOUTS.mot!.slots
   const page = useMemo(() => ({ ...source, panels: source.panels.map((panel, i) => ({ ...panel, actors: panel.actors.map((a) => burstOut(a, slots[i] ?? slots[0]!)) })) }), [source, slots])
@@ -107,7 +108,7 @@ export function ComicPage({ page: source, id, cast = [], reveal = Infinity, crop
       <defs>
         <radialGradient id="dm-vignette" cx="50%" cy="45%" r="75%"><stop offset="0.6" stopColor="#140a24" stopOpacity="0" /><stop offset="1" stopColor="#140a24" stopOpacity="0.32" /></radialGradient>
       </defs>
-      <rect width={PAGE.width} height={PAGE.height} fill="#fff" />
+      <rect className="dm-paper" width={PAGE.width} height={PAGE.height} style={{ fill: paper }} />
       {each((panel, slot, i) => <Frame key={i} panel={panel} slot={slot} id={`${id}-${i}`} looks={looks} shown={i < reveal} />)}
       {each((panel, slot, i) => <PopOut key={i} panel={panel} slot={slot} id={`${id}-${i}`} looks={looks} shown={i < reveal} />)}
       {each((panel, slot, i) => (
@@ -115,7 +116,7 @@ export function ComicPage({ page: source, id, cast = [], reveal = Infinity, crop
           {panel.sfx?.map((sfx, k) => <SoundEffect key={k} sfx={sfx} x={slot.x + sfx.x} y={slot.y + sfx.y} />)}
           {words[i]!.caption && <Caption block={words[i]!.caption} />}
           {words[i]!.bubbles.map((bubble, k) => (
-            <g key={`${k}-${i < reveal}`} className="dm-pop" style={{ animationDelay: `${0.35 + k * 0.6}s` }}><SpeechBubble bubble={bubble} /></g>
+            <g key={`${k}-${i < reveal}`} className="dm-pop" style={{ animationDelay: `${0.25 + k * 0.4}s` }}><SpeechBubble bubble={bubble} /></g>
           ))}
         </g>
       ))}

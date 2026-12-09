@@ -1,10 +1,12 @@
 import { create } from 'zustand'
 import { reportError } from '../../../core/renderer/store'
+import type { FrameRef } from '../shared/story'
 import { DEFAULT_SETTINGS, type Dream, type Settings } from '../shared/types'
 import { api } from './api'
 import { shrink } from './images'
 
-export interface MusicDraft { from: number; to: number; music: string; was?: { from: number; to: number } }
+/** Đoạn khung đang chọn trong popup nhạc nền hoặc màu nền; `was` là đoạn cũ đang sửa. */
+export interface Draft { kind: 'music' | 'paper'; from: number; to: number; value: string; was?: { from: number; to: number } }
 
 interface Store {
   dreams: Dream[]
@@ -14,9 +16,9 @@ interface Store {
   tab: 'dreams' | 'people'
   /** Chỗ bắt đầu xem (phần và trang trong phần); null là không mở truyện. */
   reading: { partId: string; page: number } | null
-  /** Popup chọn nhạc đang mở: đoạn từ khung nào đến khung nào, `was` là đoạn cũ đang sửa. */
-  picking: MusicDraft | null
-  setPicking(picking: MusicDraft | null): void
+  /** Popup chọn đoạn đang mở; null là không mở. */
+  picking: Draft | null
+  setPicking(picking: Draft | null): void
   /** Phần đang được vẽ và số khung Claude đã viết tới. */
   drawing: { partId: string; panels: number } | null
   /** Tăng sau mỗi lần vẽ để đọc lại mức dùng Claude. */
@@ -31,7 +33,7 @@ interface Store {
   /** Chạy một việc sửa giấc mơ rồi nhận bản mới nhất. */
   change(work: () => Promise<Dream>): Promise<void>
   addImages(dreamId: string, partId: string, files: File[]): Promise<void>
-  draw(dreamId: string, partId: string, fix?: string): Promise<boolean>
+  draw(dreamId: string, partId: string, fix?: string, frames?: FrameRef[]): Promise<boolean>
   cancel(): void
   saveSettings(patch: Partial<Settings>): Promise<void>
   /** Đưa file âm thanh vào kho; trả về mã tham chiếu "file:<id>", hoặc null nếu không được. */
@@ -80,11 +82,11 @@ export const useDream = create<Store>((set, get) => ({
       await get().change(async () => api.images.add(dreamId, partId, await shrink(file)))
     }
   },
-  async draw(dreamId, partId, fix = '') {
+  async draw(dreamId, partId, fix = '', frames = []) {
     if (get().drawing) return false
     set({ drawing: { partId, panels: 0 } })
     try {
-      const next = await api.parts.draw(dreamId, partId, fix)
+      const next = await api.parts.draw(dreamId, partId, fix, frames)
       set((s) => ({ dreams: s.dreams.map((d) => (d.id === next.id ? next : d)) }))
       return true
     } catch (error) {

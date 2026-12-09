@@ -1,4 +1,5 @@
 import type { UsageWindow } from '../../../core/shared/claude-usage'
+import type { FrameRef } from './story'
 import type { Dream, PanelAudio, Settings } from './types'
 
 export interface DrawProgress { partId: string; panels: number }
@@ -9,13 +10,16 @@ export interface DreamApi {
     create(): Promise<Dream>
     rename(id: string, title: string): Promise<Dream>
     pin(id: string, pinned: boolean): Promise<Dream>
+    note(id: string, note: string): Promise<Dream>
     delete(id: string): Promise<void>
   }
   parts: {
     add(dreamId: string): Promise<Dream>
     setText(dreamId: string, partId: string, text: string): Promise<Dream>
     remove(dreamId: string, partId: string): Promise<Dream>
-    draw(dreamId: string, partId: string, fix: string): Promise<Dream>
+    setWho(dreamId: string, partId: string, who: string[]): Promise<Dream>
+    /** `frames` rỗng là vẽ cả phần. */
+    draw(dreamId: string, partId: string, fix: string, frames: FrameRef[]): Promise<Dream>
     cancel(): Promise<void>
   }
   images: {
@@ -34,6 +38,8 @@ export interface DreamApi {
     /** Thay toàn bộ các đoạn nhạc nền: mỗi mục là một khung bắt đầu đoạn mới. */
     music(dreamId: string, markers: { partId: string; page: number; index: number; music: string }[]): Promise<Dream>
   }
+  /** Thay toàn bộ các đoạn màu nền: mỗi mục là một khung bắt đầu màu mới. */
+  paper(dreamId: string, markers: { partId: string; page: number; index: number; paper: string }[]): Promise<Dream>
   files: {
     add(name: string, bytes: Uint8Array): Promise<Settings>
     remove(id: string): Promise<Settings>

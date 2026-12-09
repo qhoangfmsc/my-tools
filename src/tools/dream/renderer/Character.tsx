@@ -243,7 +243,8 @@ function Face({ face, look }: { face: Actor['face']; look: Look }) {
   const open = face === 'vui' || face === 'so' || face === 'khoc' || face === 'gian' || face === 'ngac-nhien'
   return (
     <g>
-      <g fill="#ff7d8e" opacity={face === 'vui' ? 0.5 : 0.28}><ellipse cx={-24} cy={-119} rx={7.5} ry={4} /><ellipse cx={24} cy={-119} rx={7.5} ry={4} /></g>
+      {/* Râu rậm che má thì thôi má hồng. */}
+      {look.blush !== 'khong' && look.beard !== 'quai-non' && look.beard !== 'dai' && <g fill="#ff7d8e" opacity={face === 'vui' ? 0.5 : 0.28}><ellipse cx={-24} cy={-119} rx={7.5} ry={4} /><ellipse cx={24} cy={-119} rx={7.5} ry={4} /></g>}
       {shut ? (
         <path d={face === 'vui' ? 'M-26 -132Q-17 -143 -8 -132M8 -132Q17 -143 26 -132' : face === 'dau' ? 'M-26 -140L-10 -133L-26 -127M26 -140L10 -133L26 -127' : 'M-26 -134Q-17 -127 -8 -134M8 -134Q17 -127 26 -134'} fill="none" {...line} strokeWidth={3} />
       ) : (
@@ -309,8 +310,62 @@ function Hair({ look }: { look: Look }) {
   )
 }
 
+/** Phần râu nằm dưới miệng, vẽ trước gương mặt. */
+const BEARD: Partial<Record<Look['beard'], string>> = {
+  'quai-non': 'M-36 -138C-36 -112 -20 -97 0 -96C20 -97 36 -112 36 -138C31 -124 24 -121 15 -123Q0 -127 -15 -123C-24 -121 -31 -124 -36 -138Z',
+  dai: 'M-33 -130C-32 -108 -24 -92 -14 -81Q-7 -72 0 -62Q7 -72 14 -81C24 -92 32 -108 33 -130C26 -119 15 -123 0 -124C-15 -123 -26 -119 -33 -130Z',
+  de: 'M-9 -107Q0 -103 9 -107Q8 -95 0 -90Q-8 -95 -9 -107Z'
+}
+const STUBBLE = 'M-33 -127C-30 -114 -22 -109 -12 -106Q0 -101 12 -106C22 -109 30 -114 33 -127C24 -117 14 -123 0 -122C-14 -123 -24 -117 -33 -127Z'
+const MUSTACHE = 'M0 -120.5C-5 -124 -12 -121 -14 -115C-9 -118 -4 -117 0 -118C4 -117 9 -118 14 -115C12 -121 5 -124 0 -120.5Z'
+
+function Beard({ look }: { look: Look }) {
+  const shape = BEARD[look.beard]
+  if (look.beard === 'lun-phun') return <path d={STUBBLE} fill={look.beardColor} opacity={0.3} />
+  if (!shape) return null
+  return (
+    <g>
+      <path d={shape} fill={look.beardColor} {...line} />
+      {/* Chừa da quanh miệng để nét miệng không chìm vào râu. */}
+      {look.beard !== 'de' && <ellipse cy={-112.5} rx={13} ry={8} fill={look.skin} />}
+    </g>
+  )
+}
+
+/** Ria nằm trên miệng, vẽ sau gương mặt. */
+const Mustache = ({ look }: { look: Look }) =>
+  look.beard === 'ria' || look.beard === 'de' || look.beard === 'quai-non' || look.beard === 'dai' ? <path d={MUSTACHE} fill={look.beardColor} {...line} strokeWidth={1.4} /> : null
+
+/** Một tròng kính bên phải, tâm ở (17, -134); bên trái lật gương. */
+const LENS: Record<Exclude<Look['glasses'], 'khong'>, string> = {
+  'bo-goc': 'M13 -146h8q9 0 9 9v5q0 9 -9 9h-8q-9 0 -9 -9v-5q0 -9 9 -9Z',
+  tron: 'M4 -134a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z',
+  vuong: 'M7 -144h20q3 0 3 3v15q0 3 -3 3h-20q-3 0 -3 -3v-15q0 -3 3 -3Z',
+  'mat-meo': 'M4 -138Q6 -144 17 -144Q28 -145 35 -151Q33 -138 30 -132Q27 -123 16 -123Q5 -124 4 -138Z',
+  ram: 'M5 -143Q18 -147 31 -143Q31 -124 19 -123Q6 -123 5 -143Z'
+}
+
+function Glasses({ look }: { look: Look }) {
+  // Nhân vật AI vẽ trước đây đeo kính qua "extra".
+  const kind = look.glasses && look.glasses !== 'khong' ? look.glasses : look.extra === 'kinh' ? 'bo-goc' : null
+  if (!kind) return null
+  const frame = look.glassesColor ?? INK
+  const dark = kind === 'ram'
+  return (
+    <g stroke={frame} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round">
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`scale(${side} 1)`}>
+          <path d={LENS[kind]} fill={dark ? '#14121c' : '#cfeaff'} fillOpacity={dark ? 0.92 : 0.18} />
+          <path d="M30 -137L37 -134" fill="none" />
+          {dark && <path d="M10 -139l7 -2" stroke="#fff" strokeOpacity={0.55} />}
+        </g>
+      ))}
+      <path d="M-4 -138q4 -3 8 0" fill="none" />
+    </g>
+  )
+}
+
 function Extra({ look }: { look: Look }) {
-  if (look.extra === 'kinh') return <g fill="#cfeaff" fillOpacity={0.18} {...line}><rect x={-30} y={-146} width={26} height={23} rx={9} /><rect x={4} y={-146} width={26} height={23} rx={9} /><path d="M-4 -138q4 -3 8 0" fill="none" /></g>
   if (look.extra === 'non') return <g {...line}><path d="M-39 -167Q-34 -204 0 -204Q34 -204 39 -167Q0 -180 -39 -167Z" fill={look.topColor} /><path d="M-39 -167Q0 -180 39 -167Q60 -164 62 -154Q30 -168 -36 -158Z" fill={tint(look.topColor, -0.3)} /></g>
   if (look.extra === 'sung') return <path d="M-28 -176Q-46 -196 -38 -216Q-30 -196 -12 -186ZM28 -176Q46 -196 38 -216Q30 -196 12 -186Z" fill="#8c3b4a" {...line} />
   if (look.extra === 'tai-meo') return <g {...line}><path d="M-38 -166L-39 -207L-10 -185ZM38 -166L39 -207L10 -185Z" fill={look.hairColor} /><path d="M-32 -175L-33 -195L-19 -185ZM32 -175L33 -195L19 -185Z" fill="#ffa9b8" strokeWidth={1} /></g>
@@ -349,8 +404,11 @@ function Body({ look, pose, face }: { look: Look; pose: Pose; face: Actor['face'
       <path d="M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z" fill={look.skin} {...line} />
       {look.hair !== 'troc' && <path d="M-35 -150C-34 -182 34 -182 35 -150L28 -146Q18 -158 4 -154Q-12 -142 -30 -145Z" fill={skinShade} opacity={0.55} />}
       <path d="M33 -136Q32 -116 12 -106Q26 -118 27 -134Z" fill={skinShade} opacity={0.5} />
+      <Beard look={look} />
       <Face face={face} look={look} />
+      <Mustache look={look} />
       <Hair look={look} />
+      <Glasses look={look} />
       <Extra look={look} />
       </g>
     </g>
