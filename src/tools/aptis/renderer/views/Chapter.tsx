@@ -1,4 +1,4 @@
-/** Xem lại một chương: đã học hay chưa, kết quả, toàn bộ nội dung. Tự học là nút phụ ở cuối. */
+/** Review a chapter: learned or not, the result, all the content. Self-study is the secondary button at the bottom. */
 import { lessonById } from '../../shared/content'
 import { topicOf } from '../../shared/content/path'
 import { chapterScore, statusOf } from '../../shared/progress'

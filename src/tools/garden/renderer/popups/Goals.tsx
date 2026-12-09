@@ -22,7 +22,7 @@ function PrizeOdds() {
   )
 }
 
-/** Thành tựu lặp lại: đầy thanh thì nhận quà rồi đếm vòng mới. */
+/** Repeating achievements: when the bar fills, take the gift then count a new round. */
 export function Goals() {
   const { garden, act } = useGarden()
   return (

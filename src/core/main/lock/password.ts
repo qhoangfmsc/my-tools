@@ -1,6 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 
-/** Chỉ lưu bản băm một chiều kèm salt: không ai, kể cả app, đọc ngược ra được mật khẩu. */
+/** Stores only a one-way hash with salt: nobody, not even the app, can recover the password. */
 export interface PasswordHash {
   salt: string
   hash: string

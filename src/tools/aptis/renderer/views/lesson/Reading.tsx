@@ -1,4 +1,4 @@
-/** Phần "học" của bài nền tảng, ngữ pháp, từ vựng, họ từ. */
+/** The "study" part of foundation, grammar, vocabulary and word-family lessons. */
 import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import type { Family, Lesson, Row, Word } from '../../../shared/content'
@@ -57,7 +57,7 @@ export function Rows({ rows, hidden, compact }: { rows: Row[]; hidden: boolean; 
       {rows.map((row) => (
         <button key={row.label} type="button" onClick={() => speak(row.say)} className={`group cursor-pointer rounded-2xl bg-petal p-2.5 transition hover:bg-blush ${compact ? 'text-center' : 'text-left'}`}>
           <span className={`block font-semibold ${compact ? 'text-[18px]' : ''}`}>{row.label}</span>
-          {/* Chữ số, giờ, giá tiền thì phải hiện cách đọc. */}
+          {/* Numbers, times and prices must show how to read them. */}
           {(compact || /\d/.test(row.label)) && row.say.toLowerCase() !== row.label.toLowerCase() && !/^\w \w$/.test(row.label) && <span className={`block text-[12px] text-brand ${veil(hidden)}`}>{row.say}</span>}
           {row.note && <span className={`block text-[12px] text-neutral-500 ${veil(hidden)}`}>{row.note}</span>}
         </button>

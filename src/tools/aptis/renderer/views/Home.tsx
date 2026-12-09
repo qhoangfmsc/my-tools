@@ -1,4 +1,4 @@
-/** Màn đầu: Globe chào và hai việc của hôm nay, ôn tập và học bài mới; việc nên làm tiếp được tô đậm. */
+/** The first screen: Globe greets and the two jobs of today, review and learn something new; the job to do next is highlighted. */
 import { BookOpen, Check, ChevronRight, Circle, Flame, MessageCircle, Plus, RotateCcw, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { greeting } from '../../shared/globe'
@@ -47,7 +47,7 @@ export function Home() {
     },
     {
       title: lessonTitle, icon: BookOpen, done: finished, rows,
-      // Xong rồi thì mở bảng tổng kết của buổi; học thêm là nút riêng bên dưới.
+      // When done, open the session summary; studying more is a separate button below.
       run: !chapters.length ? null : finished ? () => open({ name: 'daily' }) : study,
       detail: !chapters.length ? 'Bạn đã học hết lộ trình 🎉' : `Học từng bước ${chapters.length} chương nhỏ${withWords ? ` và ${NEW_WORDS} từ ${revising ? 'bất kỳ' : 'mới'}` : ''}, bài tập ở cuối buổi`
     }
@@ -56,7 +56,7 @@ export function Home() {
   const allDone = reviewed && lessonDone
   const line = greeting({ streak: current, studied: checkedIn, allDone, hour: new Date().getHours(), seed })
 
-  // Soạn sẵn đề ôn để lúc bấm vào không phải chờ; lỗi thì màn ôn sẽ báo.
+  // Prepare the review set in advance so clicking in does not wait; on error the review screen will say so.
   useEffect(() => {
     if (reviewable && !reviewed) composeReview().catch(() => {})
   }, [reviewable, reviewed])
@@ -98,7 +98,7 @@ export function Home() {
                   </span>
                 ))}
               </button>
-              {/* Học thêm là tuỳ chọn, chỉ hiện khi buổi đang có đã xong. */}
+              {/* Extra study is optional, shown only when the current session is done. */}
               {task.rows && finished && upcoming.length > 0 && (
                 <button type="button" className="btn btn-soft w-full !py-2.5" onClick={study}>
                   <Plus size={15} className="shrink-0" /><span className="truncate">Bài mới hôm nay: {upcoming.map((c) => `${topicOf(c.id)?.emoji} ${c.title}`).join(' · ')}</span>

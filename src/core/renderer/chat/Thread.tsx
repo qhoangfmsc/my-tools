@@ -3,17 +3,17 @@ import appIcon from '../assets/app-icon.png'
 import { avatarColor, chatRows, initialOf, timeLabel, dayLabel } from '../../shared/chat'
 import { HOST_ID, type LanMessage } from '../../shared/lan'
 
-/** (Ảnh đại diện chừa `mb-[18px]` = chiều cao dòng giờ, để nằm ngang với tin cuối chứ không phải với giờ.) */
-/** Bo góc kiểu nhắn tin: tin nối liền với tin trên/dưới thì phía nối bo nhỏ lại. */
+/** (The avatar leaves `mb-[18px]` = the time row's height, so it lines up with the last message rather than the time.) */
+/** Messaging-style rounding: a message joined to the one above/below gets a smaller radius on the joined side. */
 function corners(mine: boolean, first: boolean, last: boolean): string {
   const join = mine ? ['rounded-tr-[6px]', 'rounded-br-[6px]'] : ['rounded-tl-[6px]', 'rounded-bl-[6px]']
   return `rounded-[18px] ${first ? '' : join[0]} ${last ? '' : join[1]}`
 }
 
 /**
- * Dòng tin nhắn của phòng chat, dùng chung cho app và trang web: tin liền nhau của một người nối lại gần nhau,
- * tên in đậm trên cụm, giờ ở cuối cụm, nhãn ngày khi sang ngày mới, ảnh đại diện tròn ở bên người khác.
- * `isMine` cho biết tin nào của người đang xem; `card` vẽ thẻ mời của tin chia sẻ.
+ * The chat room's message list, shared by the app and the web page: consecutive messages from one person sit close together,
+ * bold name on top of a cluster, time at the end of a cluster, a date label when a new day starts, a round avatar beside other people.
+ * `isMine` says which messages belong to the viewer; `card` renders the invite card of a shared message.
  */
 export function Thread({ messages, isMine, card }: { messages: LanMessage[]; isMine: (m: LanMessage) => boolean; card: (m: LanMessage) => ReactNode }) {
   const now = Date.now()

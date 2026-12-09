@@ -13,11 +13,11 @@ export type Tab = 'home' | 'path' | 'library' | 'exam' | 'progress'
 export interface Topic { title: string; hints: string[] }
 
 export type View =
-  /** Học trọn một chương (tự học). */
+  /** Study a whole chapter (self-study). */
   | { name: 'lesson'; id: string }
-  /** Buổi học hằng ngày: vài chương nhỏ từ vài bài. */
+  /** The daily session: a few small chapters from a few lessons. */
   | { name: 'daily' }
-  /** Xem lại nội dung một chương, không làm bài. */
+  /** Review a chapter's content without taking the quiz. */
   | { name: 'chapter'; id: string }
   | { name: 'review' }
   | { name: 'talk'; topic: Topic | null }
@@ -28,11 +28,11 @@ export interface Session {
   kind: QuizKind
   label: string
   questions: Question[]
-  /** Đồng hồ cho từng câu. */
+  /** Timer for each question. */
   timed?: boolean
-  /** Tổng thời gian cho cả lượt (giây): hết giờ thì chốt kết quả. */
+  /** Total time for the whole round (seconds): when time runs out the result is finalised. */
   budget?: number
-  /** Có thì là bài thi: một đồng hồ chung (giây), không báo đúng sai giữa chừng. */
+  /** If present it is an exam: one shared timer (seconds), no right/wrong feedback midway. */
   limit?: number
 }
 
@@ -41,7 +41,7 @@ interface State {
   today: string
   tab: Tab
   view: View | null
-  /** Ngăn đang mở trong Kho học; null là màn chọn ngăn. */
+  /** The shelf currently open in the Library; null is the shelf-picking screen. */
   shelf: string | null
   session: Session | null
   papers: PaperSets
@@ -54,18 +54,18 @@ interface State {
   close(): void
   back(): boolean
   setPapers(papers: PaperSets): void
-  /** Đề AI của hôm nay; gọi nhiều lần chỉ soạn một lần. */
+  /** Today's AI set; calling several times generates only once. */
   composeReview(): Promise<ReviewItem[]>
-  /** Câu AI soạn tương tự một chương; mỗi chương một lần trong ngày. */
+  /** Questions the AI wrote similar to a chapter; once per chapter per day. */
   composePractice(lesson: Lesson): Promise<ReviewItem[]>
-  /** Câu AI trộn từ các chương của một buổi. */
+  /** Questions the AI mixed from the chapters of a session. */
   composeMix(lessons: Lesson[]): Promise<ReviewItem[]>
 }
 
 let composing: { date: string; work: Promise<ReviewItem[]> } | null = null
 const practising = new Map<string, Promise<ReviewItem[]>>()
 
-/** Nhờ AI soạn câu tương tự; mỗi khoá một lần trong ngày, lỗi thì lần sau thử lại. */
+/** Asks AI to write similar questions; once per course per day, on error the next time retries. */
 function practise(chapter: string, title: string, stage: Lesson['stage'], material: Material[], current: string[]) {
   const key = `${dateKey()}|${chapter}`
   let work = practising.get(key)
@@ -135,7 +135,7 @@ export const useAptis = create<State>((set, get) => ({
       const request = reviewRequest(get().progress, date)
       const work = request ? api.ai.review(request) : Promise.resolve([])
       composing = { date, work }
-      // Lỗi thì lần sau thử lại.
+      // On error, the next time retries.
       work.catch(() => {
         if (composing?.work === work) composing = null
       })

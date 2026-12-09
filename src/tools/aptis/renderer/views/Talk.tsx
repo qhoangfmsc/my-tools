@@ -1,4 +1,4 @@
-/** Nói chuyện với Globe: Globe hỏi bằng giọng máy, mình trả lời bằng giọng hoặc gõ, AI đáp và sửa lỗi. */
+/** Talk with Globe: Globe asks in a machine voice, I answer by voice or typing, AI replies and corrects mistakes. */
 import { LoaderCircle, Send, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '../../../../core/renderer/store'
@@ -53,13 +53,13 @@ function Chat({ topic }: { topic: Topic }) {
       if (!alive.current) return
       const last = history.length - 1
       setMessages([
-        // Lời sửa gắn vào đúng câu mình vừa nói.
+        // The correction is attached to the very sentence I just said.
         ...history.map((m, i) => (i === last && m.who === 'me' ? { ...m, correction: answer.correction } : m)),
         { who: 'globe', text: answer.reply, vi: answer.vi }
       ])
       setMood(answer.mood)
       speak(answer.reply)
-      // Nói được vài lượt là tính một buổi luyện.
+      // Speaking a few turns counts as one practice session.
       if (!checkedIn.current && history.filter((m) => m.who === 'me').length >= 3) {
         checkedIn.current = true
         void act({ type: 'finish', kind: 'talk', label: `Nói với Globe · ${topic.title}`, correct: 0, total: 0 })
@@ -78,7 +78,7 @@ function Chat({ topic }: { topic: Topic }) {
       stopSpeaking()
     }
   }, [])
-  // Không trả về gì: bản Chromium mới cho scrollIntoView trả Promise, React sẽ tưởng là hàm dọn dẹp và sập.
+  // Returns nothing: newer Chromium has scrollIntoView return a Promise, React would take it for a cleanup function and crash.
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
   }, [messages, busy])

@@ -1,4 +1,4 @@
-/** Bài thực hành phần 2: sở thích, ăn uống, mua sắm, hẹn gặp, kể chuyện, kế hoạch, sức khoẻ, công việc qua điện thoại và email. */
+/** Practice lessons part 2: hobbies, food, shopping, arranging to meet, storytelling, plans, health, work by phone and email. */
 import { unit } from './types'
 
 export const UNITS_B = [

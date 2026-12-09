@@ -5,7 +5,7 @@ import { api } from './api'
 
 const cache = new Map<string, string>()
 
-/** Ảnh bìa của truyện; chưa có thì là logo app. */
+/** The story's cover image; if none, the app logo. */
 export function Cover({ id, className = 'size-12' }: { id?: string; className?: string }) {
   const [source, setSource] = useState(id ? (cache.get(id) ?? '') : '')
   useEffect(() => {

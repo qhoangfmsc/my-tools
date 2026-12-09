@@ -1,17 +1,16 @@
+import type { VoiceMessage, VoiceSegment, VoiceSession } from '@prisma/client'
 import { db } from '../../../core/main/database/client'
 import type { Message, Segment, Session, SessionDetail } from '../shared/types'
 import type { TranscribedSegment } from './speech/pipeline'
 
-type Row<T> = { [K in keyof T]: any }
-
-const toSession = (r: Omit<Row<Session>, 'preview'>, preview = ''): Session => ({
+const toSession = (r: VoiceSession, preview = ''): Session => ({
   id: r.id, title: r.title, claudeSessionId: r.claudeSessionId, model: r.model, context: r.context, updatedAt: r.updatedAt.toISOString(), preview
 })
-export const toMessage = (r: Row<Message>): Message => ({
+const toMessage = (r: VoiceMessage): Message => ({
   id: r.id, sessionId: r.sessionId, role: r.role, content: r.content, inputType: r.inputType, model: r.model,
-  status: r.status, error: r.error, createdAt: r.createdAt.toISOString()
+  status: r.status as Message['status'], error: r.error, createdAt: r.createdAt.toISOString()
 })
-const toSegment = (r: Row<Segment>): Segment => ({
+const toSegment = (r: VoiceSegment): Segment => ({
   id: r.id, sessionId: r.sessionId, messageId: r.messageId, source: r.source, language: r.language,
   content: r.content, vietnamese: r.vietnamese, startMs: r.startMs, endMs: r.endMs, createdAt: r.createdAt.toISOString()
 })
@@ -86,7 +85,7 @@ export const segments = {
 }
 
 export const messages = {
-  /** Tạo cặp user + assistant và gắn transcript trong một transaction. */
+  /** Creates the user + assistant pair and attaches the transcript in one transaction. */
   async createTurn(sessionId: string, content: string, prompt: string, segmentIds: string[], model: string) {
     return db().$transaction(async (tx) => {
       const user = await tx.voiceMessage.create({
@@ -105,7 +104,7 @@ export const messages = {
   async update(id: string, data: { content?: string; model?: string; status?: Message['status']; error?: string | null }) {
     return toMessage(await db().voiceMessage.update({ where: { id }, data }))
   },
-  /** Câu trả lời cần làm lại cùng lượt user ngay trước nó. */
+  /** The answer to redo belongs to the user turn right before it. */
   async retryTarget(assistantId: string) {
     const assistant = await db().voiceMessage.findUniqueOrThrow({ where: { id: assistantId } })
     const user = await db().voiceMessage.findFirstOrThrow({
@@ -114,7 +113,7 @@ export const messages = {
     })
     return { assistant: toMessage(assistant), content: user.content, fromVoice: user.inputType === 'Voice' }
   },
-  /** Request còn dang dở từ lần chạy trước được đánh dấu lỗi để có thể thử lại. */
+  /** A request left unfinished from the previous run is marked as an error so it can be retried. */
   async failStale() {
     await db().voiceMessage.updateMany({
       where: { status: { in: ['pending', 'streaming'] } },

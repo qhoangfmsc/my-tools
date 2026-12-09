@@ -4,14 +4,14 @@ import type { Song } from '../shared/types'
 import { api } from './api'
 import { TonePlayer } from './tone'
 
-/** Nạp file nhạc của bài và điều khiển phát. Tone nhận vào là số nửa cung muốn nghe ngay lúc này. */
+/** Loads the song's music file and controls playback. The key passed in is the number of semitones to hear right now. */
 export function usePlayer(song: Song, semitones: number) {
   const [player, setPlayer] = useState<TonePlayer | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
-  /** Tăng mỗi lần bấm phát, dừng hoặc tua: để các hiệu ứng đi kèm nhạc (giọng thu, lặp câu) tính lại. */
+  /** Increments on every play, stop or seek: so effects that go with the music (recorded voices, line loop) recompute. */
   const [epoch, setEpoch] = useState(0)
   const file = song.mediaKind === 'file' ? song.mediaRef : ''
 
@@ -65,7 +65,7 @@ export function usePlayer(song: Song, semitones: number) {
     setTime(seconds)
     setEpoch((n) => n + 1)
   }, [player])
-  /** Vị trí chính xác lúc này (state `time` chỉ cập nhật 5 lần mỗi giây). */
+  /** The exact position right now (the `time` state only updates 5 times per second). */
   const now = useCallback(() => player?.time ?? 0, [player])
 
   return { ready: !!player, loading, error, playing, time, epoch, duration: player?.duration ?? 0, play, pause, seek, now }

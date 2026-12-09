@@ -1,17 +1,18 @@
 import { app } from 'electron'
+import type * as NodeFs from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join, resolve } from 'node:path'
 import type { StorageBreakdown, StorageSize, ToolStorage } from '../shared/types'
 import { fileOwner, settingOwner, tableOwner } from '../shared/storage'
 import { databaseFile, db } from './database/client'
 
-// fs thường của Electron coi file .asar là thư mục; original-fs thấy đúng một file.
-// Nạp bằng require vì đây là module chỉ có lúc chạy trong Electron, trình đóng gói không tìm thấy.
-const { promises: fs } = createRequire(import.meta.url)('original-fs') as typeof import('node:fs')
+// Electron's regular fs treats .asar files as folders; original-fs sees exactly one file.
+// Loaded with require because this module exists only at runtime inside Electron and the bundler cannot find it.
+const { promises: fs } = createRequire(import.meta.url)('original-fs') as typeof NodeFs
 
-/** Chỗ một thư mục chiếm trên đĩa. Không đi theo liên kết, để khỏi đếm hai lần. */
+/** How much disk a folder takes. Does not follow links, to avoid counting twice. */
 async function sizeOf(path: string): Promise<number> {
-  // File biến mất giữa chừng (bộ nhớ đệm) hoặc không đọc được thì bỏ qua.
+  // A file that vanishes midway (cache) or cannot be read is skipped.
   const stat = await fs.lstat(path).catch(() => null)
   if (!stat) return 0
   const own = stat.blocks === undefined ? stat.size : stat.blocks * 512
@@ -21,12 +22,12 @@ async function sizeOf(path: string): Promise<number> {
   return sizes.reduce((sum, size) => sum + size, own)
 }
 
-/** Gói app không đổi khi đang chạy nên chỉ đo một lần (nhiều file, đo khá lâu). */
+/** The app bundle does not change while running, so measure only once (many files, measuring is slow). */
 let bundleSize: Promise<number | null> | null = null
 function bundle(): Promise<number | null> {
-  // Gói app: trên macOS là <Tên>.app (execPath nằm trong Contents/MacOS), Windows là thư mục chứa file chạy.
+  // App bundle: on macOS <Name>.app (execPath is inside Contents/MacOS), on Windows the folder holding the executable.
   const path = resolve(process.execPath, process.platform === 'darwin' ? '../../..' : '..')
-  // Bản chạy thử không có gói app để đo.
+  // The dev build has no app bundle to measure.
   return (bundleSize ??= app.isPackaged ? sizeOf(path) : Promise.resolve(null))
 }
 
@@ -38,8 +39,8 @@ export async function storageSize(): Promise<StorageSize> {
 const count = (value: unknown) => Number(value ?? 0)
 
 /**
- * Dữ liệu của từng mini app. Bảng đo bằng `dbstat` (số trang SQLite, gồm cả chỉ mục), cài đặt đo theo độ dài giá trị,
- * file đo theo thư mục `<mã>-…` trong thư mục dữ liệu. Phần còn lại gom vào "dùng chung".
+ * Per-mini-app data. Tables are measured with `dbstat` (SQLite pages, including indexes), settings by value length,
+ * files by the `<id>-…` folders in the data directory. Everything else is grouped under "shared".
  */
 export async function toolStorage(tools: { id: string; name: string }[]): Promise<StorageBreakdown> {
   const ids = tools.map((tool) => tool.id)

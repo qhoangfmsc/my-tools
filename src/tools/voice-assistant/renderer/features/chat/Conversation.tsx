@@ -11,8 +11,8 @@ import { api } from '../../api'
 import { useVoice } from '../../store'
 
 /*
- * Bố cục như app nhắn tin: bên trái là nội dung đã nghe, đến từ bất kỳ nguồn nào;
- * bên phải là câu trả lời được gợi ý và chữ người dùng gõ.
+ * Layout like a messaging app: on the left the content heard, from any source;
+ * on the right the suggested reply and the text the user typed.
  */
 const SOURCES = {
   System: ['Âm thanh máy', Volume2],
@@ -29,7 +29,7 @@ function MyAvatar({ hidden }: { hidden?: boolean }) {
   return <span className={`avatar bg-brand text-white ${hidden ? 'invisible' : ''}`}><UserRound size={15} /></span>
 }
 
-/** Dòng tiếng Việt chữ nhỏ nằm ngay dưới câu. */
+/** A small-text Vietnamese line right under the sentence. */
 function Subtitle({ children }: { children: string }) {
   return <p className="mt-1.5 border-t border-black/[0.07] pt-1.5 text-[12px] leading-snug text-neutral-500 select-text">{children}</p>
 }
@@ -92,7 +92,7 @@ function Line({ segment, first }: { segment: Segment; first: boolean }) {
         ) : <span className="dots mt-1.5" aria-label="Đang dịch"><i /><i /><i /></span>)}
         <MessageFooter at={segment.createdAt}>
           {!segment.messageId && (
-            // Sửa, xóa chỉ hiện khi rê vào tin để đỡ rối và khỏi bấm nhầm.
+            // Edit and delete only show when hovering a message, to reduce clutter and avoid mis-clicks.
             <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
               <IconButton icon={Pencil} size={13} className="ib-flat" tip={{ title: 'Sửa câu nghe nhầm' }} onClick={() => setDraft(segment.content)} />
               <IconButton icon={Trash2} size={13} className="ib-flat" tip={{ title: 'Xóa câu này' }} onClick={remove} />
@@ -106,7 +106,7 @@ function Line({ segment, first }: { segment: Segment; first: boolean }) {
   )
 }
 
-/** Soạn lại sẽ thay mất câu đang có nên hỏi trước; câu bị lỗi thì thử lại ngay. */
+/** Rewriting replaces the current reply so it asks first; a failed reply is retried at once. */
 function Regenerate({ failed, onConfirm }: { failed: boolean; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false)
   if (!asking) {
@@ -137,7 +137,7 @@ function Suggestion({ message }: { message: Message }) {
         </p>
         {say ? <p className="text-[15px] leading-relaxed font-medium whitespace-pre-wrap select-text">{say}</p>
           : waiting ? <span className="dots"><i /><i /><i /></span> : null}
-        {/* Ngôn ngữ gợi ý là tiếng Việt thì phụ đề chỉ lặp lại câu trên. */}
+        {/* If the suggested language is Vietnamese the subtitle would just repeat the line above. */}
         {vi && vi !== say && <Subtitle>{vi}</Subtitle>}
         {failed && <p className="mt-1 text-[11px] text-rose-600 select-text">{message.status === 'cancelled' ? 'Đã hủy' : message.error}</p>}
         <MessageFooter at={message.createdAt}>
@@ -172,7 +172,7 @@ export function Conversation() {
   const scroller = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
 
-  // Lượt "User" từ giọng nói đã hiện thành từng câu, nên chỉ vẽ tin gõ tay và câu gợi ý.
+  // The "User" turn from speech has already appeared as individual sentences, so only hand-typed messages and suggested replies are drawn.
   const items: Item[] = [
     ...segments.map((segment) => ({ at: segment.createdAt, segment })),
     ...messages.filter((m) => m.role === 'Assistant' || m.inputType === 'Text').map((message) => ({ at: message.createdAt, message }))

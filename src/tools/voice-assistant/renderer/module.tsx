@@ -5,7 +5,7 @@ import { useVoice } from './store'
 
 export const module: ToolModule = {
   Screen,
-  // Đăng ký ngoài React: về Home thì màn hình bị gỡ nhưng tool vẫn nhận sự kiện và phím tắt.
+  // Registered outside React: going back to Home removes the screen but the tool still receives events and shortcuts.
   async start() {
     api.onEvent((event) => useVoice.getState().handle(event))
     await useVoice.getState().init()

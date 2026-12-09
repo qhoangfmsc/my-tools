@@ -1,4 +1,5 @@
-/** Một chỗ duy nhất giữ và ghi vườn, để cửa sổ chính và widget không đè mất của nhau. */
+/** The single place that holds and writes the garden, so the main window and the widget do not overwrite each other. */
+import type { Prisma } from '@prisma/client'
 import { db } from '../../../core/main/database/client'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { garden } from '../info'
@@ -8,8 +9,8 @@ import { gardenSchema } from './schema'
 import { isOld, sinceOf, tidyDecor, upgrade } from './upgrade'
 import { createWeather } from './weather'
 
-/** Nơi vừa làm thay đổi vườn (khách tưới hộ qua link chia sẻ là `guest`): các nơi còn lại cần được báo. */
-export type Source = 'app' | 'widget' | 'guest'
+/** Where the garden was just changed (a guest watering via the share link is `guest`): the other places need to be told. */
+type Source = 'app' | 'widget' | 'guest'
 
 export interface GardenService {
   readonly current: Garden
@@ -19,15 +20,15 @@ export interface GardenService {
 }
 
 /**
- * Phải đổi trước khi `load`: dữ liệu cũ không khớp schema sẽ bị coi như chưa có gì.
- * Quà đang khoe (`loot`) chỉ là tạm nên bỏ luôn, khỏi vướng khi cấu trúc của nó đổi.
+ * Must change before `load`: old data not matching the schema is treated as nonexistent.
+ * The gift being shown (`loot`) is only temporary so drop it entirely, avoiding trouble when its structure changes.
  */
 async function upgradeSaved() {
   const saved = (await db().appSetting.findUnique({ where: { key: garden.id } }))?.value
   if (typeof saved !== 'object' || saved === null) return
   const current = saved as Partial<Garden>
   const value = isOld(saved) ? upgrade(saved, Date.now()) : { ...saved, ...tidyDecor(current), since: current.since || sinceOf(current, Date.now()), loot: null }
-  await db().appSetting.update({ where: { key: garden.id }, data: { value: value as object } })
+  await db().appSetting.update({ where: { key: garden.id }, data: { value: value as Prisma.InputJsonObject } })
 }
 
 async function create(): Promise<GardenService> {
@@ -36,7 +37,7 @@ async function create(): Promise<GardenService> {
   await store.load()
   const forecast = createWeather()
   const listeners = new Set<(state: Garden, from: Source) => void>()
-  // Ghi lần lượt: hai thao tác sát nhau không được đè mất của nhau.
+  // Write one after another: two close actions must not overwrite each other.
   let queue: Promise<unknown> = Promise.resolve()
   return {
     get current() {

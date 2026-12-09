@@ -9,9 +9,9 @@ export interface Tip {
 
 const SYMBOLS: Record<string, string> = { Control: '⌃', Shift: '⇧', Alt: '⌥', Command: '⌘', CommandOrControl: '⌘', Return: '↩', Enter: '↩', Space: 'Space', Escape: 'Esc' }
 
-export const formatKeys = (accelerator: string) => accelerator.split('+').map((k) => SYMBOLS[k] ?? k)
+const formatKeys = (accelerator: string) => accelerator.split('+').map((k) => SYMBOLS[k] ?? k)
 
-/** Tooltip khi rê chuột / focus: tên nút, nút làm gì và phím tắt. */
+/** Tooltip on hover / focus: button name, what the button does and its shortcut. */
 export function Tooltip({ tip, side = 'top', align = 'center', children }: {
   tip: Tip
   side?: 'top' | 'bottom'
@@ -22,9 +22,9 @@ export function Tooltip({ tip, side = 'top', align = 'center', children }: {
   const horizontal = { left: 'left-0', center: 'left-1/2 -translate-x-1/2', right: 'right-0' }[align]
   const host = useRef<HTMLSpanElement>(null)
   const bubble = useRef<HTMLSpanElement>(null)
-  // side và align chỉ là vị trí mong muốn; lúc hiện thì đo lại để không bị cắt.
+  // side and align are only the desired position; when shown it is measured again so nothing is clipped.
   const fit = () => host.current && bubble.current && fitTooltip(host.current, bubble.current)
-  // Bấm nút có thể đổi chữ tooltip ngay khi đang rê chuột.
+  // Clicking the button can change the tooltip text immediately while hovering.
   useLayoutEffect(() => void (host.current?.matches(':hover') && fit()), [tip.title, tip.hint])
   return (
     <span ref={host} className="no-drag tip-host relative inline-flex" onPointerEnter={fit} onFocus={fit}>

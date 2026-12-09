@@ -1,9 +1,8 @@
 import { systemPreferences } from 'electron'
 import { existsSync } from 'node:fs'
 import { check, claudeChecks, must } from '../../../core/main/diagnostics'
-import { findBinary } from '../../../core/main/env'
+import { findBinary, whisperModel } from '../../../core/main/env'
 import type { Diagnostic } from '../../../core/shared/types'
-import { whisperModel } from '../../../core/main/env'
 import { vadModel } from './env'
 
 function file(path: string): string {

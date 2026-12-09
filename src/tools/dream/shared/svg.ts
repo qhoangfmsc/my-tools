@@ -1,6 +1,6 @@
 /**
- * Hình do AI vẽ được chèn thẳng vào trang, nên dựng lại từ đầu: chỉ giữ thẻ và thuộc tính vẽ hình,
- * không script, không style, không liên kết ra ngoài.
+ * Pictures drawn by AI are inserted straight into the page, so they are rebuilt from scratch: only drawing tags and attributes are kept,
+ * no script, no style, no external links.
  */
 const TAGS = new Set(['g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'defs', 'linearGradient', 'radialGradient', 'stop', 'text', 'tspan', 'clipPath'])
 const ATTRS = new Set([
@@ -8,15 +8,15 @@ const ATTRS = new Set([
   'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-opacity', 'opacity',
   'stop-color', 'stop-opacity', 'gradientUnits', 'gradientTransform', 'clip-path', 'font-size', 'font-weight', 'text-anchor', 'dx', 'dy'
 ])
-/** Lớp chuyển động AI được dùng cho đồ vật (định nghĩa trong dream.css). */
-export const MOTIONS = ['bay', 'troi', 'nhap', 'quay', 'lac']
+/** Motion classes the AI may use for objects (defined in dream.css). */
+export const MOTIONS = ['float', 'drift', 'pulse', 'spin', 'sway']
 
 const escape = (value: string) => value.replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** `prefix` giữ id của từng khung không đụng nhau trong cùng trang. */
+/** `prefix` keeps each frame's ids from colliding within the same page. */
 export function cleanSvg(source: string, prefix: string): string {
   const out: string[] = []
-  /** Thẻ đang mở, kèm đoạn đóng của nó. */
+  /** An open tag, together with its closing part. */
   const open: { tag: string; close: string }[] = []
   const token = /<(\/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:'[^']*'|"[^"]*"))*)\s*(\/?)>|([^<]+)/g
   for (const [, closing, tag, attrs = '', self, text] of source.matchAll(token)) {
@@ -47,7 +47,7 @@ export function cleanSvg(source: string, prefix: string): string {
       } else if (name === 'id') value = prefix + value.replace(/[^\w-]/g, '')
       kept += ` ${name}="${escape(value)}"`
     }
-    // Chuyển động bằng CSS sẽ đè mất transform của hình, nên đặt lên nhóm bọc ngoài.
+    // CSS motion would override the shape's transform, so put it on the wrapping group.
     if (motion) out.push(`<g class="dm-${motion}">`)
     const close = `</${tag}>${motion ? '</g>' : ''}`
     out.push(`<${tag}${kept}>`)

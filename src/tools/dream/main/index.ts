@@ -7,26 +7,27 @@ import { dream as info } from '../info'
 import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot, textSchema, type FrameRef } from '../shared/story'
 import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
 import { DREAM_SHARE_KIND } from '../shared/share'
+import { upgradeSettings } from '../shared/upgrade'
 import { createArtist } from './draw'
 import { dreamShare } from './share'
 import { dreams, images, newPart, partOf, sounds } from './repository'
 
 const id = z.string().uuid()
-// Nhân vật tự tạo không có phần phụ kiện kỳ ảo.
-const ownLook = lookSchema.transform((look) => ({ ...look, extra: 'khong' as const }))
-const role = z.object({ id: z.string().regex(/^nv-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook, art: z.string().max(LIMITS.art).optional(), about: z.string().max(LIMITS.about).optional() })
+// A self-created character has no fantasy accessories part.
+const ownLook = lookSchema.transform((look) => ({ ...look, extra: 'none' as const }))
+const role = z.object({ id: z.string().regex(/^role-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook, art: z.string().max(LIMITS.art).optional(), about: z.string().max(LIMITS.about).optional() })
 const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS), sound: z.boolean(), files: z.array(z.object({ id, name: z.string().max(120) })).max(LIMITS.files) })
 const audioRef = z.string().regex(/^(file:[0-9a-f-]{36}|[a-z-]{2,20})$/)
 const panelAudio = z.object({ music: audioRef.optional(), sounds: z.array(audioRef).max(LIMITS.panelSounds).optional(), hold: z.number().min(LIMITS.holdMin).max(LIMITS.holdMax).optional() }).strict()
 const index = z.number().int().min(0).max(200)
 const frameRef = z.object({ page: index, index })
-const roleId = z.string().regex(/^(toi|nv-[\w-]{1,40})$/)
+const roleId = z.string().regex(/^(me|role-[\w-]{1,40})$/)
 const musicMarker = z.object({ partId: id, page: index, index, music: audioRef })
 const paperMarker = z.object({ partId: id, page: index, index, paper: z.string().regex(/^#[0-9a-f]{6}$/) })
-/** Bản đọc từ máy giữ nguyên phụ kiện cũ, để còn chụp lại cho truyện đã vẽ. */
+/** A copy read from the machine keeps the old accessories, so it can be re-captured for stories already drawn. */
 const storedSchema = settingsSchema.extend({ me: lookSchema })
 
-/** Truyện vẽ từ trước chưa lưu ngoại hình: chụp lại một lần theo nhân vật đang có. */
+/** A story drawn before has no saved appearance: capture once from the character currently present. */
 async function freezeOldStories(settings: Settings) {
   const loose = (part: Part) => part.pages.length > 0 && !part.looks
   for (const dream of await dreams.list()) {
@@ -36,10 +37,10 @@ async function freezeOldStories(settings: Settings) {
 }
 
 async function activate(tool: ToolContext): Promise<ToolInstance> {
-  const saved = new SettingsStore<Settings>(info.id, storedSchema, DEFAULT_SETTINGS)
+  const saved = new SettingsStore<Settings>(info.id, storedSchema, DEFAULT_SETTINGS, upgradeSettings)
   await saved.load()
   await freezeOldStories(saved.current)
-  const store = new SettingsStore<Settings>(info.id, settingsSchema, DEFAULT_SETTINGS)
+  const store = new SettingsStore<Settings>(info.id, settingsSchema, DEFAULT_SETTINGS, upgradeSettings)
   await store.load()
   const artist = createArtist()
   const { handle } = tool.ipc
@@ -50,7 +51,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('dreams:note', [id, z.string().max(LIMITS.description)], (dreamId, note) => dreams.change(dreamId, (d) => void (d.note = note || undefined)))
   handle('dreams:pin', [id, z.boolean()], (dreamId, pinned) => dreams.change(dreamId, (d) => void (d.pinned = pinned)))
   handle('dreams:blurb', [id, z.string().max(LIMITS.description)], (dreamId, blurb) => dreams.change(dreamId, (d) => void (d.blurb = blurb.trim() || undefined)))
-  // Ảnh bìa: thay ảnh mới thì bỏ ảnh cũ; data rỗng là về mặc định (logo app).
+  // Cover image: a new image replaces the old; empty data goes back to the default (the app logo).
   handle('dreams:cover', [id, z.string().max(LIMITS.imageChars).nullable()], async (dreamId, data) => {
     const saved = data ? await images.save(data) : undefined
     let old: string | undefined
@@ -63,7 +64,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   })
   handle('dreams:delete', [id], async (dreamId) => {
     await dreams.delete(dreamId)
-    // Link đã chia sẻ của truyện này không còn trỏ vào đâu nữa.
+    // The shared link of this story no longer points anywhere.
     for (const share of tool.lan.shares(DREAM_SHARE_KIND).filter((s) => s.key === dreamId)) await tool.lan.unshare(share.id)
   })
 
@@ -96,7 +97,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     const before = await dreams.get(dreamId)
     const part = partOf(before, partId)
     if (!part.text.trim()) throw new Error('Hãy kể đoạn này trước đã')
-    // Có chọn khung thì chỉ vẽ lại đúng các khung đó, theo thứ tự trong truyện.
+    // If frames are chosen, redraw exactly those frames, in story order.
     const targets: FrameRef[] = part.pages.flatMap((page, p) => page.panels.flatMap((_, i) => (picked.some((t) => t.page === p && t.index === i) ? [{ page: p, index: i }] : [])))
     if (picked.length && !targets.length) throw new Error('Khung đã chọn không còn nữa')
     tool.setActivity('processing')
@@ -111,20 +112,20 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
           target.pages = replacePanels(target.pages, targets, result.panels)
           target.cost = cost
           d.cast = mergeCast(d.cast, result.cast.filter((r) => !own.has(r.id)), false)
-          // Ai đã có trong phần này giữ ngoại hình cũ, để khung mới không lệch với các khung còn lại.
+          // Whoever is already in this part keeps their old appearance, so new frames do not drift from the others.
           target.looks = snapshot(target.pages, [...mine, ...(target.looks ?? [])], d.cast)
         })
       }
       const { result: story, cost } = await artist.draw(part, promptFor(before, part, part.pages.length ? fix : '', mine), parseStory, store.current.model, progress)
       return await dreams.change(dreamId, (d) => {
         const target = partOf(d, partId)
-        // Lời kể hoặc thẻ bị sửa trong lúc đang vẽ thì vẫn đánh dấu là hình đã cũ.
+        // Narration or a tag edited while drawing is still marked as an outdated image.
         target.stale = target.text !== part.text || String(target.who) !== String(part.who)
         target.pages = story.pages
         target.cost = cost
         d.cast = mergeCast(d.cast, story.cast.filter((r) => !own.has(r.id)), !!fix)
         target.looks = snapshot(story.pages, mine, d.cast)
-        // Tên mặc định thì lấy tên Claude đặt.
+        // A default name takes the name Claude gave.
         if (story.title && /^Giấc mơ \d/.test(d.title)) d.title = story.title
       })
     } finally {
@@ -188,7 +189,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     if (!target) throw new Error('Khung này không còn nữa')
     target.audio = audio.music || audio.sounds || audio.hold ? audio : undefined
   }))
-  // Ghi lại toàn bộ các đoạn nhạc một lượt: bỏ dấu cũ rồi đặt dấu mới.
+  // Rewrites all the music segments in one go: remove old marks then set new ones.
   handle('audio:music', [id, z.array(musicMarker).max(1000)], (dreamId, markers) => dreams.change(dreamId, (d) => {
     d.music = undefined
     for (const panel of d.parts.flatMap((p) => p.pages.flatMap((page) => page.panels))) {
@@ -201,7 +202,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
       if (panel) panel.audio = { ...panel.audio, music }
     }
   }))
-  // Màu nền cũng ghi lại một lượt như nhạc.
+  // Background colour is also rewritten in one go like music.
   handle('paper:set', [id, z.array(paperMarker).max(1000)], (dreamId, markers) => dreams.change(dreamId, (d) => {
     for (const panel of d.parts.flatMap((p) => p.pages.flatMap((page) => page.panels))) delete panel.paper
     for (const { partId, page, index: at, paper } of markers) {
@@ -215,7 +216,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     const fileId = await sounds.save(bytes)
     return store.update({ files: [...store.current.files, { id: fileId, name }] })
   })
-  // Khung nào đang dùng file bị xóa sẽ tự quay về tiếng tự động.
+  // A frame using a deleted file goes back to automatic sound.
   handle('files:remove', [id], async (fileId) => {
     const next = await store.update({ files: store.current.files.filter((f) => f.id !== fileId) })
     await sounds.discard(fileId)
@@ -225,7 +226,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
 
   handle('usage:get', [], () => claudeUsage(claudeBinary(), claudeWorkdir()))
 
-  // Chia sẻ truyện vào phòng nội bộ (mỗi truyện một link).
+  // Shares a story into the internal room (one link per story).
   handle('share:info', [id], async (dreamId) => ({
     running: tool.lan.status().running,
     rooms: tool.lan.onlineRooms(),
@@ -237,7 +238,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   return { dispose: () => artist.cancel() }
 }
 
-/** Lúc mở app: nhận khách xem truyện đã chia sẻ. */
+/** At app launch: accept guests viewing the shared story. */
 function background(context: BackgroundContext): ToolInstance {
   return { dispose: dreamShare(context.lan) }
 }

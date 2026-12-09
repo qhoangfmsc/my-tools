@@ -25,8 +25,8 @@ const label = z.string().trim().min(1).max(LIMITS.label)
 const url = z.string().trim().min(1, 'Hãy dán link YouTube').max(LIMITS.url)
 
 /**
- * Trang nạp từ file:// không gửi nguồn tham chiếu, nên YouTube từ chối nhúng (lỗi 153). Thêm một nguồn https bất kỳ
- * cho đúng địa chỉ nhúng video. Không dùng chính youtube.com: YouTube coi đó là tự nhúng và báo lỗi 152.
+ * A page loaded from file:// sends no referrer, so YouTube refuses to embed (error 153). Add any https origin
+ * to match the video embed address. Do not use youtube.com itself: YouTube treats that as self-embedding and reports error 152.
  */
 const EMBED_REFERER = 'https://our-globe.local/'
 function allowYoutubeEmbeds() {
@@ -39,7 +39,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   allowYoutubeEmbeds()
   const { handle } = tool.ipc
 
-  /** Gắn nhạc mới cho bài rồi dọn file nhạc cũ (nếu có). */
+  /** Attaches new music to the song then cleans up the old music file (if any). */
   const replaceMedia = async (songId: string, media: Awaited<ReturnType<typeof importMedia>> | { mediaKind: 'youtube' | 'none'; mediaRef: string; mediaName: string }) => {
     const before = await songs.get(songId)
     const song = await songs.setMedia(songId, media)
@@ -78,7 +78,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('takes:delete', [id], (takeId) => removeTake(takeId))
   handle('takes:read', [id], (takeId) => readTake(takeId))
 
-  // Gợi ý vần cho chữ tô đen: tra từ điển có sẵn trong máy, tức thì, không dùng AI.
+  // Rhyme suggestions for the highlighted text: looks up the dictionary built into the machine, instantly, without AI.
   const index = buildIndex(wordList)
   handle('rhymes:find', [suggestInput], (selection): Suggestion => {
     const rhymes = rhymesOf(selection)

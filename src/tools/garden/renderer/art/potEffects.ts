@@ -1,10 +1,10 @@
-/** Hiệu ứng riêng của từng chậu từ Rare trở lên, càng hiếm càng lộng lẫy. */
+/** Each pot's own effect from Rare upward, the rarer the more splendid. */
 import { between, clear, cycle, dotSprite, glowSprite, rand, sprite, stamp, times, track, type Painter } from '../../../../core/renderer/motion/canvas'
 import { comet, floor, halo, motes, orbit, pulse, rays, twinkles, type Effect } from './fx'
 
 const LEAF = 'M-10 0C-5-8 5-8 10 0 5 8-5 8-10 0Z'
 const FLAME = 'M0 20C-11 18-13 6-7-2-6 4-3 4-3 2-8-8 0-14 2-22 4-12 13-6 11 6 10 15 6 19 0 20Z'
-/** Thân chậu, để vệt bóng loáng chỉ nằm trên chậu. */
+/** The pot body, so the glossy streak lies only on the pot. */
 const BODY = 'M54 160H146L134 212L122 220H78L66 212Z'
 
 const leafSprite = (color: string) =>
@@ -14,7 +14,7 @@ const leafSprite = (color: string) =>
     g.fill(new Path2D(LEAF))
   })
 
-/** Lá xoay nhẹ rơi quanh chậu. */
+/** Leaves gently spinning, falling around the pot. */
 function leaves(): Painter {
   const items = times(6, (i) => ({
     x: 100 + (i % 2 ? 1 : -1) * between(i, 2, 48, 80), y: between(i, 3, 135, 165), size: between(i, 4, 11, 16) * 1.2,
@@ -61,7 +61,7 @@ const flameSprite = () =>
 function flames(): Painter {
   const items = times(20, (i) => {
     const reach = between(i, 31, 28, 80)
-    // Lửa gần chậu cao hơn lửa ở rìa.
+    // Fire near the pot is taller than fire at the rim.
     return { x: 100 + (i % 2 ? 1 : -1) * reach, height: between(i, 32, 54, 78) * (1.45 - reach / 80), seconds: between(i, 33, 0.7, 1.3), offset: rand(i, 9) }
   })
   return (g, t) => {
@@ -78,7 +78,7 @@ function flames(): Painter {
   }
 }
 
-/** Vệt bóng loáng quét ngang thân chậu. */
+/** A glossy streak sweeping across the pot body. */
 const shimmer: Painter = (g, t) => {
   const p = cycle(t, 3.6)
   if (p > 0.45) return
@@ -93,7 +93,7 @@ const shimmer: Painter = (g, t) => {
   g.fillRect(-13, -42, 26, 84)
 }
 
-/** Nửa vòm cầu vồng mờ, tan dần vào sàn. */
+/** Half a dim rainbow arch, fading into the floor. */
 const rainbow: Painter = (g, t) => {
   const image = sprite('rainbow', 380, 190, (s) => {
     const fill = s.createRadialGradient(190, 190, 0, 190, 190, 190)
@@ -111,7 +111,7 @@ const rainbow: Painter = (g, t) => {
   stamp(g, image, 100, 177, 190, 95, 0.85 + 0.15 * Math.sin((t / 5) * Math.PI * 2))
 }
 
-/** Cột sáng bốc lên từ sàn, mờ dần về phía trên. */
+/** A pillar of light rising from the floor, fading toward the top. */
 const pillar = (x: number, w: number, color: string, seconds: number): Painter => (g, t) => {
   const image = sprite(`pillar ${color}`, 64, 148, (s) => {
     const up = s.createLinearGradient(0, 0, 0, 148)
@@ -131,7 +131,7 @@ const pillar = (x: number, w: number, color: string, seconds: number): Painter =
   stamp(g, image, x, 146, w, 148, 0.85 + 0.15 * Math.sin((t / seconds) * Math.PI * 2))
 }
 
-/** Tia nắng sau lưng chậu, cắt ở mặt sàn. */
+/** Sun rays behind the pot, cut at the floor level. */
 function sunbeams(): Painter {
   const beams = rays(100, 185, 96, '#ffd75a88', 12, 26)
   return (g, t, box) => {
@@ -142,7 +142,7 @@ function sunbeams(): Painter {
   }
 }
 
-/** Đám tinh vân hình bầu dục xoay chậm. */
+/** An oval nebula cloud rotating slowly. */
 const nebula = (x: number, y: number, w: number, h: number, color: string, seconds: number): Painter => (g, t) =>
   stamp(g, glowSprite(color), x, y, w, h, 1, (t / seconds) * Math.PI * 2)
 
@@ -173,10 +173,10 @@ const effect = (back: Painter[], front: Painter[] = []): Effect => ({ back, fron
 const galaxy = planets()
 
 export const POT_EFFECTS: Record<string, Effect> = {
-  // Rare: nhẹ nhàng.
+  // Rare: gentle.
   'pot-melon': effect([leaves()]),
   'pot-barrel': effect([floor('#ffd76a55', 140), fireflies()]),
-  // Epic: có vầng sáng và một điểm nhấn.
+  // Epic: has a glow and one accent.
   'pot-sun': effect(
     [sunbeams(), halo(100, 182, 190, 110, '#ffc53a88'), floor('#ffdc6e88'), motes(12, ['#ffd54a', '#ffae2b'])],
     [twinkles(4, ['#fff6c2'], { size: 11 })]
@@ -185,7 +185,7 @@ export const POT_EFFECTS: Record<string, Effect> = {
     halo(100, 180, 196, 120, '#5c6dff77', 5), floor('#8f9bff77'), twinkles(12, ['#fff3b0', '#cdd6ff', '#ffffff']),
     motes(6, ['#a9b6ff'], { size: 7, seconds: 6 }), comet(170, 124, '#aab6ff', 5)
   ]),
-  // Legend: rực rỡ.
+  // Legend: brilliant.
   'pot-rainbow': effect(
     [halo(100, 185, 196, 112, '#ffd9ee99'), rainbow, floor('#a8e6ff99', 176), motes(16, ['#ff6b9a', '#ffc93c', '#74d680', '#5aa9ff', '#c77dff'], { size: 10, rise: 80, spread: 170 })],
     [shimmer, twinkles(8, ['#ff8fbf', '#7cc4ff', '#ffd84a'], { size: 14, salt: 40 })]
@@ -198,7 +198,7 @@ export const POT_EFFECTS: Record<string, Effect> = {
     ],
     [shimmer, twinkles(10, ['#fff6c2', '#ffd23f'], { size: 19, salt: 50 })]
   ),
-  // Mythic: choáng ngợp.
+  // Mythic: overwhelming.
   'pot-phoenix': effect(
     [
       halo(100, 172, 216, 150, '#ff3d1f99', 2.4), halo(100, 190, 160, 100, '#ffb02ebb', 1.6), floor('#ff5a1fdd', 200), flames(),

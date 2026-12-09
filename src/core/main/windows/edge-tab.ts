@@ -7,21 +7,21 @@ import type { Activity } from '../../shared/types'
 import { dock, isHovering, nearestSide } from './edge-hover'
 
 const SIZE = { width: 64, height: 60 }
-/** Bề rộng phần ló ra khi đang núp; khớp với CSS trong tab.css. */
+/** Width of the peeking part while hiding; matches the CSS in tab.css. */
 const PEEK = 30
 const POLL_MS = 80
 const DRAG_MS = 16
 const TUCK_DELAY_MS = 250
-/** Con trỏ xê dịch ít hơn chừng này thì coi là bấm, không phải kéo. */
+/** If the pointer moves less than this it counts as a click, not a drag. */
 const CLICK_SLOP = 5
 
 const placeSchema = z.object({ side: z.enum(['left', 'right']), x: z.number(), y: z.number() })
 type Place = z.infer<typeof placeSchema>
 
 /**
- * Cửa sổ nhỏ nép vào mép trái hoặc phải màn hình, hiện khi app bị ẩn: núp một nửa, rê chuột
- * thì nhô ra, bấm thì mở lại app, kéo thì dời đi chỗ khác. Hover và kéo được tính từ vị trí
- * con trỏ vì cửa sổ này không giữ focus khi chuột ở ngoài.
+ * A small window hugging the left or right screen edge, shown when the app is hidden: half hidden, hovering
+ * makes it pop out, clicking reopens the app, dragging moves it. Hover and drag are computed from the pointer position
+ * because this window does not hold focus when the mouse is outside.
  */
 export class EdgeTab {
   private window: BrowserWindow | null = null
@@ -79,16 +79,16 @@ export class EdgeTab {
     return join(app.getPath('userData'), 'edge-tab.json')
   }
 
-  /** Chỗ người dùng đã đặt; chưa đặt bao giờ thì mép phải, ngang tầm cửa sổ vừa ẩn. */
+  /** Where the user put it; if never placed, the right edge at the height of the window that was just hidden. */
   private restingBounds(near: Electron.Rectangle): Electron.Rectangle {
-    let saved: Place | null = null
+    let saved: Place | null
     try {
       saved = placeSchema.parse(JSON.parse(readFileSync(this.file, 'utf8')))
     } catch {
       saved = null
     }
     this.side = saved?.side ?? 'right'
-    // Màn hình đã lưu có thể đã bị rút ra: lấy màn hình gần điểm đó nhất.
+    // The saved display may have been unplugged: take the display nearest to that point.
     const display = saved ? screen.getDisplayNearestPoint({ x: saved.x, y: saved.y }) : screen.getDisplayMatching(near)
     return dock(display.workArea, this.side, saved?.y ?? near.y + near.height / 2 - SIZE.height / 2, SIZE)
   }
@@ -159,7 +159,7 @@ export class EdgeTab {
       }
     })
     window.setAlwaysOnTop(true, 'floating')
-    // Panel tự nổi được trên app toàn màn hình; để Electron đổi kiểu tiến trình thì chế độ cửa sổ mất icon Dock.
+    // A panel floats over fullscreen apps by itself; letting Electron change the process type would make window mode lose its Dock icon.
     window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
     window.webContents.on('did-finish-load', () => this.send())
     window.once('ready-to-show', () => window.showInactive())
@@ -188,8 +188,8 @@ export class EdgeTab {
   }
 
   /**
-   * macOS chỉ cho cửa sổ đang nhận focus đổi hình con trỏ. Đây là panel nên nhận focus không kéo
-   * app lên trước; chuột rời đi thì trả lại ngay cho app người dùng đang làm.
+   * macOS only lets the focused window change the cursor. This is a panel so taking focus does not bring
+   * the app forward; when the mouse leaves, focus is handed straight back to the app the user was working in.
    */
   private holdFocus(hold: boolean) {
     if (!this.window || this.window.isDestroyed()) return

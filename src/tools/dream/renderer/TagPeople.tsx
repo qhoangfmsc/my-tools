@@ -1,4 +1,4 @@
-/** Gắn thẻ ai có mặt trong một phần, để người vẽ dùng đúng ngoại hình đã tạo. */
+/** Tags who is present in a part, so the artist uses the appearance already created. */
 import { Plus, X } from 'lucide-react'
 import { library, taggedIn } from '../shared/story'
 import type { Part } from '../shared/types'
@@ -21,7 +21,7 @@ export function TagPeople({ dreamId, part }: { dreamId: string; part: Part }) {
           <button type="button" aria-label={`Bỏ ${role.name} khỏi phần này`} className="cursor-pointer" onClick={() => set(tagged.filter((id) => id !== role.id))}><X size={11} /></button>
         </span>
       ))}
-      {/* Ô chọn thật nằm trong suốt đè lên thẻ, để thẻ gọn như các thẻ bên cạnh. */}
+      {/* The real checkbox sits transparent over the card, so the card stays compact like its neighbours. */}
       {rest.length > 0 && (
         <label className="chip relative flex items-center gap-1.5 border-dashed !text-[12px] focus-within:border-brand hover:text-brand">
           <Plus size={13} />Nhân vật

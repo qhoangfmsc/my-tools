@@ -1,6 +1,6 @@
 import { createLucideIcon } from 'lucide-react'
 
-// Chữ "A" nằm trong hai mũi tên xoay vòng: ký hiệu quen thuộc của chế độ tự động.
+// The letter "A" inside two circling arrows: the familiar symbol of automatic mode.
 const ring: Parameters<typeof createLucideIcon>[1] = [
   ['path', { d: 'M3 12a9 9 0 0 1 15.5-6.2L21 8', key: 'top' }],
   ['path', { d: 'M21 3v5h-5', key: 'top-head' }],

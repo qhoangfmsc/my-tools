@@ -1,10 +1,10 @@
 import { ChevronDown } from 'lucide-react'
 import { useState, type ComponentType, type ReactNode } from 'react'
 
-/** Mục nào đang thu gọn thì nhớ lại, để đổi tab hay đổi khung vẫn giữ nguyên. */
+/** Sections that are collapsed are remembered, so switching tabs or frames keeps them as they were. */
 const folded = new Set<string>()
 
-/** Một mục trong bảng chỉnh: tiêu đề to, bấm để thu gọn hoặc mở ra. `id` dùng để nhớ trạng thái. */
+/** One section of the adjustment panel: a large title, click to collapse or expand. `id` is used to remember its state. */
 export function Section({ id, icon: Icon, title, children }: { id: string; icon: ComponentType<{ size?: number; className?: string }>; title: string; children: ReactNode }) {
   const [open, setOpen] = useState(!folded.has(id))
   const toggle = () => {

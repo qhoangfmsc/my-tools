@@ -1,4 +1,4 @@
-/** Kho học để tự chọn: sáu ngăn lớn, vào ngăn thì chỉ còn danh sách bài. */
+/** The Library for choosing yourself: six big shelves, entering a shelf shows only the list of lessons. */
 import { Check } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { LESSONS, type Lesson } from '../../shared/content'
@@ -105,7 +105,7 @@ function Tile({ emoji, title, done, doing, onClick }: { emoji: ReactNode; title:
 
 function Item({ lesson }: { lesson: Lesson }) {
   const { progress, open } = useAptis()
-  // Trong ngăn VOA, số bài dễ tìm hơn một hình giống nhau lặp lại.
+  // In the VOA shelf, the lesson number is easier to find than a repeated identical picture.
   const emoji = lesson.voa ? <span className="text-[12px] font-semibold text-brand">{lesson.voa.n}</span> : lessonEmoji(lesson)
   return <Tile emoji={emoji} title={lesson.voa ? lesson.voa.title : lesson.title} done={lesson.id in progress.learned} doing={statusOf(progress, lesson.id) === 'doing'} onClick={() => open({ name: 'lesson', id: lesson.id })} />
 }

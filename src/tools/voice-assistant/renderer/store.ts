@@ -49,7 +49,7 @@ export const useVoice = create<State>((set, get) => {
       return false
     }
   }
-  /** Chặn bấm chồng (nút + hotkey) khi đang chuyển trạng thái. */
+  /** Blocks overlapping presses (button + hotkey) during a state change. */
   const exclusive = async (work: () => Promise<unknown>) => {
     if (busy) return
     busy = true
@@ -61,7 +61,7 @@ export const useVoice = create<State>((set, get) => {
     await api.audio.stop()
   }
   const refresh = async () => set({ sessions: await api.sessions.list() })
-  /** Câu đầu tiên của một cuộc trò chuyện hiện ngay trong danh sách. */
+  /** The first sentence of a conversation appears in the list at once. */
   const preview = (id: string, text: string) =>
     set((s) => ({ sessions: s.sessions.map((x) => (x.id === id && !x.preview ? { ...x, preview: text } : x)) }))
   const ensureSession = async () => {
@@ -143,7 +143,7 @@ export const useVoice = create<State>((set, get) => {
     toggleRecord: () =>
       exclusive(async () => {
         const { recording, settings } = get()
-        // Một nút duy nhất: đang ghi thì dừng, đang rảnh thì bắt đầu.
+        // A single button: stops if recording, starts if idle.
         if (recording === 'recording') return finish()
         if (recording !== 'idle') return
         const id = await ensureSession()

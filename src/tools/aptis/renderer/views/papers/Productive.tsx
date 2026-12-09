@@ -1,4 +1,4 @@
-/** Writing và Speaking: không tự chấm đúng sai được, nên có đồng hồ, bài mẫu và AI chấm. */
+/** Writing and Speaking: cannot be auto-graded right/wrong, so there is a timer, a model answer and AI grading. */
 import { Play, Timer } from 'lucide-react'
 import { useState } from 'react'
 import type { Prompt, Scene, SpeakingSet, WritingSet } from '../../../shared/content'

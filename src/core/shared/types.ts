@@ -1,24 +1,24 @@
 import type { Folder, Places } from './arrange'
 import type { LockState } from './lock'
 
-/** window: cửa sổ app bình thường; overlay: khung nhỏ luôn nổi, ẩn thì thành tab mép màn hình. */
+/** window: the normal app window; overlay: a small always-on-top frame, which becomes a screen-edge tab when hidden. */
 export type WindowMode = 'window' | 'overlay'
 
-/** Việc một tool đang làm nền: quyết định chấm báo ở tab mép, nhãn ở Home và chặn cập nhật. */
+/** Work a tool is doing in the background: decides the badge on the edge tab, the label on Home and blocks updates. */
 export type Activity = 'idle' | 'recording' | 'processing'
 
-/** Trang trí lễ hội cho khung chào ở trang chủ và màn chuyển cảnh khi mở mini app. */
-export const EFFECTS = ['none', 'tet', 'trungthu', 'halloween', 'noel', 'snow'] as const
+/** Festival decoration for the home page greeting scene and the transition screen when opening a mini app. */
+export const EFFECTS = ['none', 'lunar-new-year', 'mid-autumn', 'halloween', 'noel', 'snow'] as const
 export type Effect = (typeof EFFECTS)[number]
 
 export interface CoreSettings {
   windowMode: WindowMode
   shortcutToggle: string
-  /** Mini app được đánh sao. */
+  /** Mini apps that are starred. */
   starredTools: string[]
-  /** Thư mục ở màn chào, không kể khung "Tất cả". */
+  /** Folders on the greeting screen, not counting the "All" folder. */
   folders: Folder[]
-  /** Thư mục và thứ tự của từng mini app. */
+  /** Folders and the order of each mini app. */
   appPlaces: Places
   effect: Effect
 }
@@ -40,44 +40,44 @@ export interface Diagnostic {
 }
 
 export interface ShortcutStatus {
-  /** "core" hoặc mã tool. */
+  /** "core" or a tool id. */
   group: string
   action: string
   accelerator: string
   ok: boolean
 }
 
-/** Chỗ app chiếm trên đĩa, tính bằng byte. */
+/** Disk space the app takes, in bytes. */
 export interface StorageSize {
-  /** Gói app đã cài; null ở bản chạy thử. */
+  /** The installed app bundle; null in the dev build. */
   app: number | null
-  /** Thư mục dữ liệu: cơ sở dữ liệu, model, bản ghi âm, bộ nhớ đệm. */
+  /** Data folder: the database, models, recordings, cache. */
   data: number
 }
 
-/** Dữ liệu của một mini app, tính bằng byte. */
+/** One mini app's data, in bytes. */
 export interface ToolStorage {
   id: string
   name: string
-  /** Cơ sở dữ liệu: bảng riêng của app và cài đặt. */
+  /** Database: the app's own tables and settings. */
   database: number
-  /** File riêng: ảnh, âm thanh, bản ghi… */
+  /** Separate files: images, audio, recordings… */
   files: number
   total: number
 }
 
 export interface StorageBreakdown {
-  /** Gói app đã cài; null ở bản chạy thử. */
+  /** The installed app bundle; null in the dev build. */
   app: number | null
   tools: ToolStorage[]
-  /** Phần không thuộc mini app nào: model dùng chung, cơ sở dữ liệu chung, bộ nhớ đệm. */
+  /** The part belonging to no mini app: shared models, shared database, cache. */
   shared: { label: string; bytes: number }[]
-  /** Gói app + thư mục dữ liệu: đúng con số ở Cài đặt. */
+  /** App bundle + data folder: exactly the number shown in Settings. */
   total: number
 }
 
 export interface UpdateStatus {
-  /** unsupported: bản dev, hoặc không tìm thấy thư mục dự án. */
+  /** unsupported: dev build, or the project folder was not found. */
   state: 'unsupported' | 'current' | 'available' | 'updating' | 'failed'
   version: string
   builtAt: string
@@ -88,7 +88,7 @@ export type CoreEvent =
   | { type: 'lock'; state: LockState }
   | { type: 'update'; status: UpdateStatus }
   | { type: 'activity'; toolId: string; state: Activity }
-  /** Người dùng bấm vào thông báo của tool. */
+  /** The user clicked a tool's notification. */
   | { type: 'open-tool'; toolId: string }
-  /** Cửa sổ chính vừa ẩn hay hiện, để giao diện dừng hoạt ảnh khi không ai thấy. */
+  /** The main window was just hidden or shown, so the UI can pause animations when nobody sees them. */
   | { type: 'window'; shown: boolean }

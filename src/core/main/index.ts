@@ -23,10 +23,10 @@ import { configurePermissions, MainWindow } from './windows/main-window'
 import { showSplash } from './windows/splash'
 
 const APP_TITLE = 'Our Globe'
-/** Màn khởi động hiện chừng này, rồi tới đoạn kết lao vào trái đất và mở app. */
+/** The splash screen shows for this long, then the closing sequence dives into the earth and opens the app. */
 const SPLASH_MS = 4000
 
-// Tên nội bộ quyết định thư mục dữ liệu: giữ nguyên dù tên hiển thị đổi.
+// The internal name decides the data folder: keep it even if the display name changes.
 app.setName('my-tools')
 if (process.env.APP_USER_DATA) app.setPath('userData', process.env.APP_USER_DATA)
 
@@ -35,7 +35,7 @@ else void run()
 
 async function run() {
   await app.whenReady()
-  // Màn khởi động hiện ngay, trước cả việc mở cơ sở dữ liệu, để người dùng thấy app đang chạy.
+  // The splash shows immediately, even before the database opens, so the user sees the app running.
   const splash = showSplash(SPLASH_MS)
   loadEnv()
   if (!(await ensureDatabase())) {
@@ -46,7 +46,10 @@ async function run() {
   const settings = createCoreSettings()
   await settings.load()
 
+  // These two variables are used by functions above before they are created below, so declare first and assign once.
+  // eslint-disable-next-line prefer-const
   let main: MainWindow
+  // eslint-disable-next-line prefer-const
   let edgeTab: EdgeTab | undefined
   let quitting = false
 
@@ -60,7 +63,7 @@ async function run() {
   const window = () => main.window
 
   const lan = createLan()
-  // Máy chủ lỗi (cổng bận, bị chặn) không được làm app không mở được.
+  // A server failure (port busy, blocked) must not stop the app from opening.
   await lan.init().catch(() => {})
 
   const ipc = createIpc(window)
@@ -72,7 +75,7 @@ async function run() {
       ipc: createIpc(window, channel),
       window,
       emit: (event) => send(toolChannel(id, 'event'), event),
-      // Tool đang khoá thì phím tắt im lặng; việc đang chạy dở vẫn điều khiển được để còn dừng.
+      // While a tool is locked its shortcut stays silent; work already in progress can still be controlled so it can be stopped.
       setShortcuts: (bindings) => shortcuts.set(id, bindings.map((b) => ({
         ...b,
         run: () => {
@@ -125,7 +128,7 @@ async function run() {
   configurePermissions()
   const intro = splash.ready.then(() => splash.dive(main.window.getBounds()))
   main = new MainWindow(settings.current.windowMode, () => quitting, intro, () => splash.close())
-  // Ẩn app (ở chế độ nào cũng vậy) thì để lại tab nép mép màn hình; hiện lại thì cất tab.
+  // When the app is hidden (in any mode) leave a tab hugging the screen edge; when shown again, put the tab away.
   edgeTab = new EdgeTab(() => main.show())
   main.window.on('hide', () => !quitting && edgeTab?.show(main.window.getBounds()))
   main.window.on('hide', () => !quitting && lock.hidden())
@@ -133,13 +136,13 @@ async function run() {
     edgeTab?.hide()
     updater.check()
   })
-  // Giấu cả app (⌘H) không phát sự kiện ẩn cửa sổ, nên xem lại cả khi mất hay được chú ý.
+  // Hiding the whole app (⌘H) does not fire a window hide event, so also watch for losing and gaining focus.
   const reportShown = () => !quitting && emit({ type: 'window', shown: main.window.isVisible() && !main.window.isMinimized() })
   for (const name of ['show', 'hide', 'minimize', 'restore', 'focus', 'blur'] as const) main.window.on(name as 'show', reportShown)
   updater.start()
   applySettings()
 
-  // Giữ tham chiếu tới thông báo, nếu không nó bị dọn trước khi kịp bấm.
+  // Keep a reference to the notification, otherwise it is collected before it can be clicked.
   const notices = new Set<Notification>()
   const background = mainTools.flatMap((tool) => tool.background?.({
     lan,

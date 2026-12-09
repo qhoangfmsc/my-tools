@@ -5,7 +5,7 @@ import { Shell } from './Shell'
 import { shareViews } from '../../../tools/web'
 import type { LanShareInfo } from '../../shared/lan'
 
-/** Máy chủ làm mới số liệu chừng này một lần (và ngay khi quay lại trang) để khách thấy cây lớn lên. */
+/** The server refreshes the numbers this often (and right when returning to the page) so guests see the plant grow. */
 const REFRESH_MS = 8000
 
 interface Loaded {
@@ -13,7 +13,7 @@ interface Loaded {
   view: unknown
 }
 
-/** Trang chia sẻ chung: lấy dữ liệu và gửi việc cho máy chủ, phần hiển thị giao cho giao diện riêng của mini app. */
+/** Shared share page: fetches data and sends actions to the server, leaving the display to the mini app's own UI. */
 export function SharePage({ id, device, onLost }: { id: string; device: string; onLost: () => void }) {
   const [data, setData] = useState<Loaded | null>(null)
   const [problem, setProblem] = useState('')
@@ -23,7 +23,7 @@ export function SharePage({ id, device, onLost }: { id: string; device: string; 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/share/${id}?device=${device}`, { cache: 'no-store' })
-      // Chưa đăng ký tên hoặc bị chặn: quay lại bước vào phòng để biết rõ là gì.
+      // Not registered or blocked: go back to the join-room step to see exactly why.
       if (res.status === 401 || res.status === 403) return onLost()
       if (res.status === 409) return setProblem(((await res.json().catch(() => null)) as { message?: string } | null)?.message ?? 'Không mở được mục này.')
       if (res.status === 404) return setProblem('Mục chia sẻ này không còn nữa. Chủ phòng có thể đã dừng chia sẻ.')
@@ -32,7 +32,7 @@ export function SharePage({ id, device, onLost }: { id: string; device: string; 
       setData((await res.json()) as Loaded)
       setProblem('')
     } catch {
-      // Mất mạng chốc lát: giữ số liệu cũ, lần sau thử lại.
+      // Briefly offline: keep the old figures, try again next time.
     }
   }, [id, device, onLost])
 
@@ -68,7 +68,7 @@ export function SharePage({ id, device, onLost }: { id: string; device: string; 
         return true
       }
       setMessage(res.status === 409 && body?.message ? body.message : 'Chưa làm được, thử lại sau nhé.')
-      // Lý do thường là số liệu đã cũ (đang phải chờ…): lấy lại cho đúng.
+      // The reason is usually stale numbers (still waiting…): fetch again to be accurate.
       void load()
     } catch {
       setMessage('Mất kết nối với máy chủ.')
@@ -86,7 +86,7 @@ export function SharePage({ id, device, onLost }: { id: string; device: string; 
     return new Uint8Array(await res.arrayBuffer())
   }, [id, device])
 
-  // Sau mọi hook: mục đã dừng chia sẻ thì hiện trang nhẹ nhàng thay vì báo lỗi.
+  // After every hook: a share that has stopped shows a gentle page instead of an error.
   if (problem) return <Lost title="Ơ, mục này đi đâu mất rồi">{problem}</Lost>
   if (data && View && entry?.immersive) return <View title={data.share.title} view={data.view} busy={busy} message={message} act={act} readFile={readFile} />
 

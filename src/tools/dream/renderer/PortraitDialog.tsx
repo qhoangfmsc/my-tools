@@ -1,4 +1,4 @@
-/** Popup thêm nhân vật từ ảnh: đặt tên, Claude vẽ theo ảnh, xem rồi mới lưu. */
+/** Popup to add a character from a photo: name it, Claude draws from the photo, review before saving. */
 import { Check, RefreshCw, Wand2 } from 'lucide-react'
 import { useState } from 'react'
 import { Action } from '../../../core/renderer/components/ui/Action'
@@ -41,7 +41,7 @@ function Form() {
 }
 
 export function PortraitDialog() {
-  // Mỗi ảnh một biểu mẫu mới.
+  // A new form for each photo.
   const image = useDream((s) => s.portrait?.image)
   return image ? <Form key={image} /> : null
 }

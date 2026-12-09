@@ -1,14 +1,14 @@
 import { BrowserWindow, session } from 'electron'
 
 const TIMEOUT_MS = 25_000
-/** Chờ thêm sau khi tải xong, cho các trang dựng nội dung bằng JavaScript. */
+/** Waits a bit longer after loading finishes, for pages that build their content with JavaScript. */
 const SETTLE_MS = 2500
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
- * Mở link trong một cửa sổ ẩn bị cô lập (sandbox, phiên riêng không lưu, không quyền,
- * không tải file) rồi lấy phần chữ hiển thị trên trang.
+ * Opens the link in an isolated hidden window (sandbox, private session not saved, no permissions,
+ * no file downloads) then takes the text displayed on the page.
  */
 export async function readPage(url: string): Promise<string> {
   if (!/^https?:$/.test(new URL(url).protocol)) throw new Error('Chỉ đọc được link http hoặc https')
@@ -23,7 +23,7 @@ export async function readPage(url: string): Promise<string> {
   try {
     page.webContents.setAudioMuted(true)
     page.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    // Chuyển hướng hay tải dở vẫn có thể đã có đủ chữ, nên lỗi tải không chặn bước đọc.
+    // A redirect or half-finished load may already have all the text, so a load error does not block the reading step.
     await Promise.race([page.loadURL(url).catch(() => {}), wait(TIMEOUT_MS)])
     await wait(SETTLE_MS)
     const text = String(await Promise.race([

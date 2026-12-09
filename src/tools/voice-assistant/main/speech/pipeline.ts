@@ -11,8 +11,8 @@ export interface TranscribedSegment {
   endMs: number
 }
 
-export interface PipelineEvents {
-  /** stoppedAt: thời điểm (ms epoch) tiếng nói trong đoạn này dứt. */
+interface PipelineEvents {
+  /** stoppedAt: the moment (ms epoch) the speech in this segment ended. */
   segment(segment: TranscribedSegment, stoppedAt: number): Promise<void>
   partial(sessionId: string, source: AudioSource, text: string): void
   pending(count: number): void
@@ -30,11 +30,11 @@ export interface PipelineOptions {
 
 interface Channel {
   segmenter: Segmenter
-  /** Chuỗi promise để frame của một nguồn luôn được xử lý theo thứ tự. */
+  /** A promise chain so a source's frames are always processed in order. */
   chain: Promise<void>
 }
 
-/** Audio → VAD → Whisper. Mỗi lần chỉ chạy một lượt nhận dạng để giữ đúng thứ tự. */
+/** Audio → VAD → Whisper. Only one recognition runs at a time to keep the order. */
 export class TranscriptionPipeline {
   private channels = new Map<AudioSource, Promise<Channel>>()
   private queue: Promise<void> = Promise.resolve()
@@ -70,14 +70,14 @@ export class TranscriptionPipeline {
         chain: Promise.resolve()
       }))
       this.channels.set(source, channel)
-      channel.catch((e) => this.o.events.error(e))
+      channel.catch((e) => this.o.events.error(e as Error))
     }
     return channel
   }
 
   private async push(sessionId: string, source: AudioSource, samples: Float32Array): Promise<void> {
     const channel = await this.channel(sessionId, source)
-    channel.chain = channel.chain.then(() => channel.segmenter.push(samples)).catch((e) => this.o.events.error(e))
+    channel.chain = channel.chain.then(() => channel.segmenter.push(samples)).catch((e) => this.o.events.error(e as Error))
     return channel.chain
   }
 
@@ -101,7 +101,7 @@ export class TranscriptionPipeline {
     })
   }
 
-  /** Còn nguồn đang nói hoặc còn đoạn chờ nhận dạng. */
+  /** A source is still speaking or a segment is still waiting for recognition. */
   private async busy(): Promise<boolean> {
     if (this.pending > 0) return true
     for (const promise of this.channels.values()) {
@@ -124,13 +124,13 @@ export class TranscriptionPipeline {
         if (generation === segmenter.generation && result.text) this.o.events.partial(sessionId, source, result.text)
       }
     } catch {
-      // partial chỉ để xem trước; lỗi thật sẽ được báo ở đoạn final
+      // partial is only a preview; a real error is reported in the final segment
     } finally {
       this.partialBusy = false
     }
   }
 
-  /** Đóng mọi đoạn đang dở và chờ nhận dạng xong. */
+  /** Closes every unfinished segment and waits for recognition to finish. */
   private async flush(): Promise<void> {
     for (const promise of this.channels.values()) {
       const channel = await promise.catch(() => null)

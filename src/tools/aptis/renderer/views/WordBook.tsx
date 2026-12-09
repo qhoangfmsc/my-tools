@@ -1,4 +1,4 @@
-/** Sổ từ vựng: đã học bao nhiêu từ trên tổng số của kho 3000 từ, từ nào đã học, từ nào chưa. */
+/** Word book: how many words learned out of the 3000-word store, which words are learned and which are not. */
 import { useMemo, useState } from 'react'
 import { isLearned, LEARNABLE, wordProgress } from '../../shared/words'
 import { Bar } from '../components/ui'
@@ -7,7 +7,7 @@ import { findWords, Word } from './Library'
 
 type Filter = 'learned' | 'left' | 'all'
 const SHOWN = 60
-// Quay lại tab thì vẫn đúng ngăn đang xem.
+// Coming back to the tab still lands on the shelf being viewed.
 const remembered: { filter?: Filter } = {}
 
 export function WordBook() {

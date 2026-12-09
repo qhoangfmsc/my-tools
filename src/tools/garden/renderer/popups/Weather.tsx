@@ -8,7 +8,7 @@ const isNight = (hour: number) => periodOf(hour) === 'night'
 
 export function Weather() {
   const { garden, forecast, weatherError, loading, chooseCity, loadWeather } = useGarden()
-  // Đang xem vị trí hiện tại thì làm mới là dò lại luôn.
+  // While viewing the current location, refreshing re-locates too.
   const refresh = () => void (garden.city === HERE ? chooseCity(HERE) : loadWeather(true))
   return (
     <Popup title="Trời hôm nay" tall>

@@ -1,4 +1,4 @@
-/** Luyện nói: ghi âm, máy chép lời, so với câu mẫu hoặc nhờ AI chấm. */
+/** Speaking practice: record, the machine transcribes, compare with a model sentence or ask AI to grade. */
 import { LoaderCircle, Mic, Sparkles, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { reportError } from '../../../../core/renderer/store'
@@ -22,7 +22,7 @@ export function MicButton({ max, label = 'Bấm để nói', onResult, onBusy, d
   return <button type="button" className="btn" disabled={disabled} onClick={start}><Mic size={14} />{label}</button>
 }
 
-/** Từ máy nghe ra thì xanh, không nghe ra thì đỏ. */
+/** A word the machine heard is green, one it did not is red. */
 export function Heard({ target, recording }: { target: string; recording: Recording }) {
   if (!recording.text) return <p className="text-[12px] text-rose-600">Máy không nghe thấy gì. Kiểm tra micro rồi nói to hơn nhé.</p>
   const { words, score } = compare(target, recording.text)
@@ -34,7 +34,7 @@ export function Heard({ target, recording }: { target: string; recording: Record
   )
 }
 
-/** Nói theo một câu mẫu. */
+/** Repeat after a model sentence. */
 export function SayBack({ text, vi }: { text: string; vi?: string }) {
   const [recording, setRecording] = useState<Recording | null>(null)
   return (
@@ -47,7 +47,7 @@ export function SayBack({ text, vi }: { text: string; vi?: string }) {
   )
 }
 
-/** Trả lời tự do bằng giọng nói, có câu mẫu và AI chấm. */
+/** Answer freely by voice, with a model sentence and AI grading. */
 export function SpokenAnswer({ question, sample, seconds, label }: { question: string; sample?: string; seconds: number; label: string }) {
   const act = useAptis((s) => s.act)
   const [recording, setRecording] = useState<Recording | null>(null)

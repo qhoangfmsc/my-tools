@@ -1,4 +1,4 @@
-// Cửa sổ nhân vật: đây là hình mà OBS quay làm webcam.
+// The character window: this is the picture OBS captures as a webcam.
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { AvatarState } from '../shared/types'

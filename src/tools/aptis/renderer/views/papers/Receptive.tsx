@@ -1,4 +1,4 @@
-/** Reading và Listening: làm cả đề, nộp rồi mới chấm từng câu. */
+/** Reading and Listening: do the whole paper, submit, then each question is graded. */
 import { ArrowDown, ArrowUp, Square, Timer, Volume2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { ListeningSet, ReadingSet } from '../../../shared/content'
@@ -18,7 +18,7 @@ interface Sheet {
 
 function Frame({ title, skill, minutes, keys, shown, moved, children }: {
   title: string; skill: Skill; minutes: number; keys: Record<string, string>
-  /** Câu trả lời đang hiện sẵn trên màn (thứ tự câu ở Reading part 2). */
+  /** The answer currently shown on screen (question order in Reading part 2). */
   shown?: Record<string, string>
   moved?: boolean
   children: (sheet: Sheet) => ReactNode
@@ -33,7 +33,7 @@ function Frame({ title, skill, minutes, keys, shown, moved, children }: {
     stopSpeaking()
     const correct = Object.entries(keys).filter(([k, v]) => answers[k] === v).length
     setScore(correct)
-    // Chưa trả lời câu nào mà thoát thì không tính là đã luyện.
+    // Leaving without having answered any question does not count as practised.
     if (!moved && !Object.keys(picked).length) return
     void act({ type: 'answer', results: Object.entries(keys).map(([k, v]) => ({ card: '', correct: answers[k] === v, skill })) })
       .then(() => act({ type: 'finish', kind: 'exam', label: title, correct, total }))
@@ -82,12 +82,12 @@ export function Reading({ data }: { data: ReadingSet }) {
     const result = shuffle(rest)
     return result.join() === rest.join() ? result.reverse() : result
   })
-  const keys: Record<string, string> = Object.fromEntries([
+  const keys: Record<string, string> = Object.fromEntries<string>([
     ...data.p1.map((c, i) => [`a${i}`, c[1]]),
     ...data.p2.sentences.slice(1).map((s, i) => [`b${i}`, s]),
     ...data.p3.statements.map((s, i) => [`c${i}`, s[1]]),
     ...data.p4.headings.map((h, i) => [`d${i}`, h])
-  ])
+  ] as [string, string][])
   return (
     <Frame title={`Reading · ${data.title}`} skill="vocab" minutes={35} keys={keys} moved={moved} shown={Object.fromEntries(order.map((s, i) => [`b${i}`, s]))}>{(sheet) => {
       const move = (from: number, step: number) => {
@@ -151,12 +151,12 @@ export function Listening({ data }: { data: ListeningSet }) {
     p2: shuffle([...data.p2.speakers.map((s) => s[1]), ...data.p2.extra]),
     p4: data.p4.map((m) => m.qs.map((c) => shuffle([c[1], c[2], c[3]])))
   }), [])
-  const keys: Record<string, string> = Object.fromEntries([
+  const keys: Record<string, string> = Object.fromEntries<string>([
     ...data.p1.map((q, i) => [`a${i}`, q[2]]),
     ...data.p2.speakers.map((s, i) => [`b${i}`, s[1]]),
     ...data.p3.statements.map((s, i) => [`c${i}`, s[1]]),
     ...data.p4.flatMap((m, i) => m.qs.map((c, j) => [`d${i}.${j}`, c[1]]))
-  ])
+  ] as [string, string][])
   return (
     <Frame title={`Listening · ${data.title}`} skill="listening" minutes={40} keys={keys}>{(sheet) => {
       const player = (id: string, lines: ['M' | 'W', string][]) => <Player id={id} lines={lines} plays={plays} checked={sheet.checked} setPlays={(k) => setCounts((c) => ({ ...c, [k]: (c[k] ?? 0) + 1 }))} />

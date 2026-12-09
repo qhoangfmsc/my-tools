@@ -14,8 +14,8 @@ function setup(data: LockData = EMPTY_LOCK) {
 }
 const minutes = (n: number) => n * 60_000
 
-describe('khoá tool', () => {
-  it('đặt khoá, chỉ lưu bản băm, mở bằng đúng mật khẩu', async () => {
+describe('tool lock', () => {
+  it('sets a lock, stores only the hash, opens with the right password', async () => {
     const { lock, store } = setup()
     await expect(lock.set('a', '12345', { session: 5 })).rejects.toThrow('ít nhất')
     await lock.set('a', 'mat-khau', { session: 5 })
@@ -25,14 +25,14 @@ describe('khoá tool', () => {
     await expect(lock.unlock('a', 'sai')).rejects.toThrow('Sai mật khẩu')
     await lock.unlock('a', 'mat-khau')
     expect(lock.isLocked('a')).toBe(false)
-    // Đã có mật khẩu chung thì khoá thêm hay bỏ khoá đều phải nhập đúng.
+    // With a shared password already set, locking another tool or unlocking both must enter the correct one.
     await expect(lock.set('b', 'khac-han', { session: 5 })).rejects.toThrow('Sai')
     await expect(lock.remove('a', 'khac-han')).rejects.toThrow('Sai')
     await lock.remove('a', 'mat-khau')
     expect(lock.state().tools).toEqual({})
   })
 
-  it('phiên tính từ lúc ngừng dùng', async () => {
+  it('the session counts from when use stops', async () => {
     const { lock, clock } = setup()
     await lock.set('a', 'mat-khau', { session: 5 })
     await lock.unlock('a', 'mat-khau')
@@ -46,7 +46,7 @@ describe('khoá tool', () => {
     expect(lock.isLocked('a')).toBe(true)
   })
 
-  it('tắt app là khoá lại, kể cả phiên 24 giờ', async () => {
+  it('quitting the app locks again, even a 24-hour session', async () => {
     const { lock, make } = setup()
     await lock.set('a', 'mat-khau', { session: 1440 })
     await lock.unlock('a', 'mat-khau')
@@ -54,7 +54,7 @@ describe('khoá tool', () => {
     expect(make().isLocked('a')).toBe(true)
   })
 
-  it('khoá ngay đóng phiên đang mở', async () => {
+  it('locking now closes an open session', async () => {
     const { lock } = setup()
     await lock.set('a', 'mat-khau', { session: -1 })
     await lock.unlock('a', 'mat-khau')
@@ -62,7 +62,7 @@ describe('khoá tool', () => {
     expect(lock.isLocked('a')).toBe(true)
   })
 
-  it('sai nhiều lần phải chờ, kể cả sau khi mở lại app', async () => {
+  it('many wrong attempts must wait, even after reopening the app', async () => {
     const { lock, clock, make } = setup()
     await lock.set('a', 'mat-khau', { session: 5 })
     for (let i = 0; i < 5; i++) await expect(lock.unlock('a', 'sai')).rejects.toThrow('Sai')
@@ -71,7 +71,7 @@ describe('khoá tool', () => {
     await make().unlock('a', 'mat-khau')
   })
 
-  it('đặt lại mật khẩu thì khoá hết', async () => {
+  it('resetting the password locks everything', async () => {
     const { lock } = setup()
     await lock.set('a', 'mat-khau', { session: 5 })
     await lock.unlock('a', 'mat-khau')

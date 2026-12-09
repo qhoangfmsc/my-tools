@@ -8,7 +8,7 @@ import { Cover } from './Cover'
 import { shrink } from './images'
 import { PartCard } from './PartCard'
 import { useDream } from './store'
-import { useAutosave } from './useAutosave'
+import { useSavedText } from './useSavedText'
 
 const MODEL_NAMES: Record<Settings['model'], string> = { haiku: 'Haiku: nhanh, ít tốn, nét đơn giản', sonnet: 'Sonnet: cân bằng', opus: 'Opus: đẹp hơn, tốn hơn' }
 
@@ -16,7 +16,7 @@ export function DreamView({ dream, back }: { dream: Dream; back: boolean }) {
   const { settings, select, read, change, saveSettings } = useDream()
   const picker = useRef<HTMLInputElement>(null)
   const first = dream.parts.find((p) => p.pages.length)
-  const [note, setNote, saveNote] = useAutosave(dream.note ?? '', (value) => change(() => api.dreams.note(dream.id, value)))
+  const [note, setNote, saveNote] = useSavedText(dream.note ?? '', (value) => change(() => api.dreams.note(dream.id, value)))
   return (
     <div className="sheet scroll min-h-0 space-y-2.5 text-[13px]">
       <div className="flex flex-wrap items-center gap-2">

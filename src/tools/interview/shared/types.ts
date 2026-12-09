@@ -21,12 +21,12 @@ export type Kind = keyof typeof KINDS | ''
 export interface Cv {
   id: string
   name: string
-  /** Được chọn để đưa vào lần phân tích tiếp theo. */
+  /** Chosen to be included in the next analysis. */
   selected: boolean
 }
 
 export interface Analysis {
-  /** Điều cần lưu ý và trọng tâm, rút từ JD, CV và ghi chép các lần trước. */
+  /** Things to watch out for and the focus, drawn from the JD, CV and previous notes. */
   focus: { title: string; detail: string }[]
   jdSummary: string[]
   hr: { score: number; verdict: string; comment: string; redFlags: string[] }
@@ -60,7 +60,7 @@ export interface Question {
   kind: Kind
   question: string
   answer: string
-  /** Cách nói khéo, đúng sự thật khi trả lời câu này. */
+  /** A tactful, truthful way of answering this question. */
   say: string
   starred: boolean
   manual: boolean
@@ -75,7 +75,7 @@ export interface Note {
 
 export interface InterviewSettings {
   model: string
-  /** Ngôn ngữ của câu hỏi và đáp án; phần phân tích luôn bằng tiếng Việt. */
+  /** Language of the question and answer; the analysis is always in Vietnamese. */
   language: Language
 }
 

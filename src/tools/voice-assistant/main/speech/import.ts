@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { SAMPLE_RATE } from '../audio/segmenter'
 
-/** Tách tiếng từ file audio/video thành PCM 16 kHz mono, đẩy dần để không tốn RAM. */
+/** Extracts audio from an audio/video file into 16 kHz mono PCM, pushing it in gradually to save RAM. */
 export async function decodeFile(
   ffmpeg: string,
   file: string,

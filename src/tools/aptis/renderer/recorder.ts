@@ -1,19 +1,17 @@
 import { useEffect, useRef } from 'react'
 import { decodePcm } from '../../../core/renderer/audio/pcm'
-import { useRecorder as useCoreRecorder, type RecorderPhase } from '../../../core/renderer/audio/useRecorder'
+import { useRecorder as useCoreRecorder } from '../../../core/renderer/audio/useRecorder'
 import { api } from './api'
 import { stopSpeaking } from './speech'
 
 export interface Recording {
-  /** Lời máy chép được; rỗng là không nghe thấy gì. */
+  /** Text the machine transcribed; empty means nothing was heard. */
   text: string
   url: string
   seconds: number
 }
 
-export type Phase = RecorderPhase
-
-/** Ghi âm tối đa `max` giây rồi chép lời tiếng Anh. */
+/** Records up to `max` seconds then transcribes it as English. */
 export function useRecorder(max: number, onResult: (recording: Recording) => void) {
   const url = useRef('')
   const alive = useRef(true)
@@ -31,6 +29,6 @@ export function useRecorder(max: number, onResult: (recording: Recording) => voi
     url.current = URL.createObjectURL(blob)
     onResult({ text, url: url.current, seconds })
   })
-  // Đang đọc mẫu thì ngừng, kẻo micro thu cả tiếng máy.
+  // While a model is being read aloud, stop it so the microphone does not capture the machine's voice.
   return { ...recorder, start: () => (stopSpeaking(), recorder.start()) }
 }

@@ -5,21 +5,21 @@ export interface AIRequest {
   appSessionId: string
   claudeSessionId: string | null
   prompt: string
-  /** Ghi đè model mặc định cho request này. */
+  /** Overrides the default model for this request. */
   model?: string
-  /** Ảnh gửi kèm lời nhắc (base64). */
+  /** Image sent along with the prompt (base64). */
   images?: { mediaType: 'image/jpeg' | 'image/png'; data: string }[]
   onDelta: (text: string) => void
 }
 
 export interface AIResponse {
   text: string
-  /** Tên model thật mà CLI đã dùng. */
+  /** The real model name the CLI used. */
   model: string | null
   claudeSessionId: string
-  /** Số token của riêng lượt này; `input` gồm cả phần đọc và ghi bộ nhớ đệm. */
+  /** Token counts for this turn only; `input` includes cache reads and writes. */
   usage: { input: number; output: number }
-  /** Phần trăm phiên 5 giờ máy chủ báo lúc nhận lượt này (chưa tính chính nó); số tươi, không qua bộ nhớ đệm. */
+  /** Percentage of the 5-hour session the server reported when it received this turn (not counting itself); a fresh number, not cached. */
   sessionPercent: number | null
 }
 
@@ -36,7 +36,7 @@ export interface ClaudeConfig {
   cwd: string
   timeoutMs?: number
   systemPrompt: string
-  /** false: không lưu hội thoại xuống đĩa (dùng cho việc dịch phụ trợ). */
+  /** false: do not persist the conversation to disk (used for auxiliary translation). */
   persist?: boolean
 }
 
@@ -49,7 +49,7 @@ export class CancelledError extends Error {
 export function claudeEnv(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env = { ...source }
   for (const key of Object.keys(env)) {
-    // Bỏ biến của phiên Claude Code cha và API key để luôn dùng tài khoản đã đăng nhập.
+    // Drops the parent Claude Code session's variables and the API key so the logged-in account is always used.
     if ((/^CLAUDE/.test(key) && key !== 'CLAUDE_CONFIG_DIR') || key === 'ANTHROPIC_API_KEY') delete env[key]
   }
   return env
@@ -64,7 +64,7 @@ export function claudeArgs(
     '--output-format', 'stream-json',
     '--verbose',
     '--include-partial-messages',
-    // Khóa quyền: không tool, không MCP, không plugin/hook/CLAUDE.md của người dùng.
+    // Locks down permissions: no tools, no MCP, no user plugins/hooks/CLAUDE.md.
     '--tools', '',
     '--strict-mcp-config',
     '--setting-sources', '',
@@ -75,6 +75,20 @@ export function claudeArgs(
     '--model', model,
     ...(resume ? ['--resume', resume] : ['--session-id', newId])
   ]
+}
+
+/** One JSON line printed by the Claude CLI (stream-json). External data, so every field may be missing. */
+interface CliEvent {
+  type?: string
+  subtype?: string
+  is_error?: boolean
+  result?: string
+  errors?: string[]
+  session_id?: string
+  message?: { model?: string }
+  event?: { delta?: { type?: string; text?: string } }
+  rate_limit_info?: { unifiedWindows?: { five_hour?: { utilization?: unknown } } }
+  usage?: { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number }
 }
 
 interface Turn {
@@ -97,8 +111,8 @@ interface Live {
 }
 
 /**
- * Giữ một tiến trình `claude -p` sống cho session đang dùng, nên các lượt sau
- * không phải khởi động lại CLI. Người gọi phải gửi tuần tự từng request.
+ * Keeps one `claude -p` process alive for the session in use, so later turns
+ * do not have to restart the CLI. Callers must send requests one at a time.
  */
 export class ClaudeProvider implements AIProvider {
   private live: Live | null = null
@@ -110,7 +124,7 @@ export class ClaudeProvider implements AIProvider {
     try {
       this.ensure(appSessionId, claudeSessionId, model)
     } catch {
-      // lỗi sẽ được báo khi gửi thật
+      // the error will be reported on the real send
     }
   }
 
@@ -165,17 +179,18 @@ export class ClaudeProvider implements AIProvider {
   }
 
   private line(live: Live, line: string) {
-    let event: any
+    let event: CliEvent
     try {
-      event = JSON.parse(line)
+      event = JSON.parse(line) as CliEvent
     } catch {
       return
     }
     const turn = live.turn
     if (!turn) return
-    if (event.type === 'stream_event' && event.event?.delta?.type === 'text_delta') {
-      turn.streamed += event.event.delta.text
-      turn.onDelta(event.event.delta.text)
+    const delta = event.type === 'stream_event' && event.event?.delta?.type === 'text_delta' ? (event.event.delta.text ?? '') : null
+    if (delta !== null) {
+      turn.streamed += delta
+      turn.onDelta(delta)
     } else if (event.type === 'rate_limit_event') {
       const used = event.rate_limit_info?.unifiedWindows?.five_hour?.utilization
       if (typeof used === 'number') turn.sessionPercent = Math.round(used * 100)

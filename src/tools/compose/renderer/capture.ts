@@ -4,15 +4,15 @@ import { encodeWav } from '../../../core/shared/wav'
 import { LIMITS } from '../shared/types'
 
 export interface Capture {
-  /** Dừng và trả về bản ghi. */
+  /** Stops and returns the recording. */
   stop(): { wav: Uint8Array; seconds: number }
-  /** Dừng và bỏ bản ghi. */
+  /** Stops and discards the recording. */
   cancel(): void
 }
 
 /**
- * Ghi micro thành PCM thô (không nén, không lọc ồn/echo vì hát cần giữ nguyên tiếng).
- * `onLevel` gọi liên tục với độ to 0..1; `onLimit` khi chạm giới hạn thời gian.
+ * Records the microphone as raw PCM (uncompressed, no noise/echo filtering because singing needs the sound intact).
+ * `onLevel` is called continuously with loudness 0..1; `onLimit` when the time limit is reached.
  */
 export async function startCapture(onLevel: (level: number) => void, onLimit: () => void): Promise<Capture> {
   const stream = await openMic({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
@@ -35,7 +35,7 @@ export async function startCapture(onLevel: (level: number) => void, onLimit: ()
       onLimit()
     }
   }
-  // ScriptProcessor chỉ chạy khi nối tới loa; nối qua mức 0 để không nghe lại chính mình.
+  // ScriptProcessor only runs when connected to the speaker; connect through gain 0 so you do not hear yourself again.
   source.connect(node)
   node.connect(silent)
   silent.connect(context.destination)

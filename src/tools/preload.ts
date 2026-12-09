@@ -1,4 +1,4 @@
-/** Cầu IPC của các tool; mỗi khóa thành một biến trên window. */
+/** IPC bridge of the tools; each key becomes a variable on window. */
 import { aptisBridge } from './aptis/preload'
 import { avatarBridge } from './avatar/preload'
 import { composeBridge } from './compose/preload'
@@ -6,7 +6,7 @@ import { gardenBridge } from './garden/preload'
 import { interviewBridge } from './interview/preload'
 import { voiceBridge } from './voice-assistant/preload'
 import { dreamBridge } from './dream/preload'
-import { mayTinhBridge } from './may-tinh/preload'
-import { ketNoiBridge } from './ket-noi/preload'
+import { systemMonitorBridge } from './system-monitor/preload'
+import { chatRoomBridge } from './chat-room/preload'
 
-export const toolBridges = { voice: voiceBridge, interview: interviewBridge, avatar: avatarBridge, aptis: aptisBridge, compose: composeBridge, garden: gardenBridge, dream: dreamBridge, mayTinh: mayTinhBridge, ketNoi: ketNoiBridge }
+export const toolBridges = { voice: voiceBridge, interview: interviewBridge, avatar: avatarBridge, aptis: aptisBridge, compose: composeBridge, garden: gardenBridge, dream: dreamBridge, systemMonitor: systemMonitorBridge, chatRoom: chatRoomBridge }

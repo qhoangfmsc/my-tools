@@ -5,16 +5,16 @@ import { delimiter, join } from 'node:path'
 import type { UpdateStatus } from '../../shared/types'
 import { fingerprint } from './fingerprint'
 
-/** Ghi vào bản app lúc đóng gói (xem electron.vite.config.ts). */
+/** Written into the app at packaging time (see electron.vite.config.ts). */
 declare const __BUILD__: { projectDir: string; nodeDir: string; fingerprint: string; builtAt: string }
 
 const CHECK_EVERY_MS = 30_000
-/** Quá lâu thế này thì coi như script bị kẹt. */
+/** This long means the script is considered stuck. */
 const INSTALL_TIMEOUT_MS = 10 * 60_000
 
 /**
- * Cập nhật tại máy: bản đang chạy so mã nguồn trong thư mục dự án với lúc nó được đóng gói.
- * Bấm cập nhật thì chạy scripts/install.sh, script này build, đóng app cũ và mở bản mới.
+ * Local update: the running build compares the source in the project folder with what it was packaged from.
+ * Clicking update runs scripts/install.sh, which builds, closes the old app and opens the new one.
  */
 export class Updater {
   private state: UpdateStatus['state'] = 'current'
@@ -52,7 +52,7 @@ export class Updater {
         next = fingerprint(__BUILD__.projectDir) === __BUILD__.fingerprint ? 'current' : 'available'
       }
     } catch {
-      // Thư mục dự án đang được sửa dở hoặc không đọc được: lần sau kiểm tra lại.
+      // The project folder is mid-edit or unreadable: check again next time.
       next = this.state
     }
     if (next !== this.state) {
@@ -62,12 +62,12 @@ export class Updater {
     return this.status()
   }
 
-  /** `rebuild`: đóng gói lại dù mã nguồn không đổi, ví dụ máy vừa có thêm công cụ để gắn widget. */
+  /** `rebuild`: repackage even if the source did not change, e.g. the machine just gained a tool for attaching the widget. */
   install(rebuild = false): void {
     if (this.state !== 'available' && this.state !== 'failed' && !(rebuild && this.state === 'current')) return
     const logFile = join(app.getPath('userData'), 'update.log')
     const log = openSync(logFile, 'w')
-    // Script tự đọc cấu hình của dự án, không thừa hưởng cấu hình của bản đang chạy.
+    // The script reads the project's own configuration and does not inherit the running build's.
     const { DATABASE_URL: _url, MODELS_DIR: _models, ...env } = process.env
     const child = spawn('/bin/bash', [this.script], {
       cwd: __BUILD__.projectDir,
@@ -76,12 +76,12 @@ export class Updater {
       stdio: ['ignore', log, log]
     })
     closeSync(log)
-    // Thành công thì app này bị đóng trước khi script kết thúc.
+    // On success this app is closed before the script finishes.
     const watchdog = setTimeout(() => {
       try {
         process.kill(-child.pid!, 'SIGTERM')
       } catch {
-        // script đã kết thúc
+        // the script has finished
       }
       fail('Cập nhật quá lâu nên đã dừng')
     }, INSTALL_TIMEOUT_MS)
@@ -95,7 +95,7 @@ export class Updater {
     child.on('exit', (code) => {
       if (this.state !== 'updating') return
       if (code === 0) {
-        // Đã cài xong mà bản cũ này vẫn sống: tự mở lại thay vì quay vòng mãi.
+        // Install finished yet this old build is still alive: reopen on its own instead of looping forever.
         clearTimeout(watchdog)
         app.relaunch()
         app.quit()

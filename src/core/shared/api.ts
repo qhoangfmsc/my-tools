@@ -5,11 +5,11 @@ import type { Activity, CoreEvent, CoreSettings, Diagnostic, ShortcutStatus, Sto
 
 export interface CoreApi {
   tools: {
-    /** Khởi động phần chạy nền của tool (chỉ lần đầu). */
+    /** Starts the tool's background part (first time only). */
     open(id: string): Promise<void>
     activity(): Promise<Record<string, Activity>>
   }
-  /** Khoá tool bằng mật khẩu. Các lệnh đổi trạng thái trả về trạng thái mới. */
+  /** Locks a tool with a password. Commands that change state return the new state. */
   lock: {
     state(): Promise<LockState>
     set(id: string, password: string, options: LockOptions): Promise<LockState>
@@ -32,17 +32,17 @@ export interface CoreApi {
     install(rebuild?: boolean): Promise<void>
   }
   system: {
-    /** Tài nguyên app đang dùng; xem `UsagePanel`. */
+    /** Resources the app is using; see `UsagePanel`. */
     usage(): Promise<Usage>
   }
   window: {
     hide(): Promise<void>
-    /** Phóng cửa sổ thường lên cỡ này (không thu nhỏ); null là trả về cỡ cũ. */
+    /** Enlarges the normal window to this size (never shrinks); null restores the old size. */
     fit(size: { width: number; height: number } | null): Promise<void>
   }
   permissions: {
     openSettings(pane: PermissionPane): Promise<void>
-    /** Xin quyền micro của macOS; false nếu bị từ chối. Thường không gọi trực tiếp: `openMic` đã lo. */
+    /** Asks for macOS microphone permission; false if refused. Usually not called directly: `openMic` handles it. */
     askMicrophone(): Promise<boolean>
   }
   onEvent(listener: (event: CoreEvent) => void): () => void

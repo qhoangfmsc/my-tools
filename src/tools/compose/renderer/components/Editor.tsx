@@ -8,8 +8,8 @@ type Marks = { bold: boolean; italic: boolean; underline: boolean; strike: boole
 const NONE: Marks = { bold: false, italic: false, underline: false, strike: false, list: false, heading: false }
 
 /**
- * Khung soạn lời: contentEditable với vài định dạng đơn giản. Không điều khiển bằng state
- * (nội dung nạp một lần, sau đó trình duyệt giữ) nên con trỏ và undo không bị phá khi lưu.
+ * Lyrics editor: contentEditable with a few simple formats. Not controlled by state
+ * (content is loaded once, then the browser holds it) so the caret and undo are not broken on save.
  */
 export function Editor({ html, onChange }: { html: string; onChange: (html: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
@@ -19,10 +19,10 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
   useLayoutEffect(() => {
     box.current!.innerHTML = cleanHtml(html)
     document.execCommand('defaultParagraphSeparator', false, 'div')
-    // Nạp một lần: các lần lưu sau trả về cùng nội dung này.
+    // Load once: later saves return this same content.
   }, [])
 
-  // Theo dõi con trỏ để sáng đúng nút (đậm, nghiêng…) ở chỗ đang đứng.
+  // Tracks the caret to light the right button (bold, italic…) at the place being edited.
   useEffect(() => {
     const update = () => {
       const el = box.current
@@ -30,7 +30,7 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
       if (!el || !sel?.anchorNode || !el.contains(sel.anchorNode)) return
       const q = (c: string) => document.queryCommandState(c)
       const heading = String(document.queryCommandValue('formatBlock')).toLowerCase() === 'h3'
-      // Trình duyệt coi tên đoạn (h3) là chữ đậm; đó là kiểu của tên đoạn chứ không phải người dùng bấm In đậm.
+      // The browser counts a section heading (h3) as bold; that is the heading's own style, not the user pressing Bold.
       setMarks({ bold: q('bold') && !heading, italic: q('italic'), underline: q('underline'), strike: q('strikeThrough'), list: q('insertUnorderedList'), heading })
     }
     document.addEventListener('selectionchange', update)
@@ -67,7 +67,7 @@ export function Editor({ html, onChange }: { html: string; onChange: (html: stri
         {empty && <p className="pointer-events-none absolute top-3 left-3.5 text-[15px] text-neutral-400">Viết lời ở đây. Mỗi dòng hoặc mỗi câu (hết bằng dấu chấm) là một câu để thu âm; hợp âm viết trong ngoặc vuông, ví dụ [Am].</p>}
         <div ref={box} contentEditable suppressContentEditableWarning spellCheck={false} role="textbox" aria-multiline="true" aria-label="Lời bài hát"
           className="compose-editor flex-1" onInput={sync}
-          // Dán thành chữ thuần: không mang theo phông, màu, nền của nơi khác.
+          // Pastes as plain text: carries over no font, colour or background from elsewhere.
           onPaste={(e) => {
             e.preventDefault()
             document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))

@@ -4,6 +4,6 @@ export const compose: ToolInfo = {
   id: 'compose',
   name: 'Sáng tác',
   description: 'Soạn lời bài hát, gắn nhạc từ YouTube hoặc file, đổi tone, ghi âm từng câu',
-  // Soạn lời, nhạc và các bản ghi cần nhiều chỗ hơn cỡ mặc định.
+  // Writing lyrics, music and recordings needs more room than the default size.
   windowSize: { width: 1240, height: 860 }
 }

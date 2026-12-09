@@ -28,7 +28,7 @@ export interface LockStorage {
 const FREE_ATTEMPTS = 5
 
 export class LockService {
-  /** Phiên đang mở: mã tool → lần dùng gần nhất. Chỉ nằm trong bộ nhớ, nên tắt app là khoá lại. */
+  /** Open sessions: tool id → last use. Memory only, so quitting the app locks again. */
   private readonly used = new Map<string, number>()
 
   constructor(private readonly store: LockStorage, private readonly now: () => number = Date.now) {}
@@ -49,7 +49,7 @@ export class LockService {
     }
   }
 
-  /** Đặt khoá hoặc đổi tùy chọn. Lần đầu tiên thì mật khẩu này trở thành mật khẩu chung. */
+  /** Sets the lock or changes options. The first time, this password becomes the shared password. */
   async set(id: string, password: string, options: LockOptions): Promise<void> {
     if (this.store.current.password) await this.check(password)
     else await this.save(password)
@@ -69,19 +69,19 @@ export class LockService {
     this.used.set(id, this.now())
   }
 
-  /** Người dùng còn đang thao tác trong tool: dời hạn của phiên. */
+  /** The user is still working in the tool: extend the session's deadline. */
   touch(id: string): void {
     if (!this.isLocked(id) && this.used.has(id)) this.used.set(id, this.now())
   }
 
-  /** Khoá lại các tool khớp điều kiện; bỏ trống thì khoá tất cả. */
+  /** Locks the tools matching the condition; empty means lock all. */
   lock(which: (id: string, session: Session) => boolean = () => true): void {
     for (const [id, tool] of Object.entries(this.store.current.tools)) {
       if (which(id, tool.session)) this.used.delete(id)
     }
   }
 
-  /** Quên mật khẩu: chỉ gọi sau khi đã xác minh được chủ máy. Mọi tool bị khoá lại. */
+  /** Forgot password: only call after the machine's owner has been verified. Every tool gets locked. */
   async reset(next: string): Promise<void> {
     await this.save(next)
     await this.store.update({ failures: 0, blockedUntil: 0 })
@@ -98,7 +98,7 @@ export class LockService {
     if (!stored) throw new Error('Chưa đặt mật khẩu')
     const wait = Math.ceil((blockedUntil - this.now()) / 1000)
     if (wait > 0) throw new Error(`Nhập sai quá nhiều lần, thử lại sau ${wait} giây`)
-    // Đếm trước khi so, để gửi dồn dập cũng không lách được.
+    // Count before comparing, so rapid-fire guessing cannot get around it.
     const failures = this.store.current.failures + 1
     const delay = failures < FREE_ATTEMPTS ? 0 : Math.min(900, 30 * 2 ** (failures - FREE_ATTEMPTS))
     await this.store.update({ failures, blockedUntil: delay ? this.now() + delay * 1000 : 0 })

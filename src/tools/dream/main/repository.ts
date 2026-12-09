@@ -4,19 +4,20 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { db } from '../../../core/main/database/client'
 import { formatStamp } from '../../../core/shared/text'
+import { upgradeDreamData } from '../shared/upgrade'
 import type { Dream, Part, Role } from '../shared/types'
 
 const imageDir = () => join(app.getPath('userData'), 'dream-images')
-// basename: id không bao giờ dẫn ra ngoài thư mục ảnh.
+// basename: an id never leads outside the image folder.
 const imagePath = (id: string) => join(imageDir(), `${basename(id)}.jpg`)
 
 const toDream = (r: { id: string; title: string; pinned: boolean; data: string; createdAt: Date }): Dream => {
-  const data = JSON.parse(r.data) as { parts: Part[]; cast: Role[]; music?: string; note?: string; cover?: string; blurb?: string }
+  const data = upgradeDreamData(JSON.parse(r.data) as { parts: Part[]; cast: Role[]; music?: string; note?: string; cover?: string; blurb?: string })
   return { id: r.id, title: r.title, pinned: r.pinned, parts: data.parts, cast: data.cast, music: data.music, note: data.note, cover: data.cover, blurb: data.blurb, createdAt: r.createdAt.toISOString() }
 }
 export const newPart = (): Part => ({ id: randomUUID(), text: '', images: [], pages: [], cost: null, stale: false })
 
-/** Sửa lần lượt từng việc, để lưu chữ và lưu trang vừa vẽ không ghi đè nhau. */
+/** Edits one job at a time, so saving text and saving a freshly drawn page do not overwrite each other. */
 let queue: Promise<unknown> = Promise.resolve()
 const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
   const next = queue.then(work)

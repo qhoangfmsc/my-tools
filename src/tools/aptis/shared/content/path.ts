@@ -1,4 +1,4 @@
-/** Lộ trình học: cấp độ → chủ đề → chương, từ cơ bản lên dần. Mỗi chương là một bài, có cờ đã học riêng. */
+/** Study path: level → topic → chapter, from basic upward. Each chapter is one lesson, with its own learned flag. */
 import { lessonById } from './index'
 import type { Lesson, Stage } from './types'
 
@@ -52,7 +52,7 @@ const LEVELS: [Stage, Spec[]][] = [
 export const TOPICS: PathTopic[] = LEVELS.flatMap(([level, specs]) => specs.map(([id, emoji, title, goal, chapters]) =>
   ({ id, level, emoji, title, goal, chapters: chapters.split(' ').map((c) => lessonById.get(c)!) })))
 
-/** Mọi chương theo đúng thứ tự nên học. */
+/** Every chapter in the recommended study order. */
 export const PATH: Lesson[] = TOPICS.flatMap((t) => t.chapters)
 
 const TOPIC_OF = new Map(TOPICS.flatMap((t) => t.chapters.map((c) => [c.id, t] as const)))

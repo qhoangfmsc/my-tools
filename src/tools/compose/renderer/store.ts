@@ -5,13 +5,13 @@ import { api } from './api'
 import { startCapture, type Capture } from './capture'
 import { forgetTake } from './takePlayer'
 
-/** Một yêu cầu gợi ý vần đang mở: chữ tô đen và nơi đặt bảng (toạ độ màn hình). */
-export interface SuggestRequest {
+/** An open rhyme-suggestion request: the highlighted text and where to place the panel (screen coordinates). */
+interface SuggestRequest {
   selection: string
   anchor: { x: number; y: number; above: boolean }
 }
 
-/** Một lần tra vần được giữ lại để dùng lại và nhìn khi sáng tác. */
+/** One rhyme lookup kept for reuse and for looking at while composing. */
 export interface RhymeNote {
   selection: string
   van: string[]
@@ -20,7 +20,7 @@ export interface RhymeNote {
 
 const RHYME_LIMIT = 40
 const PICKED_LIMIT = 300
-/** Vần đã tra và vần đã đánh dấu là của riêng từng bài: lưu theo id bài, nhớ giữa các lần mở app. */
+/** Looked-up rhymes and marked rhymes belong to each song: stored by song id, remembered between app launches. */
 const readBook = <T,>(key: string): Record<string, T[]> => {
   try {
     const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown
@@ -58,29 +58,29 @@ interface Recording {
 interface State {
   songs: Song[]
   takes: Take[]
-  /** Bài đang mở; null là đang ở danh sách. */
+  /** The song currently open; null means on the list. */
   songId: string | null
   query: string
-  /** Việc đang chạy, theo khóa, để khóa nút và hiện vòng xoay. */
+  /** Work in progress, by key, to lock buttons and show a spinner. */
   pending: Record<string, boolean>
   recording: Recording | null
-  /** Độ to của micro 0..1 khi đang ghi. */
+  /** Microphone loudness 0..1 while recording. */
   level: number
-  /** Phát nhạc nền (file) trong lúc ghi. */
+  /** Plays the background music (file) while recording. */
   backing: boolean
   suggest: SuggestRequest | null
   openSuggest(request: SuggestRequest): void
   closeSuggest(): void
-  /** Đếm nhịp 3-2-1 trước khi ghi; lặp lại câu đang tập; nghe nhạc kèm giọng đã thu. */
+  /** Count-in 3-2-1 before recording; loop the line being practised; listen to the music with the recorded voices. */
   countIn: boolean
   loop: boolean
   vocals: boolean
-  /** Danh sách bài đang mở (khung lớn). Nhớ lựa chọn cho lần sau. */
+  /** The song list is open (large frame). Remembers the choice for next time. */
   listOpen: boolean
   toggleList(): void
-  /** Các lần tra vần gần đây (mới nhất trước), lưu lại giữa các lần mở app. */
+  /** Recent rhyme lookups (newest first), kept between app launches. */
   rhymes: RhymeNote[]
-  /** Từ vần người dùng đã đánh dấu là hay, dùng lại được; nhớ giữa các lần mở app. */
+  /** Rhyme words the user marked as good, reusable; remembered between app launches. */
   picked: string[]
   togglePicked(word: string): void
   noteRhyme(note: RhymeNote): void
@@ -91,7 +91,7 @@ interface State {
   select(id: string | null): void
   set(patch: Partial<Pick<State, 'query' | 'backing' | 'countIn' | 'loop' | 'vocals'>>): void
   create(): Promise<void>
-  /** Lưu thay đổi của bài; trả false nếu lỗi (đã báo). Không khóa nút vì là tự lưu. */
+  /** Saves changes to the song; returns false on error (already reported). Does not lock the button because it is autosave. */
   save(id: string, patch: SongPatch): Promise<boolean>
   remove(id: string): Promise<void>
   setYoutube(id: string, url: string): Promise<boolean>
@@ -105,7 +105,7 @@ interface State {
   deleteTake(id: string): Promise<void>
 }
 
-// Bản ghi đang chạy nằm ngoài giao diện: rời khỏi tool hay đổi bài thì vẫn ghi tiếp.
+// A recording in progress lives outside the UI: leaving the tool or changing songs still keeps recording.
 let capture: Capture | null = null
 
 export const useCompose = create<State>((set, get) => {
@@ -122,7 +122,7 @@ export const useCompose = create<State>((set, get) => {
       set((s) => ({ pending: { ...s.pending, [key]: false } }))
     }
   }
-  /** Bài vừa sửa thường nhảy lên đầu danh sách (mới sửa nhất trước). */
+  /** A song just edited usually jumps to the top of the list (most recently edited first). */
   const keepRhymes = (rhymes: RhymeNote[]) => {
     const id = get().songId
     if (!id) return
@@ -168,7 +168,7 @@ export const useCompose = create<State>((set, get) => {
       set((s) => ({ songs: [song, ...s.songs], songId: song.id, query: '' }))
     })),
     async save(id, patch) {
-      // Bài đã bị xóa (ví dụ từ danh sách) thì không còn gì để lưu.
+      // A song that was deleted (e.g. from the list) has nothing left to save.
       if (!get().songs.some((x) => x.id === id)) return true
       try {
         replace(await api.songs.update(id, patch))
@@ -201,7 +201,7 @@ export const useCompose = create<State>((set, get) => {
         capture = await startCapture((level) => set({ level }), () => void get().stopRecording())
       } catch (error) {
         void api.mic.recording(false)
-        throw new Error(`Không dùng được micro: ${(error as Error).message}`)
+        throw new Error(`Không dùng được micro: ${(error as Error).message}`, { cause: error })
       }
       set({ recording: { songId, label, startedAt: Date.now() } })
     })),
@@ -242,7 +242,7 @@ export const useCompose = create<State>((set, get) => {
   }
 })
 
-// Đổi bài thì nạp vần của bài đó.
+// When the song changes, load that song's rhymes.
 useCompose.subscribe((state, prev) => {
   if (state.songId !== prev.songId) useCompose.setState({ rhymes: loadRhymes(state.songId), picked: loadPicked(state.songId) })
 })

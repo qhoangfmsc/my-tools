@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { setFrameRate } from '../../../core/renderer/motion/clock'
 
-/** Nhân vật cử động nhanh (đấm, giậm chân) nhìn giật ở nhịp chung. 48 thì nét trong SVG chạy 24 khung/giây. */
+/** A character moving fast (punching, stomping) looks jerky at the shared beat. At 48 the strokes in the SVG run at 24 frames/second. */
 export const SMOOTH_RATE = 48
 
-/** Chạy mượt hơn khi màn đang mở, rời đi thì trả về nhịp chung. */
+/** Runs smoother while the screen is open, and hands back to the shared beat when leaving. */
 export function useSmooth(rate: number = SMOOTH_RATE): void {
   useEffect(() => {
     setFrameRate(rate)

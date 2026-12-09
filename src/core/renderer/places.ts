@@ -1,4 +1,4 @@
-/** Mỗi mini app là một vùng đất; tên ghép ngẫu nhiên "loại nơi + tên riêng" mỗi lần về trang chủ. */
+/** Each mini app is a land; the name is randomly composed "place type + proper name" every time the home page is shown. */
 const KINDS = [
   'Đảo', 'Quần đảo', 'Bán đảo', 'Thành phố', 'Thị trấn', 'Làng', 'Phố', 'Xứ', 'Vùng đất', 'Miền', 'Khung trời', 'Bầu trời',
   'Núi', 'Đồi', 'Đỉnh', 'Thung lũng', 'Cao nguyên', 'Thảo nguyên', 'Rừng', 'Vườn', 'Hồ', 'Suối', 'Thác', 'Sông',
@@ -12,7 +12,7 @@ const NAMES = [
   'Mật Ong', 'Kẹo Bông', 'Chanh Muối', 'Dâu Tây', 'Đèn Lồng', 'Pha Lê', 'Ngọc Bích', 'Chuông Gió'
 ]
 
-/** Giữ tên ngắn để câu "Đang bay tới…" không bị dài dòng. */
+/** Keep names short so the "Flying to…" sentence does not get long-winded. */
 export const MAX_PLACE = 20
 
 const QUESTIONS = [
@@ -34,7 +34,7 @@ function shuffle<T>(items: T[], random: () => number): T[] {
   return pool
 }
 
-/** Chia cho mỗi app một nơi; trên cùng một màn không lặp loại nơi hay tên riêng khi còn đủ. */
+/** Assigns each app a place; on one screen place types and proper names do not repeat while enough remain. */
 export function pickPlaces(ids: string[], random: () => number = Math.random): Record<string, string> {
   const kinds = shuffle(KINDS, random)
   const names = shuffle(NAMES, random)
@@ -48,7 +48,7 @@ export function pickPlaces(ids: string[], random: () => number = Math.random): R
   }))
 }
 
-/** Một câu hỏi khác câu đang hiện. */
+/** A question different from the one showing. */
 export function nextQuestion(current = '', random: () => number = Math.random): string {
   const others = QUESTIONS.filter((q) => q !== current)
   return others[Math.floor(random() * others.length)]!

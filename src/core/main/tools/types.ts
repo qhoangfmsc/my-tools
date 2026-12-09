@@ -5,17 +5,17 @@ import type { Lan } from '../lan'
 import type { Ipc } from '../ipc'
 import type { ShortcutBinding } from '../shortcuts'
 
-/** Những gì khung app đưa cho một tool. Tool không đụng trực tiếp vào cửa sổ, tray hay tool khác. */
+/** What the app shell hands a tool. A tool never touches windows, the tray or other tools directly. */
 export interface ToolContext {
   ipc: Ipc
   window: () => BrowserWindow
-  /** Gửi sự kiện tới giao diện của tool. */
+  /** Sends an event to the tool's UI. */
   emit(event: unknown): void
   setActivity(state: Activity): void
   setShortcuts(bindings: ShortcutBinding[]): void
-  /** Ném lỗi nếu app đang cập nhật (không nên bắt đầu việc mới). */
+  /** Throws if the app is updating (no new work should start). */
   assertNotUpdating(): void
-  /** Máy chủ phòng nội bộ: chat và chia sẻ cho thiết bị khác trong cùng mạng. */
+  /** Internal room server: chat and sharing for other devices on the same network. */
   lan: Lan
 }
 
@@ -24,16 +24,16 @@ export interface ToolInstance {
 }
 
 export interface BackgroundContext {
-  /** Thông báo của hệ điều hành; bấm vào thì mở app đúng tool này. */
+  /** Operating system notification; clicking it opens the app on this very tool. */
   notify(message: { title: string; body: string }): void
-  /** Máy chủ phòng nội bộ: đăng ký chia sẻ ngay từ lúc mở app để link cũ còn dùng được. */
+  /** Internal room server: register shares from app launch so old links keep working. */
   lan: Lan
 }
 
 export interface MainTool {
   info: ToolInfo
-  /** Chỉ gọi khi người dùng mở tool lần đầu, nên tool chưa dùng không tốn tài nguyên. */
+  /** Only called when the user opens the tool for the first time, so unused tools cost no resources. */
   activate(context: ToolContext): Promise<ToolInstance>
-  /** Việc rất nhẹ cần chạy từ lúc mở app, ví dụ nhắc giờ. */
+  /** Very light work that must run from app launch, e.g. reminders. */
   background?(context: BackgroundContext): ToolInstance
 }

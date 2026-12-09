@@ -1,4 +1,4 @@
-/** Nhắc học mỗi ngày: hai mốc giờ cố định, chỉ nhắc khi hôm đó chưa học. */
+/** Daily study reminder: two fixed times of day, only reminding if nothing was studied today. */
 import { z } from 'zod'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { startReminder as start } from '../../../core/main/reminder'
@@ -9,11 +9,11 @@ import { remindLine } from '../shared/globe'
 import { dateKey, EMPTY, streak, type Progress } from '../shared/progress'
 import { progressSchema } from './schema'
 
-export const SLOTS = [12.5, 20.5] as const
-/** Mở máy muộn quá chừng này giờ sau mốc thì thôi, đợi mốc sau. */
+const SLOTS = [12.5, 20.5] as const
+/** Opening the machine this many hours after a slot is too late: wait for the next slot. */
 const WINDOW = 2
 
-/** Mã của mốc đang cần nhắc, hoặc null. */
+/** Id of the slot that needs a reminder, or null. */
 export function dueReminder(now: Date, studied: boolean, last: string): string | null {
   if (studied) return null
   const slot = SLOTS.find((from) => within(now, from, from + WINDOW))

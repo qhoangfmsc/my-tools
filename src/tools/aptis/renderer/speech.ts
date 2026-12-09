@@ -1,8 +1,8 @@
-/** Đọc tiếng Anh, và tiếng Việt cho cô Globe, bằng giọng có sẵn của hệ điều hành: không cần mạng. */
+/** Reads English, and Vietnamese for Teacher Globe, with the operating system's built-in voices: no network needed. */
 import { segments, type Beat } from '../shared/teacher'
 const FEMALE = ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena', 'Kate', 'Martha']
 const MALE = ['Daniel', 'Arthur', 'Rishi', 'Aaron', 'Oliver']
-export const NORMAL = 0.9
+const NORMAL = 0.9
 export const SLOW = 0.6
 
 speechSynthesis.getVoices()
@@ -21,11 +21,12 @@ let turn = 0
 export function stopSpeaking() {
   turn++
   speechSynthesis.cancel()
+  held.length = 0
 }
 
 export type Line = [who: 'M' | 'W', text: string]
 
-/** Đọc lần lượt; `who` đổi giọng nam/nữ cho đoạn hội thoại. */
+/** Reads in sequence; `who` switches male/female voice for a dialogue. */
 export function speakLines(lines: Line[], rate = NORMAL, onDone?: () => void) {
   stopSpeaking()
   const mine = turn
@@ -37,7 +38,7 @@ export function speakLines(lines: Line[], rate = NORMAL, onDone?: () => void) {
     if (voice) utterance.voice = voice
     utterance.lang = voice?.lang ?? 'en-GB'
     utterance.rate = rate
-    // Máy chỉ có một giọng thì hạ cao độ để còn phân biệt được hai người.
+    // If the machine has only one voice, lower the pitch so the two people can still be told apart.
     if (who === 'M' && male === female) utterance.pitch = 0.7
     if (i === lines.length - 1) utterance.onend = () => mine === turn && onDone?.()
     speechSynthesis.speak(utterance)
@@ -46,18 +47,18 @@ export function speakLines(lines: Line[], rate = NORMAL, onDone?: () => void) {
 
 export const speak = (text: string, rate = NORMAL, onDone?: () => void) => speakLines([['W', text]], rate, onDone)
 
-/** Lời thoại hai người: người đầu tiên giọng nữ, người còn lại giọng nam. */
+/** Two-person dialogue: the first person has a female voice, the other a male voice. */
 export const dialogue = (lines: [who: string, text: string][]): Line[] => lines.map(([who, text]) => [who === lines[0]?.[0] ? 'W' : 'M', text])
 
 const vietnamese = () => speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith('vi') && v.localService) ?? null
 export const hasVietnameseVoice = () => !!vietnamese()
 
-// Giữ tham chiếu: Chromium có thể dọn mất câu đang đọc và không báo đã đọc xong.
+// Keep a reference: Chromium may collect the utterance being read and never report it finished.
 let held: SpeechSynthesisUtterance[] = []
 
 /**
- * Đọc một đoạn thoại của Globe rồi gọi `onDone` đúng một lần, kể cả khi bị ngắt giữa chừng
- * hoặc giọng đọc không báo xong, để buổi học không bao giờ đứng. Trả về hàm huỷ (không gọi `onDone`).
+ * Reads one line of Globe's speech then calls `onDone` exactly once, even when interrupted midway
+ * or the voice never reports done, so a lesson never stalls. Returns a cancel function (which does not call `onDone`).
  */
 export function narrate(beat: Beat, onDone: () => void = () => {}): () => void {
   stopSpeaking()
@@ -67,7 +68,7 @@ export function narrate(beat: Beat, onDone: () => void = () => {}): () => void {
   let silent = 0
   for (const [lang, text] of segments(beat.text)) {
     if (lang === 'en') parts.push({ text, voice: english, lang: english?.lang ?? 'en-GB', rate: NORMAL })
-    // Máy không có giọng Việt thì vẫn chừa thời gian đọc chữ.
+    // A machine with no Vietnamese voice still leaves time to read the text.
     else if (teacher) parts.push({ text, voice: teacher, lang: teacher.lang, rate: 1.08 })
     else silent += text.length * 45
   }

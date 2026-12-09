@@ -1,12 +1,12 @@
-/** Thẻ được giữ (sau khi đổi tên về dạng chuẩn); mọi thuộc tính, style, màu từ nơi khác dán vào đều bị bỏ. */
+/** Tags that are kept (after normalising names); every attribute, style, colour pasted from elsewhere is dropped. */
 const KEEP: Record<string, string> = {
   B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', DEL: 's',
   H1: 'h3', H2: 'h3', H3: 'h3', UL: 'ul', OL: 'ol', LI: 'li', DIV: 'div', P: 'div', BR: 'br', BLOCKQUOTE: 'blockquote'
 }
-/** Bỏ cả phần ruột, không giữ chữ bên trong. */
+/** Drops the contents too, keeping no text inside. */
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'HEAD', 'TITLE'])
 
-/** Dựng lại HTML chỉ từ các thẻ định dạng cho phép. Thẻ lạ bị gỡ nhưng giữ chữ. */
+/** Rebuilds HTML from only the allowed formatting tags. Unknown tags are removed but their text is kept. */
 export function cleanHtml(html: string): string {
   const source = new DOMParser().parseFromString(html, 'text/html').body
   const out = document.createElement('div')

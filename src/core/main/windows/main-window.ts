@@ -4,16 +4,16 @@ import { join } from 'node:path'
 import type { WindowMode } from '../../shared/types'
 import { appIcon } from './icons'
 
-/** Mỗi chế độ nhớ vị trí và kích thước riêng. */
+/** Each mode remembers its own position and size. */
 const MODES = {
   overlay: { file: 'window-phone.json', min: [400, 560], max: [560, 10000] },
-  // Phải đặt giới hạn thật lớn: (0, 0) không gỡ được giới hạn của chế độ overlay trên macOS.
+  // The limit must be set really large: (0, 0) does not remove the overlay mode's limit on macOS.
   window: { file: 'window-main.json', min: [850, 700], max: [10000, 10000] }
 } as const
 
 function savedBounds(mode: WindowMode): Electron.Rectangle {
   const { workArea } = screen.getPrimaryDisplay()
-  // Cửa sổ thường mở gọn đúng cỡ nhỏ nhất; overlay thì cao hết màn hình, tối đa 780.
+  // The normal window opens compact at exactly the minimum size; the overlay is full screen height, at most 780.
   const [width, height] = MODES.window.min
   const phoneHeight = Math.min(780, workArea.height - 40)
   const fallback = mode === 'overlay'
@@ -29,22 +29,22 @@ function savedBounds(mode: WindowMode): Electron.Rectangle {
   }
 }
 
-/** Cửa sổ chính, đổi qua lại hai chế độ tại chỗ nên đang ghi âm không bị ngắt. */
+/** The main window, switching between the two modes in place so an ongoing recording is not interrupted. */
 export class MainWindow {
   readonly window: BrowserWindow
   private saveTimer: NodeJS.Timeout | undefined
-  /** Cỡ cũ của cửa sổ khi một tool đang phóng nó to ra; null là chưa phóng. */
+  /** The window's previous size while a tool is enlarging it; null means not enlarged. */
   private restore: Electron.Rectangle | null = null
 
   constructor(public mode: WindowMode, isQuitting: () => boolean, hold: Promise<void> = Promise.resolve(), onShown: () => void = () => {}) {
     nativeTheme.themeSource = 'light'
     this.window = new BrowserWindow({
       ...savedBounds(mode),
-      // Giữ khung hệ thống nhưng giấu thanh tiêu đề; ba nút đỏ vàng xanh chỉ hiện ở chế độ cửa sổ.
+      // Keeps the system frame but hides the title bar; the three traffic-light buttons only show in window mode.
       titleBarStyle: 'hidden',
       trafficLightPosition: { x: 16, y: 21 },
       backgroundColor: '#f5f6f8',
-      // Windows/Linux dùng cho cửa sổ và thanh tác vụ; macOS lấy từ bản đóng gói.
+      // Windows/Linux use it for the window and taskbar; macOS takes it from the packaged build.
       icon: appIcon(),
       show: false,
       webPreferences: {
@@ -52,12 +52,12 @@ export class MainWindow {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
-        // Ghi âm vẫn phải chạy khi cửa sổ bị ẩn.
+        // Recording must keep running while the window is hidden.
         backgroundThrottling: false
       }
     })
     this.configure()
-    // Mở app thì cửa sổ thường luôn về cỡ mặc định, ra giữa màn hình chính. Overlay vẫn ở chỗ người dùng đặt.
+    // When the app opens, the normal window always returns to the default size, centred on the main display. The overlay stays where the user put it.
     if (mode === 'window') this.centre()
 
     const window = this.window
@@ -72,7 +72,7 @@ export class MainWindow {
       event.preventDefault()
       this.hide()
     })
-    // Hiện cửa sổ khi giao diện đã vẽ xong và màn khởi động (nếu có) đã hiện đủ lâu.
+    // Shows the window once the UI has painted and the splash (if any) has been visible long enough.
     const painted = new Promise<void>((resolve) => window.once('ready-to-show', () => resolve()))
     void Promise.all([painted, hold]).then(() => {
       window.show()
@@ -89,7 +89,7 @@ export class MainWindow {
     else void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
   }
 
-  /** Không dùng window.center(): trên macOS nó đặt cửa sổ lệch lên trên. */
+  /** Do not use window.center(): on macOS it places the window too high. */
   private centre() {
     const { workArea } = screen.getPrimaryDisplay()
     const [width, height] = MODES.window.min
@@ -115,8 +115,8 @@ export class MainWindow {
   }
 
   /**
-   * Tool cần cửa sổ rộng hơn thì phóng to (không bao giờ thu nhỏ, không vượt màn hình) và nhớ cỡ cũ; ra khỏi tool thì trả về.
-   * Chỉ áp dụng cho chế độ cửa sổ thường đang không toàn màn hình hay phóng đại.
+   * A tool needing a wider window enlarges it (never shrinks, never exceeds the screen) and remembers the old size; leaving the tool restores it.
+   * Only applies to the normal window mode when not fullscreen or zoomed.
    */
   fit(size: { width: number; height: number } | null): void {
     const window = this.window
@@ -150,7 +150,7 @@ export class MainWindow {
     })
   }
 
-  /** Ẩn hay đổi chế độ khi đang toàn màn hình sẽ để lại một màn đen, nên thoát toàn màn hình trước. */
+  /** Hiding or switching modes while fullscreen leaves a black screen, so leave fullscreen first. */
   private outOfFullScreen(then: () => void) {
     if (!this.window.isFullScreen()) return then()
     this.window.once('leave-full-screen', then)
@@ -166,7 +166,7 @@ export class MainWindow {
     const window = this.window
     const overlay = this.mode === 'overlay'
     const { min, max } = MODES[this.mode]
-    // Lấy trước: đặt giới hạn kích thước có thể tự làm đổi kích thước hiện tại.
+    // Read first: setting a size limit can change the current size by itself.
     const bounds = savedBounds(this.mode)
     window.setMaximumSize(10000, 10000)
     window.setMinimumSize(min[0], min[1])
@@ -177,14 +177,14 @@ export class MainWindow {
     if (process.platform === 'darwin') window.setWindowButtonVisibility(!overlay)
     window.setAlwaysOnTop(overlay, 'floating')
     window.setVisibleOnAllWorkspaces(overlay, { visibleOnFullScreen: overlay })
-    // Cửa sổ nổi trên app toàn màn hình khiến macOS giấu icon Dock; chế độ thường phải có lại.
+    // A window floating over a fullscreen app makes macOS hide the Dock icon; normal mode must get it back.
     if (!overlay) void app.dock?.show()
   }
 }
 
 export function configurePermissions(): void {
-  // clipboard-sanitized-write: cho các nút Sao chép. Không cho đọc clipboard.
-  // fullscreen: cho chế độ trình chiếu (`element.requestFullscreen()`).
+  // clipboard-sanitized-write: for the Copy buttons. Reading the clipboard is not allowed.
+  // fullscreen: for presentation mode (`element.requestFullscreen()`).
   const allowed = new Set(['media', 'display-capture', 'clipboard-sanitized-write', 'fullscreen'])
   session.defaultSession.setPermissionRequestHandler((_, permission, callback) => callback(allowed.has(permission)))
   session.defaultSession.setPermissionCheckHandler((_, permission) => allowed.has(permission))

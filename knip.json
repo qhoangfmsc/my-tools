@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/core/renderer/*.html",
+    "tests/**/*.test.ts",
+    "scripts/*.mjs",
+    "src/tools/garden/widget-mac/art.tsx"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,css}",
+    "tests/**/*.ts",
+    "scripts/**/*.mjs",
+    "prisma/**/*.prisma"
+  ],
+  "ignoreBinaries": [
+    "swift",
+    "say",
+    "textutil",
+    "cupsfilter"
+  ]
+}

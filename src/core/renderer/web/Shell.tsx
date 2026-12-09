@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 /**
- * Khung chung của trang web: điện thoại là gốc (tràn màn hình). Từ tablet trở lên nội dung nằm trong một thẻ
- * bo góc, to dần theo màn hình, trên nền gradient của thương hiệu nên hai bên không bị trắng trống.
+ * Shared web page shell: a phone is the base (full screen). From tablet up the content sits in a rounded card,
+ * growing with the screen, on the brand gradient so the sides are not blank white.
  */
 export function Shell({ children, fixed = false }: { children: ReactNode; fixed?: boolean }) {
   return (

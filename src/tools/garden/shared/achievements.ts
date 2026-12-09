@@ -1,13 +1,13 @@
 /**
- * Thành tựu nhỏ làm đi làm lại: đủ số lần thì nhận một món ngẫu nhiên, đếm lại vòng mới và ghi thêm
- * một lần hoàn thành. Việc càng lâu quà càng xịn, nhưng không bao giờ quá Epic.
+ * Small repeatable achievements: reaching the count gives a random item, counts a new round and records one
+ * completion. The longer the task the better the gift, but never beyond Epic.
  */
 import type { Odds } from './catalog'
 
 export type Deed = 'water' | 'feed' | 'harvest' | 'spin' | 'checkin'
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
-/** Quà theo độ khó: vàng, kim cương chắc chắn có, thêm một hạt hoặc một chậu ngẫu nhiên theo `odds`. */
+/** Gift by difficulty: gold, diamonds are guaranteed, plus a random seed or pot according to `odds`. */
 export const PRIZES: Record<Difficulty, { name: string; color: string; gold: number; gems: number; odds: Odds }> = {
   easy: { name: 'Dễ', color: '#22a05a', gold: 30, gems: 0, odds: { common: 70, uncommon: 30 } },
   medium: { name: 'Vừa', color: '#3b82f6', gold: 80, gems: 0, odds: { uncommon: 60, rare: 40 } },
@@ -33,5 +33,5 @@ export const QUESTS: readonly Quest[] = [
   { id: 'checkin-7', deed: 'checkin', goal: 7, difficulty: 'hard', icon: '🎁', task: 'Điểm danh 7 lần' }
 ]
 
-/** Tiến độ vòng đang làm và số vòng đã nhận quà. */
+/** Progress of the current round and the number of rounds already rewarded. */
 export interface Tally { have: number; done: number }

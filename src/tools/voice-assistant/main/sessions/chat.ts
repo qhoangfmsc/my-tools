@@ -9,7 +9,7 @@ interface Job {
   prompt: string
 }
 
-/** Hàng đợi tuần tự: câu hỏi nào gửi trước được trả lời trước. */
+/** Sequential queue: the question sent first is answered first. */
 export class ChatService {
   private jobs: Job[] = []
   private running: Job | null = null
@@ -21,7 +21,7 @@ export class ChatService {
     private readonly emit: (event: VoiceEvent) => void
   ) {}
 
-  /** Chạy tuần tự phần chuẩn bị để hai lần bấm Send không gửi trùng transcript. */
+  /** Runs the preparation sequentially so two presses of Send do not send the transcript twice. */
   private serial<T>(work: () => Promise<T>): Promise<T> {
     const next = this.preparing.then(work, work)
     this.preparing = next.catch(() => {})
@@ -47,7 +47,7 @@ export class ChatService {
   }
 
   private async createTurn(sessionId: string, content: string, segmentIds: string[]) {
-    // Chốt model ngay lúc gửi: đổi model sau đó không ảnh hưởng câu đang chờ.
+    // Fixes the model at send time: changing the model later does not affect a waiting question.
     const { context, model } = await sessions.get(sessionId)
     const prompt = buildPrompt(this.settings(), context, content, segmentIds.length > 0)
     const { user, assistant } = await messages.createTurn(sessionId, content, prompt, segmentIds, model)
@@ -61,11 +61,11 @@ export class ChatService {
     return this.serial(async () => {
       const { assistant, content, fromVoice } = await messages.retryTarget(messageId)
       if (assistant.status === 'pending' || assistant.status === 'streaming') return
-      // Soạn lại theo ngôn ngữ gợi ý, bối cảnh và model đang chọn lúc này.
+      // Rewrites using the suggestion language, context and model chosen right now.
       const { model, context } = await sessions.get(assistant.sessionId)
       const prompt = buildPrompt(this.settings(), context, content, fromVoice)
-      // Câu đã xong mà bấm lại nghĩa là muốn cách nói khác.
-      const again = assistant.status === 'done' ? `${prompt}\n\nHãy đưa ra một cách đáp khác với lần trước.` : prompt
+      // A finished answer clicked again means wanting a different phrasing.
+      const again = assistant.status === 'done' ? `${prompt}\n\nGive a different way of answering than last time.` : prompt
       const reset = await messages.update(messageId, { status: 'pending', content: '', error: null, model })
       this.emit({ type: 'message', message: reset })
       this.enqueue({ sessionId: reset.sessionId, assistant: reset, prompt: again })
@@ -110,7 +110,7 @@ export class ChatService {
         })
         this.emit({ type: 'message', message })
       } catch (dbError) {
-        // Session có thể đã bị xóa, hoặc DB mất kết nối.
+        // The session may have been deleted, or the DB lost its connection.
         if (!cancelled) this.emit({ type: 'error', message: `${(error as Error).message} / ${(dbError as Error).message}` })
       }
     } finally {

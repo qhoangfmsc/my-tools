@@ -4,7 +4,7 @@ import { Pot } from '../art/Pot'
 import { useGarden } from '../store'
 import { Popup, RarityTag, rarityBorder } from './bits'
 
-/** Túi hạt: luôn có đúng một hạt đang chọn để gieo kế tiếp, mặc định là hạt đầu túi. */
+/** Seed bag: there is always exactly one seed selected to sow next, by default the first seed in the bag. */
 export function Bag() {
   const { garden, act } = useGarden()
   const { bag } = garden

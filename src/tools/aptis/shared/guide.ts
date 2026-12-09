@@ -1,6 +1,6 @@
 /**
- * Bài học từng bước: mỗi bài được cắt thành các thẻ nhỏ, mỗi thẻ một việc và một dòng "việc của bạn".
- * Không có câu hỏi chấm điểm trong lúc học: bài tập dồn về cuối buổi.
+ * Step-by-step lessons: each lesson is cut into small cards, each with one task and a "your task" line.
+ * No graded questions while studying: the exercises are gathered at the end of the session.
  */
 import type { Family, Lesson, Row, Timeline, Word } from './content'
 import { topicOf } from './content/path'
@@ -8,7 +8,7 @@ import { TRIES } from './content/tries'
 import { familiesOf, lessonWords, variantsOf, type Member } from './vocab'
 import type { VocabWord } from './words'
 
-export interface Frame { frame: string; vi: string; options: string[]; meanings?: string[] }
+interface Frame { frame: string; vi: string; options: string[]; meanings?: string[] }
 
 export type Show =
   | { kind: 'intro'; goal: string; steps: string[] }
@@ -32,7 +32,7 @@ export interface Spec { title: string; todo: string; show: Show }
 
 const chunk = <T>(list: T[], size: number): T[][] => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
 
-/** Chia một nhóm thành nhiều thẻ; tiêu đề có số thứ tự khi nhiều hơn một thẻ. */
+/** Splits a group into several cards; the title gets a number when there is more than one card. */
 function cards<T>(list: T[], size: number, title: string, todo: string, show: (part: T[]) => Show, max = 99): Spec[] {
   const parts = chunk(list, size).slice(0, max)
   return parts.map((part, i) => ({ title: parts.length > 1 ? `${title} (${i + 1}/${parts.length})` : title, todo, show: show(part) }))
@@ -96,7 +96,7 @@ export function guidePlan(lesson: Lesson): Spec[] {
     todo: show.kind === 'try' && show.listen ? 'Nghe câu hỏi, tự trả lời thành tiếng bằng ý của bạn, rồi bấm “Xem câu mẫu” để so.' : 'Tự nói to câu trả lời của bạn trước, rồi mới bấm “Xem câu mẫu” để so.',
     show
   }))
-  const readAloud = (examples.length ? examples.slice(0, 2) : unit ? unit.phrases.slice(0, 2) : sentences.slice(0, 2)) as [string, string][]
+  const readAloud = (examples.length ? examples.slice(0, 2) : unit ? unit.phrases.slice(0, 2) : sentences.slice(0, 2))
   if (readAloud.length && !own.length) out.push({ title: 'Nói theo', todo: 'Bấm “Nói theo” rồi đọc to câu trên màn hình. Từ nào hiện màu đỏ là chưa rõ, nói lại.', show: { kind: 'say', list: readAloud } })
   out.push(...tries)
 
@@ -105,11 +105,11 @@ export function guidePlan(lesson: Lesson): Spec[] {
       : (examples.length ? examples : unit ? unit.phrases : sentences).slice(0, 5)
   const keys = recap.length ? recap : bolds(lesson.notes ?? []).slice(0, 6).map((b): [string, string?] => [b])
   if (keys.length) out.push({ title: 'Ghi nhớ lại', todo: 'Đọc lại một lượt những ý chính. Lát nữa mình làm bài tập ở phần cuối, nên cố nhớ nhé.', show: { kind: 'recap', list: keys } })
-  // Tên các bước (gộp thẻ cùng loại) để người học thấy trước đường đi của bài.
+  // Names of the steps (cards of the same type merged) so the learner sees the lesson's path in advance.
   const first = out[0]!.show
   if (first.kind === 'intro') first.steps = [...new Set(out.slice(1).map((s) => s.title.replace(/ \(\d+\/\d+\)$/, '')))]
   return out
 }
 
-/** Phút đi hết các bước học của một bài (khoảng nửa phút một thẻ). */
+/** Minutes to go through all the study steps of a lesson (about half a minute per card). */
 export const guideMinutes = (lesson: Lesson) => Math.max(2, Math.round(guidePlan(lesson).length * 0.45))

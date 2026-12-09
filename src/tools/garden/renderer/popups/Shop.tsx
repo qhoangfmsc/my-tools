@@ -29,7 +29,7 @@ const Item = ({ children }: { children: ReactNode }) => (
 
 const Art = ({ children }: { children: ReactNode }) => <span aria-hidden className="grid h-16 place-items-center text-[40px]">{children}</span>
 
-/** Cơ hội ra từng bậc khi nhận một hạt ngẫu nhiên. */
+/** Chance of each tier when receiving a random seed. */
 function SeedOdds() {
   return (
     <>
@@ -79,7 +79,7 @@ function Preview({ item }: { item: Decor }) {
   return <span className="block h-16 w-full rounded-xl" style={(item.kind === 'wall' ? WALLS : FLOORS)[item.id]} />
 }
 
-/** Cơ hội ra từng bậc khi được tặng một chậu bất kỳ. */
+/** Chance of each tier when gifted any pot. */
 function PotOdds() {
   return (
     <>
@@ -97,7 +97,7 @@ function PotOdds() {
   )
 }
 
-/** Chậu mua thêm được để lên cấp; Epic là quà sự kiện, Legend và Mythic chỉ vòng quay. */
+/** Extra pots can be bought to level up; Epic is an event gift, Legend and Mythic come only from the wheel. */
 function PotsForSale() {
   const act = useGarden((s) => s.act)
   return DECOR.filter((d) => d.kind === 'pot').map((item) => (
@@ -141,10 +141,10 @@ export function Shop() {
             <button key={id} type="button" aria-pressed={section === id} className={`chip justify-center px-1 ${section === id ? 'chip-on' : ''}`} onClick={() => setSection(id)}>{label}</button>
           ))}
         </div>
-        {/* Dòng này luôn chiếm chỗ để đổi mục không làm lưới nhảy lên xuống. */}
+        {/* This line always takes space so changing sections does not make the grid jump up and down. */}
         <div className="flex h-7 items-center justify-end">{section === 'goods' && <Hint label="Tỉ lệ hạt giống"><SeedOdds /></Hint>}
           {section === 'pot' && <Hint label="Tỉ lệ chậu cây"><PotOdds /></Hint>}</div>
-        {/* Chỉ danh sách cuộn; đổi mục thì về đầu danh sách. */}
+        {/* Only the list scrolls; changing sections goes back to the top of the list. */}
         <ul key={section} className={`scroll grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pb-1 ${section === 'goods' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {section === 'goods' ? <Goods /> : section === 'pot' ? <PotsForSale /> : <Decorations kind={section} />}
         </ul>

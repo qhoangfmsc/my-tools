@@ -1,9 +1,8 @@
-import { call } from '../../core/preload/bridge'
-import { toolChannel } from '../../core/shared/tool'
+import { toolInvoke } from '../../core/preload/bridge'
 import { aptis } from './info'
 import type { AptisApi } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(aptis.id, name), ...args)
+const invoke = toolInvoke(aptis.id)
 
 export const aptisBridge: AptisApi = {
   progress: {

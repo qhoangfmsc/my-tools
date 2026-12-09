@@ -1,4 +1,4 @@
-/** Chọn hiệu ứng: mỗi ô là hình thu nhỏ của khung chào; bấm thì xem trước, xác nhận mới đổi. */
+/** Pick an effect: each cell is a thumbnail of the greeting scene; click to preview, confirm to change. */
 import { RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { rendererTools } from '../../../tools/renderer'
@@ -10,7 +10,7 @@ import { GlobeLogo } from './GlobeLogo'
 import { Scenery } from './Scenery'
 import { Popup } from './ui/Popup'
 
-/** Khung chào vẽ ở cỡ 300×168 rồi thu cho vừa bề ngang ô (`tan(atan2())` là cách CSS chia hai độ dài). `data-still`: đứng yên, sáu hình cùng động thì tốn máy. */
+/** The greeting scene is drawn at 300×168 then scaled to fit the cell width (`tan(atan2())` is the CSS way to divide two lengths). `data-still`: standing still, six animated scenes at once would be costly. */
 function Thumbnail({ effect }: { effect: Effect }) {
   const scene = SCENES[effect]
   return (
@@ -29,9 +29,9 @@ export function EffectPreview({ effect, onClose }: { effect: Effect; onClose: ()
   const { settings, updateSettings } = useCore()
   const [run, setRun] = useState(0)
   const current = settings.effect === effect
-  // Bay tới một mini app thật để xem đúng như lúc dùng.
+  // Flies to a real mini app to see exactly what using it looks like.
   const sample = rendererTools[0]!
-  // Esc chỉ đóng bản xem trước, không đẩy luôn về trang chủ.
+  // Esc only closes the preview, it does not push straight back to the home page.
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return

@@ -3,15 +3,15 @@ import { takeUrl } from './takePlayer'
 import type { Audio } from './usePlayer'
 
 export interface VocalPart {
-  /** Giây trong nhạc nơi câu bắt đầu. */
+  /** Second in the music where the line starts. */
   at: number
   take: string
   seconds: number
 }
 
 /**
- * Khi nhạc đang phát và `enabled`, phát giọng đã thu của từng câu đúng lúc câu đó bắt đầu trong nhạc.
- * Tua, dừng, hết bài thì dừng hết và tính lại từ vị trí mới. Giọng không bị đổi tone theo nhạc.
+ * When the music is playing and `enabled`, plays each line's recorded voice exactly when that line starts in the music.
+ * Seeking, stopping, or the end of the track stops everything and recomputes from the new position. Voices are not key-shifted with the music.
  */
 export function useVocalMix(enabled: boolean, audio: Audio, parts: VocalPart[]) {
   const key = parts.map((p) => `${p.at}:${p.take}`).join('|')

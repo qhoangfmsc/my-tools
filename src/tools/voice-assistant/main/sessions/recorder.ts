@@ -4,10 +4,10 @@ import type { PipelineRun, TranscriptionPipeline } from '../speech/pipeline'
 import type { WhisperServer } from '../../../../core/main/speech/whisper'
 import type { ChatService } from './chat'
 
-/** Đến hẹn mà còn đang nói hoặc đang bận thì chờ thêm chừng này rồi xét lại. */
+/** When the time comes and someone is still speaking or busy, wait this much longer then check again. */
 const RETRY_MS = 400
 
-/** Máy trạng thái ghi âm. Chạy ở main process nên ẩn overlay không làm dừng gì. */
+/** Recording state machine. Runs in the main process so hiding the overlay stops nothing. */
 export class Recorder {
   state: RecordingState = 'idle'
   sessionId: string | null = null
@@ -59,10 +59,10 @@ export class Recorder {
     this.set('idle')
   }
 
-  /** Gọi sau mỗi đoạn nhận dạng được: hẹn gợi ý khi đã ngừng nói đủ số giây người dùng chọn. */
+  /** Called after each recognised segment: schedules a suggestion once speech has stopped for the number of seconds the user chose. */
   heard(stoppedAt: number): void {
     if (this.importing || this.state !== 'recording') return
-    // Thời gian cắt câu và nhận dạng đã trôi qua cũng tính vào số giây chờ.
+    // The time already spent on sentence cutting and recognition also counts toward the waiting seconds.
     this.scheduleTurnEnd(this.settings().autoReplyDelay * 1000 - (Date.now() - stoppedAt))
   }
 
@@ -77,7 +77,7 @@ export class Recorder {
     if (this.state === 'recording') await this.submit()
   }
 
-  /** Gửi ngay phần đã nghe được, không cần dừng ghi. */
+  /** Sends what has been heard immediately, without stopping the recording. */
   async sendNow(sessionId: string): Promise<void> {
     if (this.sessionId === sessionId && this.state === 'recording' && !this.importing) await this.run!.flush()
     await this.chat.sendTranscript(sessionId)
@@ -91,7 +91,7 @@ export class Recorder {
     try {
       let sinceFlush = 0
       await decodeFile(ffmpeg, file, async (samples) => {
-        // Cắt nhỏ để không dồn quá nhiều đoạn vào hàng đợi nhận dạng.
+        // Cut small so too many segments do not pile into the recognition queue.
         for (let i = 0; i < samples.length; i += 16000) {
           if (abort.signal.aborted) return
           const chunk = samples.subarray(i, i + 16000)
@@ -108,7 +108,7 @@ export class Recorder {
       await run.close()
       this.run = null
       this.importing = null
-      // Dừng giữa chừng vẫn gợi ý theo phần đã nghe.
+      // Stopping midway still suggests based on what has been heard.
       await this.submit()
       this.sessionId = null
       this.set('idle')
@@ -119,9 +119,9 @@ export class Recorder {
     this.importing?.abort()
   }
 
-  /** Gửi phần đã nghe để lấy gợi ý. Dừng ghi thì luôn gửi; nút Tự động chỉ áp dụng lúc đang ghi. */
+  /** Sends what has been heard to get a suggestion. Stopping recording always sends; the Auto button only applies while recording. */
   private async submit() {
     if (!this.sessionId) return
-    await this.chat.sendTranscript(this.sessionId).catch((e) => this.emit({ type: 'error', message: e.message }))
+    await this.chat.sendTranscript(this.sessionId).catch((e) => this.emit({ type: 'error', message: (e as Error).message }))
   }
 }

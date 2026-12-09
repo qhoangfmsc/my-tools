@@ -1,4 +1,4 @@
-/** Cần xê dịch bao nhiêu để đoạn [start, end] nằm trọn trong [min, max]; dài hơn khung thì ưu tiên mép đầu. */
+/** How much to shift so the span [start, end] fits within [min, max]; if longer than the frame the start edge wins. */
 export function shiftInside(start: number, end: number, min: number, max: number): number {
   if (start < min) return min - start
   if (end > max) return Math.max(max - end, min - start)
@@ -7,20 +7,26 @@ export function shiftInside(start: number, end: number, min: number, max: number
 
 const EDGE = 6
 
-/** Vùng thật sự nhìn thấy của một phần tử: cửa sổ, giao với mọi khung cha đang cắt nội dung. */
+/** The area of an element that is really visible: the window, intersected with every parent frame clipping the content. */
 function visibleArea(element: Element) {
   const area = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(node)
     if (overflowX === 'visible' && overflowY === 'visible') continue
     const r = node.getBoundingClientRect()
-    if (overflowX !== 'visible') (area.left = Math.max(area.left, r.left)), (area.right = Math.min(area.right, r.right))
-    if (overflowY !== 'visible') (area.top = Math.max(area.top, r.top)), (area.bottom = Math.min(area.bottom, r.bottom))
+    if (overflowX !== 'visible') {
+      area.left = Math.max(area.left, r.left)
+      area.right = Math.min(area.right, r.right)
+    }
+    if (overflowY !== 'visible') {
+      area.top = Math.max(area.top, r.top)
+      area.bottom = Math.min(area.bottom, r.bottom)
+    }
   }
   return area
 }
 
-/** Dời tooltip vào trong vùng nhìn thấy; thiếu chỗ phía trên thì lật xuống dưới nút, và ngược lại. */
+/** Moves the tooltip inside the visible area; if there is no room above flip below the button, and vice versa. */
 export function fitTooltip(host: HTMLElement, tip: HTMLElement): void {
   tip.style.transform = ''
   const area = visibleArea(host)

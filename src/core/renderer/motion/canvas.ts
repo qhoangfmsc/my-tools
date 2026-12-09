@@ -1,19 +1,19 @@
 /**
- * Vẽ hiệu ứng lên canvas theo nhịp chung. Mỗi nét vẽ là một hàm của thời gian, không giữ trạng thái;
- * hình phức tạp vẽ một lần thành "con dấu" (sprite) rồi dán lại, như game vẫn làm.
+ * Draws effects onto a canvas on the shared beat. Each stroke is a function of time and keeps no state;
+ * complex shapes are drawn once into a "stamp" (sprite) and pasted back, as games do.
  */
 import { isStill, onFrame, slowFps } from './clock'
 
-/** Phần khung đang được nhìn: [x, y, rộng, cao]. */
+/** The part of the frame being viewed: [x, y, width, height]. */
 export type View = readonly [number, number, number, number]
-export interface Box { width: number; height: number }
-/** `t` tính bằng giây; `box` là cỡ vùng vẽ theo đúng hệ toạ độ đang dùng. */
+interface Box { width: number; height: number }
+/** `t` is in seconds; `box` is the size of the drawing area in the coordinate system in use. */
 export type Painter = (g: CanvasRenderingContext2D, t: number, box: Box) => void
 
 /**
- * Cho `painters` chạy trên canvas tới khi gọi hàm trả về. Có `view` thì vẽ theo toạ độ đó, không thì theo
- * điểm ảnh CSS của canvas. `slow`: vẽ thưa hơn, cho cảnh trôi chậm.
- * Bật "giảm chuyển động" thì chỉ vẽ một hình đứng yên.
+ * Runs `painters` on the canvas until the returned function is called. With `view` it draws in those coordinates, otherwise in
+ * the canvas's CSS pixels. `slow`: draws less often, for slow-moving scenes.
+ * With "reduce motion" on it draws a single still image.
  */
 export function animate(canvas: HTMLCanvasElement, painters: readonly Painter[], view?: View, slow?: boolean): () => void {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -37,19 +37,19 @@ export function animate(canvas: HTMLCanvasElement, painters: readonly Painter[],
 
   const resize = new ResizeObserver(() => {
     size = { width: canvas.clientWidth, height: canvas.clientHeight }
-    // Hiệu ứng mờ mềm nên không cần nét tới mức Retina.
+    // The effects are soft blurs so Retina sharpness is not needed.
     const ratio = Math.min(window.devicePixelRatio, 1.5)
     canvas.width = Math.round(size.width * ratio)
     canvas.height = Math.round(size.height * ratio)
     draw(still ? 1.3 : performance.now() / 1000)
   })
   resize.observe(canvas)
-  // Cuộn khuất (danh sách ở tiệm, sổ sưu tầm) thì thôi vẽ.
+  // Scrolled out of view (shop list, collection book): stop drawing.
   const watch = new IntersectionObserver(([entry]) => (visible = !!entry?.isIntersecting))
   watch.observe(canvas)
   let drawn = -1
   const release = still ? undefined : onFrame((t) => {
-    // Làm tròn theo mốc chung để các lớp thưa cùng vẽ ở một khung.
+    // Rounded to a shared mark so sparse layers draw on the same frame.
     const slot = slow ? Math.floor(t * slowFps()) : t
     if (slot === drawn || isStill(canvas)) return
     drawn = slot
@@ -62,19 +62,19 @@ export function animate(canvas: HTMLCanvasElement, painters: readonly Painter[],
   }
 }
 
-/** Số giả ngẫu nhiên cố định trong [0, 1): mỗi hạt một vẻ nhưng không đổi giữa các lần vẽ. */
+/** A fixed pseudo-random number in [0, 1): each particle looks different but does not change between draws. */
 export const rand = (i: number, salt = 1) => {
   const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
   return x - Math.floor(x)
 }
 export const between = (i: number, salt: number, from: number, to: number) => from + rand(i, salt) * (to - from)
 export const times = <T>(count: number, make: (i: number) => T) => Array.from({ length: count }, (_, i) => make(i))
-/** Vị trí trong một vòng lặp dài `seconds`, từ 0 tới 1. */
+/** Position within a long loop of `seconds`, from 0 to 1. */
 export const cycle = (t: number, seconds: number, offset = 0) => (((t / seconds + offset) % 1) + 1) % 1
-/** Phập phồng mượt 0 → 1 → 0 sau mỗi `seconds`. */
+/** Smooth pulse 0 → 1 → 0 every `seconds`. */
 export const breath = (t: number, seconds: number) => (1 - Math.cos((t / seconds) * Math.PI * 2)) / 2
 
-/** Nội suy mượt qua các mốc [vị trí, giá trị]. */
+/** Smooth interpolation through [position, value] marks. */
 export function track(p: number, stops: readonly (readonly [number, number])[]): number {
   for (let i = 1; i < stops.length; i++) {
     const [to, next] = stops[i]!
@@ -88,7 +88,7 @@ export function track(p: number, stops: readonly (readonly [number, number])[]):
 }
 
 const sprites = new Map<string, HTMLCanvasElement>()
-/** Hình vẽ một lần rồi dán lại nhiều lần. */
+/** A shape drawn once then pasted many times. */
 export function sprite(key: string, width: number, height: number, paint: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
   let canvas = sprites.get(key)
   if (!canvas) {
@@ -101,7 +101,7 @@ export function sprite(key: string, width: number, height: number, paint: (g: Ca
   return canvas
 }
 
-/** Cùng màu nhưng trong suốt, để vầng sáng tan mà không ngả xám. */
+/** Same colour but transparent, so a glow fades without turning grey. */
 export const clear = (color: string) => `${color.slice(0, 7)}00`
 
 const radial = (key: string, stops: readonly (readonly [number, string])[]) =>
@@ -122,7 +122,7 @@ export const starSprite = (color: string) =>
     g.fill(new Path2D(STAR))
   })
 
-/** Dán hình tâm tại (x, y). */
+/** Pastes the shape centred at (x, y). */
 export function stamp(g: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number, w: number, h = w, alpha = 1, turn = 0) {
   if (alpha <= 0 || w <= 0 || h <= 0) return
   g.save()

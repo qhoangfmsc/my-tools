@@ -19,7 +19,7 @@ export * from './types'
 const ALL = [...FOUNDATION, ...BASICS, ...CHAPTERS_A, ...CHAPTERS_B, ...GRAMMAR_A, ...GRAMMAR_B, ...VOCAB, ...FAMILIES, ...TALK, ...WRITING, ...STRATEGY]
 const ROTATION: Category[] = ['basic', 'grammar', 'vocab', 'talk', 'family', 'writing', 'exam']
 
-/** Bài nền tảng, ngữ pháp, từ vựng: đi theo cấp độ; trong một cấp thì xen kẽ các loại. */
+/** Foundation, grammar and vocabulary lessons: follow the levels; within a level the types alternate. */
 export const CORE: Lesson[] = STAGES.flatMap(({ id }) => {
   const queues = ROTATION.map((cat) => ALL.filter((l) => l.stage === id && l.cat === cat))
   const ordered: Lesson[] = []
@@ -34,7 +34,7 @@ export const CORE: Lesson[] = STAGES.flatMap(({ id }) => {
 
 export const UNITS: Lesson[] = [...UNITS_A, ...UNITS_B]
 
-/** Lộ trình duy nhất: lần lượt một bài thực hành, một bài giáo trình VOA, một bài nền tảng/ngữ pháp. */
+/** The single path: in turn one practice lesson, one VOA course lesson, one foundation/grammar lesson. */
 export const LESSONS: Lesson[] = (() => {
   const queues = [[...UNITS], [...COURSE], [...CORE]]
   const path: Lesson[] = []

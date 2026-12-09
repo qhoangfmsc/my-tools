@@ -24,7 +24,7 @@ const TABS: (HeaderTab & { id: Tab })[] = [
 ]
 const PAGES = { home: Home, path: Path, library: Library, exam: Exam, progress: ProgressView }
 
-/** Mở buổi mới (học thêm) thì dựng lại từ đầu. */
+/** Opening a new session (studying more) rebuilds from scratch. */
 function DailyRound() {
   const session = useAptis((s) => s.progress.session)
   return session ? <Daily key={`${session.date}:${session.round}`} /> : null
@@ -41,7 +41,7 @@ function Content({ view }: { view: View }) {
 
 export function Screen() {
   const { tab, view, session, go } = useAptis()
-  // Đổi màn thì ngừng đọc.
+  // Changing screens stops the reading aloud.
   useEffect(() => stopSpeaking, [tab, view, session?.key])
   const Page = PAGES[tab]
   return (

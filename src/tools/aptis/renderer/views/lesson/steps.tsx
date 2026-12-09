@@ -1,4 +1,4 @@
-/** Các phần của một chương: học → nói theo → luyện từ → luyện câu → bài tập → câu mới → nói, viết. */
+/** The parts of a chapter: study → repeat → word practice → sentence practice → exercises → new questions → speak, write. */
 import { ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, MessageCircle } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { errorText } from '../../../../../core/renderer/store'
@@ -18,21 +18,21 @@ import { Guided } from './Guided'
 import { Families, Pairs, PlayAll, Script } from './parts'
 import { Reading } from './Reading'
 
-/** `record` lưu phần ngay khi làm xong; `next` đi sang phần kế. */
+/** `record` saves the part as soon as it is done; `next` moves to the next part. */
 export interface Run { next: () => void; record: (results: Outcome[]) => void }
 
 export interface Step {
   title: string
-  /** Phần bài tập tự cuộn và tự có nút đi tiếp. */
+  /** The exercise part scrolls itself and has its own continue button. */
   own?: (run: Run) => ReactNode
   body?: () => ReactNode
-  /** Không tính khi xét chương đã học. */
+  /** Not counted when deciding whether the chapter is learned. */
   optional?: boolean
-  /** Phần học có thẻ và nút đi tiếp riêng. */
+  /** The study part has its own cards and continue button. */
   guided?: boolean
 }
 
-/** Mỗi lần một câu, tự bấm sang câu kế. */
+/** One question at a time, tapping on to the next by yourself. */
 function Carousel({ items }: { items: { key: string; node: ReactNode }[] }) {
   const [at, setAt] = useState(0)
   return (
@@ -54,13 +54,13 @@ function TalkButton({ title, hints }: { title: string; hints: string[] }) {
   return <button type="button" className="btn btn-soft w-full !py-2.5" onClick={() => open({ name: 'talk', topic: { title, hints } })}><MessageCircle size={14} />Trò chuyện tự do với Globe về chủ đề này</button>
 }
 
-/** Một lượt luyện liền mạch: đúng tự sang câu, sai thì hỏi lại. */
+/** A continuous practice round: correct moves on, wrong is asked again. */
 export function Drill({ label, questions, run }: { label: string; questions: Question[]; run: Run }) {
   const open = useAptis((s) => s.open)
   return <Practice flow session={{ kind: 'practice', label, questions }} onExit={() => open(null)} onDone={run.next} onFinished={run.record} />
 }
 
-/** Câu AI soạn tương tự chương vừa học; không có AI thì luyện thêm một lượt bằng đề trên máy. */
+/** Questions the AI wrote similar to the chapter just studied; with no AI, practise one more round with the on-device set. */
 function Fresh({ lesson, run }: { lesson: Lesson; run: Run }) {
   const composePractice = useAptis((s) => s.composePractice)
   const [attempt, setAttempt] = useState(0)
@@ -94,7 +94,7 @@ function Fresh({ lesson, run }: { lesson: Lesson; run: Run }) {
   )
 }
 
-/** Ba lượt luyện rồi tới câu mới; phần nào không có thẻ thì bỏ. */
+/** Three practice rounds then new questions; any part without cards is skipped. */
 function practiceSteps(lesson: Lesson): Step[] {
   const drill = lessonDrill(lesson)
   const parts: [string, Question[]][] = [['Luyện từ', drill.words], ['Luyện câu', drill.sentences], ['Bài tập', drill.mixed]]
@@ -103,7 +103,7 @@ function practiceSteps(lesson: Lesson): Step[] {
   return steps
 }
 
-/** Từ đáng học rút ra từ hội thoại và câu mẫu của bài. */
+/** Words worth learning drawn from the lesson's dialogues and example sentences. */
 function wordSteps(lesson: Lesson): Step[] {
   const list = lessonWords(lesson)
   return list.length ? [{ title: 'Từ vựng', body: () => <><p className="text-neutral-500">Những từ đáng nhớ trong bài. Nghe, đọc to cả họ từ, lát nữa luyện lại nhiều lần.</p>{list.map((w) => <WordCard key={w.w} word={w} />)}</> }] : []
@@ -231,8 +231,8 @@ function coreSteps(lesson: Lesson): Step[] {
 }
 
 export const QUICK = 'Luyện nhanh'
-export const LEARNED = 'Học từng bước'
-/** Bài tập gọn ở cuối buổi của một chương: làm xong là chương được tick. */
+const LEARNED = 'Học từng bước'
+/** The short end-of-session exercise of a chapter: finishing it ticks the chapter. */
 export const quickStep = (lesson: Lesson): Step | null => {
   const questions = quickDrill(lesson)
   return questions.length ? { title: QUICK, own: (run: Run) => <Drill label={`${lesson.title} · ${QUICK}`} questions={questions} run={run} /> } : null
@@ -250,7 +250,7 @@ const Writing = ({ task, model }: { task: string; model: string }) => (
   </>
 )
 
-/** Toàn bộ nội dung một bài để xem lại, không có bài tập. */
+/** The whole content of a lesson to review, with no exercises. */
 export function Overview({ lesson }: { lesson: Lesson }) {
   const { frames, unit, voa } = lesson
   const families = frames ? familiesOf(lesson) : []

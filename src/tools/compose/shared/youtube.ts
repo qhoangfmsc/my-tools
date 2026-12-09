@@ -1,7 +1,7 @@
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com', 'youtu.be'])
 const ID = /^[\w-]{11}$/
 
-/** Lấy id video từ link YouTube (watch, youtu.be, shorts, embed, live); không phải link YouTube thì trả null. */
+/** Gets the video id from a YouTube link (watch, youtu.be, shorts, embed, live); returns null if it is not a YouTube link. */
 export function youtubeId(input: string): string | null {
   const text = input.trim()
   if (!text) return null

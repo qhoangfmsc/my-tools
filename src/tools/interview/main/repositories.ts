@@ -1,19 +1,20 @@
+import type { InterviewCv, InterviewJob, InterviewNote, InterviewQuestion, InterviewTopic, Prisma } from '@prisma/client'
 import { db } from '../../../core/main/database/client'
 import type { Analysis, Cv, Group, Job, Kind, Level, Note, Question, Topic } from '../shared/types'
 
 export type CvText = { name: string; text: string }
 
-const toCv = (r: any): Cv => ({ id: r.id, name: r.name, selected: r.selected })
-const toJob = (r: any): Job => ({
-  id: r.id, title: r.title, jdText: r.jdText, sourceUrl: r.sourceUrl, cvNames: (r.cvs as CvText[]).map((c) => c.name),
-  analysis: r.analysis, createdAt: r.createdAt.toISOString()
+const toCv = (r: InterviewCv): Cv => ({ id: r.id, name: r.name, selected: r.selected })
+const toJob = (r: InterviewJob): Job => ({
+  id: r.id, title: r.title, jdText: r.jdText, sourceUrl: r.sourceUrl, cvNames: (r.cvs as unknown as CvText[]).map((c) => c.name),
+  analysis: r.analysis as unknown as Analysis, createdAt: r.createdAt.toISOString()
 })
-const toTopic = (r: any): Topic => ({ id: r.id, name: r.name, group: r.group })
-const toQuestion = (r: any): Question => ({
-  id: r.id, topicId: r.topicId, level: r.level, kind: r.kind, question: r.question, answer: r.answer, say: r.say,
+const toTopic = (r: InterviewTopic): Topic => ({ id: r.id, name: r.name, group: r.group as Group })
+const toQuestion = (r: InterviewQuestion): Question => ({
+  id: r.id, topicId: r.topicId, level: r.level as Level, kind: r.kind as Kind, question: r.question, answer: r.answer, say: r.say,
   starred: r.starred, manual: r.manual, fromNote: r.fromNote
 })
-const toNote = (r: any): Note => ({ id: r.id, content: r.content, createdAt: r.createdAt.toISOString() })
+const toNote = (r: InterviewNote): Note => ({ id: r.id, content: r.content, createdAt: r.createdAt.toISOString() })
 
 export const cvs = {
   list: async () => (await db().interviewCv.findMany({ orderBy: { createdAt: 'asc' } })).map(toCv),
@@ -33,7 +34,7 @@ export const jobs = {
     return { jdText: r.jdText, sourceUrl: r.sourceUrl, cvs: r.cvs as unknown as CvText[] }
   },
   async save(id: string | null, input: { title: string; jdText: string; sourceUrl: string; cvs: CvText[]; analysis: Analysis }) {
-    const data = { ...input, cvs: input.cvs as any, analysis: input.analysis as any }
+    const data = { ...input, cvs: input.cvs as unknown as Prisma.InputJsonValue, analysis: input.analysis as unknown as Prisma.InputJsonValue }
     return toJob(id ? await db().interviewJob.update({ where: { id }, data }) : await db().interviewJob.create({ data }))
   },
   delete: async (id: string) => void (await db().interviewJob.delete({ where: { id } }))
@@ -42,7 +43,7 @@ export const jobs = {
 export const topics = {
   list: async () => (await db().interviewTopic.findMany({ orderBy: { createdAt: 'asc' } })).map(toTopic),
   get: async (id: string) => toTopic(await db().interviewTopic.findUniqueOrThrow({ where: { id } })),
-  /** Cùng tên (không phân biệt hoa thường) thì dùng lại, để các JD không đẻ ra chủ đề trùng. */
+  /** The same name (case-insensitive) is reused, so JDs do not spawn duplicate topics. */
   async ensure(name: string, group: Group) {
     const wanted = name.trim().toLocaleLowerCase('vi')
     const found = (await this.list()).find((t) => t.name.toLocaleLowerCase('vi') === wanted)

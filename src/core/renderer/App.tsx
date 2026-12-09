@@ -13,7 +13,7 @@ export function App() {
   const { screen, errors, dismiss, init, opening, places } = useCore()
   const destination = rendererTools.find((t) => t.info.id === opening)
   const wide = useCore((s) => s.settings.windowMode === 'window')
-  // Tool cần cửa sổ rộng hơn thì phóng to khi vào, ra khỏi tool thì về cỡ cũ.
+  // A tool needing a wider window enlarges it on entry and restores the old size on exit.
   const size = rendererTools.find((t) => screen.name === 'tool' && t.info.id === screen.id)?.info.windowSize
   useEffect(() => {
     void core.window.fit(size ?? null).catch(() => {})
@@ -27,7 +27,7 @@ export function App() {
       const { screen, modules, settings, go } = useCore.getState()
       if (screen.name === 'tool' && !isLocked(useCore.getState().lock, screen.id) && modules[screen.id]?.escape?.()) return
       if (screen.name === 'settings') go({ name: 'home' })
-      // Cửa sổ thường không ẩn bằng Esc.
+      // A normal window does not hide on Esc.
       else if (settings.windowMode === 'overlay') void core.window.hide()
     }
     window.addEventListener('keydown', key)

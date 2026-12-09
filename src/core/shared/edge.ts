@@ -10,7 +10,7 @@ export interface EdgeState {
 }
 
 export interface EdgeApi {
-  /** Nhấn chuột xuống tab; thả ra mà không xê dịch thì là bấm mở, ngược lại là kéo. */
+  /** Mouse pressed down on the tab; released without moving it is a click to open, otherwise it is a drag. */
   press(): void
   release(): void
   onState(listener: (state: EdgeState) => void): void

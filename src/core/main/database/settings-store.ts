@@ -1,21 +1,23 @@
 import type { z } from 'zod'
 import { db } from './client'
 
-/** Cài đặt của app hoặc của một tool: mỗi nơi một dòng trong bảng AppSetting. */
+/** Settings of the app or of one tool: one row each in the AppSetting table. */
 export class SettingsStore<T extends object> {
   current: T
 
   constructor(
     private readonly key: string,
     private readonly schema: z.ZodObject<z.ZodRawShape>,
-    private readonly defaults: T
+    private readonly defaults: T,
+    /** Rewrites stored values written by an older version before they are validated. */
+    private readonly upgrade: (stored: unknown) => unknown = (stored) => stored
   ) {
     this.current = defaults
   }
 
   async load(): Promise<T> {
     const stored = (await db().appSetting.findUnique({ where: { key: this.key } }))?.value
-    const result = this.schema.safeParse({ ...this.defaults, ...(stored as object | undefined) })
+    const result = this.schema.safeParse({ ...this.defaults, ...(this.upgrade(stored) as object | undefined) })
     this.current = result.success ? (result.data as T) : this.defaults
     return this.current
   }

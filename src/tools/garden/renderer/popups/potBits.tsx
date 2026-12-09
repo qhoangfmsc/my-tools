@@ -1,10 +1,10 @@
-/** Mảnh dùng chung cho chậu: cấp, hiệu ứng, nút dùng. */
+/** Shared pieces for pots: level, effect, use button. */
 import { decorById } from '../../shared/catalog'
 import { potCopies } from '../../shared/game'
 import { potEffect, potLevel } from '../../shared/pots'
 import { useGarden } from '../store'
 
-/** Cấp hiện tại và còn mấy cái nữa thì lên cấp. */
+/** Current level and how many more are needed to level up. */
 export function PotMeter({ id }: { id: string }) {
   const copies = useGarden((s) => potCopies(s.garden, id))
   const { level, into, need } = potLevel(copies)

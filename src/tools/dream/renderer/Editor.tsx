@@ -1,4 +1,4 @@
-/** Bảng chỉnh nằm bên phải trang truyện: nhạc nền và màu nền của cả truyện, rồi tới những gì riêng của khung đang xem. */
+/** The adjustment panel to the right of the story page: background music and colour for the whole story, then what is specific to the frame being viewed. */
 import { Clock, FolderOpen, MessageCircle, Minus, Music, PaintBucket, Play, Plus, Settings, Upload, Volume2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
@@ -23,7 +23,7 @@ function Card({ icon, title, children }: { icon: typeof Music; title: string; ch
   return <Section id={title} icon={icon} title={title}>{children}</Section>
 }
 
-/** Các đoạn đang áp dụng trên cả truyện: bấm để sửa, bỏ, hoặc thêm đoạn mới từ khung đang xem. */
+/** Segments currently applied across the whole story: click to edit, remove, or add a new segment from the frame being viewed. */
 function Ranges({ kind, choices, at, name, color, fallback, editTip, clearHint, addLabel, jump, clear }: Legend & {
   kind: Draft['kind']; choices: string[]; at: number; fallback: string; editTip: string; clearHint: string; addLabel: string
   jump: (frame: number) => void; clear: (result: string[]) => void
@@ -53,7 +53,7 @@ function Ranges({ kind, choices, at, name, color, fallback, editTip, clearHint, 
   )
 }
 
-/** Các nhóm chỉnh: chữ, nhạc nền, màu nền, âm thanh và thời gian dừng. */
+/** The adjustment groups: text, background music, background colour, sound and pause time. */
 const TABS = [['general', 'Chung: màu nền, thời gian dừng', Settings], ['sound', 'Âm thanh: nhạc nền, tiếng động', Music], ['chat', 'Hội thoại: lời dẫn, thoại, chữ tượng thanh', MessageCircle]] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -69,7 +69,7 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
   const save = (patch: PanelAudio) => void change(() => api.audio.panel(dream.id, partId, page, index, { ...panel.audio, ...patch }))
   const add = (ref: string) => ref && !sounds.includes(ref) && save({ sounds: [...sounds, ref].slice(-LIMITS.panelSounds) })
   const hold = panel.audio?.hold
-  // Mặc định: tính theo lượng chữ; riêng khung cuối trang dừng lâu hơn để ngắm cả trang.
+  // Default: computed from the amount of text; only the last frame of a page pauses longer to take in the whole page.
   const normal = holdOf(panel.audio?.hold ? { ...panel, audio: { ...panel.audio, hold: undefined } } : panel, frames[at + 1]?.pageAt !== frames[at]!.pageAt)
   const setHold = (value: number | undefined) => {
     const next = value && Math.min(LIMITS.holdMax, Math.max(LIMITS.holdMin, value))
@@ -115,7 +115,7 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
       {!settings.sound && <p className="rounded-xl bg-amber-50 p-2 text-[11px] text-amber-700">Đang tắt tiếng. Bấm nút loa phía trên để nghe.</p>}
 
       <Card icon={Music} title="Nhạc nền">
-        <Ranges kind="music" choices={choices} at={at} fallback="tu-dong" name={(ref) => musicName(ref, files)} color={(ref) => musicColor(ref, files)}
+        <Ranges kind="music" choices={choices} at={at} fallback="auto" name={(ref) => musicName(ref, files)} color={(ref) => musicColor(ref, files)}
           editTip="Đổi nhạc hoặc kéo lại đầu đuôi" clearHint="Về tự đổi theo cảnh" addLabel="Chọn nhạc" jump={jump}
           clear={(result) => void change(() => saveMusic(dream.id, frames, result))} />
       </Card>
@@ -150,7 +150,7 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
       </Card>
 
       {!!files.length && (
-        <Section id="file-cua-toi" icon={FolderOpen} title={`File của tôi (${files.length})`}>
+        <Section id="my-files" icon={FolderOpen} title={`File của tôi (${files.length})`}>
           {files.map((f) => (
             <div key={f.id} className="flex items-center gap-1.5">
               <IconButton icon={Play} className="ib-mini" tip={{ title: 'Nghe thử' }} onClick={() => preview(fileRef(f.id))} />

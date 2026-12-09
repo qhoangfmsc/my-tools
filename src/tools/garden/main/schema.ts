@@ -29,7 +29,7 @@ export const gardenSchema = z.object({
   decor: z.object({ pot: decor, wall: decor, floor: decor, lamp: decor, pet: decor, corner: decor }),
   city,
   spot: z.object({ name: z.string().max(60), lat: z.number(), lon: z.number() }).nullable(),
-  // Khoá là mã thành tựu; để chuỗi tự do, đổi danh sách thành tựu không làm mất dữ liệu vườn.
+  // The key is the achievement id; left as a free string so changing the achievement list does not lose garden data.
   quests: z.record(z.string(), z.object({ have: count, done: count })),
   loot: z.object({
     from: z.enum(['start', 'harvest', 'checkin', 'wheel', 'pack', 'trade', 'pot', 'goal']),
@@ -38,7 +38,7 @@ export const gardenSchema = z.object({
   }).nullable()
 })
 
-/** Thao tác giao diện được phép gửi (không gồm `start` và `spot`). */
+/** UI actions allowed to be sent (excluding `start` and `spot`). */
 export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('water') }),
   z.object({ type: z.literal('fertilize') }),

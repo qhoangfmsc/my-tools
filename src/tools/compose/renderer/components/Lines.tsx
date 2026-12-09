@@ -14,7 +14,7 @@ import { Delete } from '../../../../core/renderer/components/ui/Delete'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-/** Bản đại diện của câu: bản được chọn hay nhất, không có thì bản mới nhất. */
+/** A line's representative take: the chosen best take, or the newest if none. */
 const bestOf = (list: Take[] | undefined) => list?.find((t) => t.best) ?? list?.[0]
 
 function Clock({ since }: { since: number }) {
@@ -31,7 +31,7 @@ function Meter() {
   return <div aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-rose-100"><div className="h-full rounded-full bg-rose-500 transition-[width] duration-100" style={{ width: `${Math.round(level * 100)}%` }} /></div>
 }
 
-/** Chữ của câu; có hợp âm thì hiện phía trên đúng chỗ, theo tone đang nghe. */
+/** The line's text; if there are chords they show above in the right place, following the key being heard. */
 function LineText({ parts, semitones }: { parts: { chord?: string; text: string }[]; semitones: number }) {
   if (!parts.some((p) => p.chord)) return <>{parts.map((p) => p.text).join('')}</>
   return (
@@ -46,7 +46,7 @@ function LineText({ parts, semitones }: { parts: { chord?: string; text: string 
   )
 }
 
-/** Một bản ghi: nghe lại, chọn hay nhất, xóa. `text` chỉ có ở bản mồ côi (câu đã sửa); `onAttach` để gắn lại vào câu đang chọn. */
+/** One take: listen back, pick as best, delete. `text` only exists for an orphan take (an edited line); `onAttach` to reattach it to the selected line. */
 function TakeRow({ take, text, n, onAttach }: { take: Take; text?: string; n?: number; onAttach?: () => void }) {
   const { deleteTake, setBest } = useCompose()
   const busy = useCompose((s) => !!s.pending[`take:${take.id}`])
@@ -80,9 +80,9 @@ interface Props {
 }
 
 /**
- * Hát và thu âm theo từng câu của lời. Mỗi câu là một hàng có nút ghi riêng; bản ghi nằm ngay dưới câu của nó,
- * khớp theo chữ của câu (sửa câu thì bản ghi cũ chuyển xuống mục "câu đã sửa").
- * Câu có thể gắn mốc thời gian trong nhạc: ghi âm thì nhạc nhảy tới đúng mốc, nhạc chạy thì câu sáng lên theo.
+ * Sing and record line by line of the lyrics. Each line is a row with its own record button; the takes sit right under their line,
+ * matched by the line's text (editing a line moves old takes to the "edited lines" section).
+ * A line can have a time mark in the music: recording jumps the music to that mark, and while the music plays the line lights up in step.
  */
 export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props) {
   const { takes: all, recording, backing, countIn, loop, vocals, pending, startRecording, stopRecording, renameTake, setBest, set } = useCompose()
@@ -114,12 +114,12 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
   const current = Math.min(sel, Math.max(0, sentences.length - 1))
   const line = sentences[current]
   const markOf = (i: number) => marks[sentences[i]?.key ?? '']
-  // Bản ghi vẫn chạy khi đổi chế độ: vào lại thì tìm câu đang ghi theo chữ.
-  const liveAt = here ? (recAt !== null && sentences[recAt]?.key === lineKey(recording!.label) ? recAt : sentences.findIndex((s) => s.key === lineKey(recording!.label))) : -1
+  // A recording keeps running when the mode changes: when returning, find the line being recorded by its text.
+  const liveAt = here ? (recAt !== null && sentences[recAt]?.key === lineKey(recording.label) ? recAt : sentences.findIndex((s) => s.key === lineKey(recording.label))) : -1
   const latest = (i: number) => bestOf(byKey.get(sentences[i]?.key ?? ''))
   const listening = !!line && !!byKey.get(line.key)?.some((t) => t.id === player.id) && !player.loading
 
-  // Các câu đã có mốc, theo thứ tự trong nhạc: để biết câu nào đang tới và câu nào kết thúc ở đâu.
+  // Lines that have marks, in music order: to know which line is coming and where each line ends.
   const marked = useMemo(() => sentences.flatMap((s, i) => (marks[s.key] === undefined ? [] : [{ i, at: marks[s.key]! }])).sort((a, b) => a.at - b.at), [sentences, marks])
   const playingAt = audio.playing ? marked.reduce((found, m) => (m.at <= audio.time + 0.05 ? m.i : found), -1) : -1
   const loopRange = (i: number) => {
@@ -129,35 +129,35 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
     return { start, end: next.length ? Math.min(...next) : Math.min(audio.duration, start + 12) }
   }
 
-  // Giọng đã thu của từng câu có mốc, để nghe cả bài.
+  // The recorded voice of each marked line, to listen to the whole song.
   const vocalParts = useMemo<VocalPart[]>(() => marked.flatMap((m) => {
     const take = bestOf(byKey.get(sentences[m.i]!.key))
     return take ? [{ at: m.at, take: take.id, seconds: take.seconds }] : []
   }), [marked, byKey, sentences])
   useVocalMix(vocals && hasMusic && !recording, audio, vocalParts)
 
-  // Ghi xong (dù tự dừng vì hết giờ) thì tắt nhạc nền mà mình đã bật.
+  // After recording (even if it stopped on its own at the time limit) turn off the background music that I started.
   useEffect(() => {
     if (!recording && withMusic.current) {
       withMusic.current = false
       audio.pause()
     }
   }, [recording])
-  // Nghe lại kèm nhạc: hết bản ghi thì tắt nhạc.
+  // Listen back with music: when the take ends, turn off the music.
   useEffect(() => {
     if (!player.id && listenWithMusic.current) {
       listenWithMusic.current = false
       audio.pause()
     }
   }, [player.id])
-  // Lặp câu: nhạc chạy quá cuối câu (hoặc trước đầu câu) thì quay về mốc của câu đang chọn.
+  // Loop a line: if the music runs past the end of the line (or before its start) go back to the mark of the selected line.
   useEffect(() => {
     const range = loop && audio.playing ? loopRange(current) : null
     if (range && (audio.time >= range.end || audio.time < range.start - 0.3)) audio.seek(range.start)
   }, [audio.time, audio.playing, loop, current])
   useEffect(() => {
     rows.current[current]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    // Bắt đầu ghi thì hàng nở ra (thêm thanh mức âm): cuộn lại để không bị thanh thao tác che.
+    // When recording starts the row expands (adding a level bar): scroll back so it is not covered by the toolbar.
   }, [current, liveAt])
   useEffect(() => {
     if (playingAt >= 0) rows.current[playingAt]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -217,7 +217,7 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
     const target = list?.find((t) => t.id === player.id) ?? bestOf(list)
     if (target) void setBest(target.id, !target.best)
   }
-  /** Gắn mốc: câu này bắt đầu ở chỗ nhạc đang chạy; rồi sang câu kế để gắn tiếp khi nghe nhạc. */
+  /** Set mark: this line starts where the music is now; then move to the next line to mark on while listening. */
   const mark = () => {
     if (!hasMusic || !line) return
     onMarks({ ...marks, [line.key]: Math.round(audio.now() * 10) / 10 })
@@ -236,7 +236,7 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
     }
   }
 
-  // Phím tắt gợi nhớ, chỉ khi không đang gõ chữ. Mọi phím đều có trong tooltip của nút tương ứng.
+  // Mnemonic shortcuts, only when not typing text. Every key is in the tooltip of its button.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
@@ -273,7 +273,7 @@ export function Lines({ song, audio, semitones, marks, onMarks, onWrite }: Props
   const divider = <span aria-hidden className="mx-0.5 h-5 w-px bg-black/10" />
   return (
     <div className="@container space-y-2">
-      {/* Thanh thao tác của câu đang chọn, nằm trên cùng: chỉ icon; rê chuột để xem tên và phím tắt. */}
+      {/* Action bar of the selected line, on top: icons only; hover to see the name and shortcut. */}
       <div className="flex flex-wrap items-center justify-center gap-0.5 rounded-full bg-petal p-1.5">
         <IconButton icon={here ? Square : Mic} size={here ? 15 : 17} className={`ib-dark ${here ? '!bg-rose-600 [&_svg]:fill-current' : ''}`} disabled={elsewhere || !!pending.stop}
           tip={{ title: here ? 'Dừng ghi' : 'Ghi âm', hint: 'Câu đang chọn; bấm lại để dừng', keys: 'R' }} onClick={() => void toggle(current)} />

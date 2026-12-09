@@ -1,16 +1,16 @@
 /**
- * Nhịp chuyển động chung của cả app. Mọi thứ chạy lặp (canvas, chuyển động CSS) đều vẽ cùng một khung,
- * vì máy tốn theo số khung hình mỗi giây chứ không theo số vật đang động.
- * Như game: đang bấm thì mượt, chỉ ngắm thì chậm bớt, sang app khác thì chậm nữa, ẩn cửa sổ thì dừng hẳn.
- * Vùng đang bị che (sau popup) đánh dấu `data-still` thì đứng yên, khỏi vẽ thứ không ai nhìn.
+ * The shared motion beat of the whole app. Everything that loops (canvas, CSS motion) is drawn on the same frame,
+ * because the machine pays per frame per second, not per moving object.
+ * Like a game: smooth while interacting, slower when just watching, slower still in another app, fully stopped when the window is hidden.
+ * Areas that are covered (behind a popup) marked `data-still` stand still, so nothing nobody sees gets drawn.
  */
 export const FPS = { active: 24, watching: 15, away: 8, hidden: 0 } as const
-/** Nhịp cho thứ phải vẽ lại cả hình (SVG, bầu trời) mà chuyển động chậm. */
+/** Beat for things that must be fully redrawn (SVG, sky) yet move slowly. */
 export const SLOW_FPS = 10
-/** Không đụng chuột phím chừng này thì coi là chỉ đang ngắm. */
+/** No mouse or keyboard input for this long counts as just watching. */
 export const IDLE_MS = 10_000
 
-/** `rate`: số khung người dùng tự chọn, giữ nguyên suốt lúc đang nhìn app. */
+/** `rate`: the frame rate the user picked, kept for the whole time the app is being looked at. */
 export function fpsFor({ shown, focused, idle, rate }: { shown: boolean; focused: boolean; idle: number; rate?: number | null }): number {
   if (!shown) return FPS.hidden
   if (!focused) return FPS.away
@@ -18,22 +18,22 @@ export function fpsFor({ shown, focused, idle, rate }: { shown: boolean; focused
   return idle < IDLE_MS ? FPS.active : FPS.watching
 }
 
-/** Phần tử nằm trong vùng `data-still` thì chưa cần vẽ. */
+/** An element inside a `data-still` area does not need drawing yet. */
 export const isStill = (element: Element) => element.closest('[data-still]') !== null
 
-/** Chọn mượt hơn thì phần vẽ thưa cũng dày lên theo (một nửa), không thì nhìn không khác gì. */
+/** If a smoother rate is chosen, sparse drawing also gets denser (by half), otherwise there would be no visible difference. */
 export const slowFpsFor = (rate: number | null) => (rate ? Math.max(SLOW_FPS, rate / 2) : SLOW_FPS)
 
 let chosen: number | null = null
 export const slowFps = () => slowFpsFor(chosen)
 
-/** Mini app cho người dùng chọn độ mượt thì đặt khi vào màn của mình, rời đi thì trả `null`. */
+/** A mini app that lets the user pick smoothness sets it when entering its screen and returns `null` when leaving. */
 export function setFrameRate(rate: number | null): void {
   chosen = rate
   retime()
 }
 
-/** `seconds` cùng thang với `performance.now() / 1000`. */
+/** `seconds` uses the same scale as `performance.now() / 1000`. */
 export type Tick = (seconds: number) => void
 
 const ticks = new Set<Tick>()
@@ -55,7 +55,7 @@ function schedule() {
   if (timer !== undefined || frame || !ticks.size) return
   const fps = fpsFor({ shown, focused, idle: performance.now() - touched, rate: chosen })
   if (!fps) return
-  // Hẹn giờ rồi mới xin khung hình: màn 120 Hz không bị đánh thức vô ích giữa hai nhịp.
+  // Set a timer before asking for a frame: a 120 Hz display is not woken needlessly between two beats.
   timer = setTimeout(() => {
     timer = undefined
     frame = requestAnimationFrame((now) => {
@@ -66,7 +66,7 @@ function schedule() {
   }, Math.max(0, 1000 / fps - 6))
 }
 
-/** Đổi nhịp ngay, không đợi hết khoảng chờ cũ. */
+/** Change the beat immediately, without waiting for the old delay to finish. */
 function retime() {
   stop()
   schedule()
@@ -85,7 +85,7 @@ function listen() {
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
     window.addEventListener(type, () => (touched = performance.now()), { capture: true, passive: true })
   }
-  // Cửa sổ chính không tự giảm nhịp khi bị ẩn (để còn ghi âm), nên phần nền phải báo.
+  // The main window does not slow down when hidden (so recording can continue), so the background part must report it.
   window.core?.onEvent((event) => {
     if (event.type !== 'window') return
     shown = event.shown
@@ -93,7 +93,7 @@ function listen() {
   })
 }
 
-/** Gọi `tick` mỗi nhịp cho tới khi gọi hàm trả về. */
+/** Calls `tick` every beat until the returned function is called. */
 export function onFrame(tick: Tick): () => void {
   listen()
   ticks.add(tick)

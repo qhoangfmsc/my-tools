@@ -17,14 +17,14 @@ function Meter({ name, text, level }: { name: string; text: string; level: Level
   )
 }
 
-/** Bảng "app đang tốn bao nhiêu máy". Chỉ đo khi đang hiện, mỗi 2 giây một lần. */
+/** The panel "how much machine the app is using". Only measures while visible, once every 2 seconds. */
 export function UsagePanel() {
   const [usage, setUsage] = useState<Usage | null>(null)
   useEffect(() => {
     let alive = true
     const read = () => void core.system.usage().then((next) => alive && setUsage(next)).catch(() => {})
     read()
-    // Lần hai tới sớm để có số CPU ngay.
+    // The second pass comes early to get CPU numbers right away.
     const first = setTimeout(read, 700)
     const timer = setInterval(read, 2000)
     return () => {

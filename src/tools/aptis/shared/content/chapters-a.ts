@@ -1,4 +1,4 @@
-/** Chương thực hành tự soạn, phần 1: đánh vần, tuổi, ngày tháng, giờ, địa chỉ, giới thiệu, ghép câu. */
+/** Hand-written practice chapters, part 1: spelling, age, dates, time, addresses, introductions, joining sentences. */
 import { chapter } from './types'
 
 export const CHAPTERS_A = [

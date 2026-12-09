@@ -5,7 +5,7 @@ import { LIMITS } from '../shared/types'
 export const DOCUMENT_TYPES = ['pdf', 'docx', 'txt', 'md']
 const MAX_BYTES = 15 * 1024 * 1024
 
-/** Lấy chữ từ file CV hoặc JD, chạy hoàn toàn trên máy. */
+/** Extracts text from a CV or JD file, running entirely on the machine. */
 export async function extractText(file: string): Promise<string> {
   if ((await stat(file)).size > MAX_BYTES) throw new Error('File quá lớn (tối đa 15 MB)')
   const type = extname(file).slice(1).toLowerCase()

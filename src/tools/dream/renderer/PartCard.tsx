@@ -11,20 +11,20 @@ import { ComicPage } from './ComicPage'
 import { Photos } from './Photos'
 import { useDream } from './store'
 import { TagPeople } from './TagPeople'
-import { useAutosave } from './useAutosave'
+import { useSavedText } from './useSavedText'
 
 const percent = (value: number, of: number) => `${(value / of) * 100}%`
 const tokens = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`)
 
-/** Một phần của giấc mơ: lời kể, ảnh tham chiếu và các trang truyện đã vẽ từ đó. */
+/** One part of the dream: the narration, reference photos and the story pages drawn from them. */
 export function PartCard({ dream, part, index }: { dream: Dream; part: Part; index: number }) {
   const { drawing, change, addImages, draw, cancel, read } = useDream()
-  const [text, setText, save] = useAutosave(part.text, (value) => change(() => api.parts.setText(dream.id, part.id, value)))
+  const [text, setText, save] = useSavedText(part.text, (value) => change(() => api.parts.setText(dream.id, part.id, value)))
   const [fix, setFix] = useState('')
-  // null là vẽ lại cả phần; mảng là đang chọn từng khung, mỗi mục "trang-ô".
+  // null redraws the whole part; an array means frames are being picked one by one, each entry "page-cell".
   const [chosen, setChosen] = useState<string[] | null>(null)
   const mine = drawing?.partId === part.id
-  // Màu nền có thể kéo từ phần trước sang, nên tính trên cả truyện.
+  // The background colour can carry over from the previous part, so it is computed across the whole story.
   const papers = pagePapers(dream.parts.flatMap((p) => p.pages))
   const before = dream.parts.slice(0, index).reduce((n, p) => n + p.pages.length, 0)
   const toggle = (key: string) => setChosen((list) => (list?.includes(key) ? list.filter((k) => k !== key) : [...(list ?? []), key]))
@@ -67,7 +67,7 @@ export function PartCard({ dream, part, index }: { dream: Dream; part: Part; ind
           {dream.parts.length > 1 && !mine && <Delete compact label="Xóa phần này" onConfirm={() => void change(() => api.parts.remove(dream.id, part.id))} />}
         </span>
       </div>
-      {/* Lời kể, nhân vật và ảnh chung một khung: đó là mọi thứ người vẽ nhận được. */}
+      {/* The telling, characters and photos share one frame: that is everything the artist receives. */}
       <div className="rounded-2xl border border-black/10 bg-white focus-within:border-brand/60">
         <textarea aria-label={`Lời kể phần ${index + 1}`} className="scroll block w-full resize-y bg-transparent px-3 py-2 outline-none select-text" rows={4} maxLength={LIMITS.text}
           placeholder="Kể càng chi tiết hình càng giống: đang ở đâu, thấy gì, màu gì, ai ở đó, trông ra sao, nói gì…"
@@ -101,7 +101,7 @@ export function PartCard({ dream, part, index }: { dream: Dream; part: Part; ind
               <div key={i} className="relative">
                 {comic}
                 {page.panels.map((_, k) => {
-                  const slot = LAYOUTS[page.layout]?.slots[k] ?? LAYOUTS.mot!.slots[0]!
+                  const slot = LAYOUTS[page.layout]?.slots[k] ?? LAYOUTS.one!.slots[0]!
                   const on = chosen.includes(`${i}-${k}`)
                   return (
                     <button key={k} type="button" aria-label={`Chọn khung ${k + 1} của trang ${i + 1}`} aria-pressed={on} disabled={mine} onClick={() => toggle(`${i}-${k}`)}

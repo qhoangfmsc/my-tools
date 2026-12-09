@@ -5,7 +5,7 @@ import { claudeEnv } from './ai/claude'
 import { db, databaseFile } from './database/client'
 import { claudeBinary } from './env'
 
-export const exec = promisify(execFile)
+const exec = promisify(execFile)
 
 export async function check(name: string, fix: string, test: () => Promise<string>, status: Diagnostic['status'] = 'missing'): Promise<Diagnostic> {
   try {
@@ -20,7 +20,7 @@ export function must(value: string | null, what: string): string {
   return value
 }
 
-/** Tool nào dùng Claude thì gộp hai mục này vào phần chẩn đoán của mình. */
+/** A tool that uses Claude merges these two entries into its own diagnostics. */
 export function claudeChecks(): Promise<Diagnostic>[] {
   const claude = () => must(claudeBinary(), 'claude')
   return [
@@ -28,7 +28,7 @@ export function claudeChecks(): Promise<Diagnostic>[] {
       (await exec(claude(), ['--version'], { timeout: 15000, env: claudeEnv(process.env) })).stdout.trim()),
     check('Đăng nhập Claude', 'Chạy trong Terminal: claude auth login', async () => {
       const { stdout } = await exec(claude(), ['auth', 'status'], { timeout: 15000, env: claudeEnv(process.env) })
-      if (!JSON.parse(stdout).loggedIn) throw new Error('Chưa đăng nhập')
+      if (!(JSON.parse(stdout) as { loggedIn?: boolean }).loggedIn) throw new Error('Chưa đăng nhập')
       return 'Đã đăng nhập'
     }, 'setup')
   ]

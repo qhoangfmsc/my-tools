@@ -1,21 +1,21 @@
 /**
- * Vòng quay may mắn: các ô vẽ bằng nhau, cơ hội trúng mỗi ô khác nhau và đổi theo kỹ năng may mắn.
- * Đây là nơi DUY NHẤT ra cây và chậu Legend, Mythic.
+ * Lucky wheel: cells are drawn equally, the chance of hitting each cell differs and changes with the luck skill.
+ * This is the ONLY place that yields Legend and Mythic plants and pots.
  */
 export interface Slice {
-  /** Phần vạn cơ hội trúng khi chưa có may mắn; tất cả các ô cộng lại là 10000. */
+  /** Basis points (1/10000) chance of hitting without luck; all cells add up to 10000. */
   weight: number
-  /** Mỗi cấp may mắn cộng thêm hoặc bớt đi chừng này phần vạn. */
+  /** Each luck level adds or removes this many basis points. */
   luck: number
   gold?: number
   gems?: number
   fertilizer?: number
-  /** 'any' là bậc thường (Common tới Epic), quay theo tỉ lệ thường. */
+  /** 'any' is the normal tier (Common to Epic), rolled at the normal odds. */
   seed?: 'any' | 'legend' | 'mythic'
   pot?: 'any' | 'legend' | 'mythic'
 }
 
-/** Xếp theo vị trí trên vòng quay, ô quý nằm xen kẽ. May mắn lấy bớt từ ô ít vàng, chia cho các ô xịn. */
+/** Arranged by position on the wheel, precious cells interleaved. Luck takes from the low-gold cells and splits among the great ones. */
 export const SLICES: readonly Slice[] = [
   { weight: 2800, luck: -66, gold: 30 },
   { weight: 2000, luck: 0, seed: 'any' },
@@ -37,7 +37,7 @@ export function rollSlice(random: () => number, luck = 0): number {
   return Math.max(0, index)
 }
 
-/** Cứ chừng này lại có một lượt quay miễn phí. */
+/** One free spin comes around this often. */
 export const FREE_SPIN_MS = 4 * 60 * 60_000
 export const SPIN_COST = 100
 

@@ -10,11 +10,11 @@ import { ModelPicker } from './ModelPicker'
 
 const BARS = 40
 
-/** Sóng âm chạy theo mức tiếng thật của hai nguồn. */
+/** Sound waves running with the real loudness of the two sources. */
 function Wave({ live }: { live: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const history: number[] = Array(BARS).fill(0)
+    const history: number[] = Array<number>(BARS).fill(0)
     const timer = setInterval(() => {
       history.shift()
       history.push(live ? Math.min(1, Math.max(levels.System, levels.Microphone) * 7) : 0)
@@ -56,7 +56,7 @@ export function Dock() {
           </span>
         )}
       </div>
-      {/* Một khung duy nhất. Khung hẹp: ô gõ ở trên, nút ở dưới. Khung rộng: gom hết lên một hàng. */}
+      {/* A single frame. Narrow frame: input on top, buttons below. Wide frame: everything on one row. */}
       <div className="composer @container">
         {!idle && <Wave live={active} />}
         <div className="flex flex-wrap items-center gap-1">

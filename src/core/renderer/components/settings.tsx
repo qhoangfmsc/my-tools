@@ -24,20 +24,20 @@ export function Section({ title, badge, open, children }: { title: string; badge
   )
 }
 
-/** Chỉ lưu khi rời ô, để không đăng ký lại hotkey theo từng phím gõ. */
+/** Save only when leaving the field, so the hotkey is not re-registered on every keystroke. */
 export function ShortcutField({ label, saved, save }: { label: string; saved: string; save: (value: string) => Promise<string> }) {
   const [value, setValue] = useState(saved)
   useEffect(() => setValue(saved), [saved])
   return (
     <Field label={label}>
       <input className="field w-full" value={value} onChange={(e) => setValue(e.target.value)}
-        // Lưu lỗi thì ô trở về giá trị đang dùng.
+        // If saving fails the field returns to the value in use.
         onBlur={() => value !== saved && save(value).then(setValue)} />
     </Field>
   )
 }
 
-/** Phím tắt của một nhóm; changed đổi giá trị thì hỏi lại trạng thái đăng ký. */
+/** Shortcuts of one group; when changed changes the value, ask for the registration state again. */
 export function ShortcutSection({ group, changed, children }: { group: string; changed: unknown; children: ReactNode }) {
   const [status, setStatus] = useState<ShortcutStatus[]>([])
   useEffect(() => void core.settings.shortcuts().then(setStatus).catch(reportError), [changed])

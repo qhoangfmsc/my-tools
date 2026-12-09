@@ -1,5 +1,5 @@
-// Tách nhân vật Clove từ hình gốc (resources/clove.png) thành các lớp để cử động: nền mặt đã xóa mắt, miệng, mày và từng bộ phận rời.
-// Chạy từ thư mục gốc: npm run avatar
+// Splits the Clove character from the source image (resources/clove.png) into layers for animation: a face base with eyes erased, mouth, brows and each loose part.
+// Run from the project root: npm run avatar
 import AppKit
 
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -7,9 +7,9 @@ let rgba = CGImageAlphaInfo.premultipliedLast.rawValue
 let output = "src/tools/avatar/renderer/assets"
 
 guard let source = NSImage(contentsOfFile: "resources/clove.png")?
-  .cgImage(forProposedRect: nil, context: nil, hints: nil) else { fatalError("Không đọc được ảnh gốc") }
+  .cgImage(forProposedRect: nil, context: nil, hints: nil) else { fatalError("Cannot read the source image") }
 let w = source.width, h = source.height
-precondition(w == 1024 && h == 1024, "Toạ độ khuôn mặt tính cho ảnh 1024×1024")
+precondition(w == 1024 && h == 1024, "Face coordinates are computed for a 1024×1024 image")
 
 var pixels = [UInt8](repeating: 0, count: w * h * 4)
 pixels.withUnsafeMutableBytes {
@@ -28,8 +28,8 @@ func save(_ data: inout [UInt8], _ width: Int, _ height: Int, _ name: String) {
 let skin: [UInt8] = [pixels[(500 * w + 512) * 4], pixels[(500 * w + 512) * 4 + 1], pixels[(500 * w + 512) * 4 + 2]]
 func differs(_ i: Int) -> Bool { (0..<3).reduce(0) { $0 + abs(Int(pixels[i * 4 + $1]) - Int(skin[$1])) } > 24 }
 
-/// Lấy bộ phận nằm gọn trong khung (mảng màu khác da không chạm mép khung, nên tóc và má không dính theo),
-/// lưu thành lớp riêng rồi tô da vào chỗ cũ.
+/// Takes the part lying inside the frame (a patch of non-skin colour that does not touch the frame edge, so hair and cheeks do not come along),
+/// saves it as its own layer then paints skin over the old spot.
 func cut(_ name: String, x: Int, y: Int, width: Int, height: Int) {
   var seen = [Bool](repeating: false, count: width * height)
   var part = [Bool](repeating: false, count: width * height)
@@ -46,10 +46,10 @@ func cut(_ name: String, x: Int, y: Int, width: Int, height: Int) {
         if !seen[n] && differs((y + ny) * w + x + nx) { seen[n] = true; stack.append(n) }
       }
     }
-    // Đốm trắng trong mắt nằm lọt giữa con ngươi nên được gom ở bước giãn bên dưới.
+    // The white speck in the eye sits inside the pupil so it is gathered in the dilation step below.
     if !touches && blob.count > 60 { for i in blob { part[i] = true } }
   }
-  // Lấp lỗ bên trong (đốm sáng của mắt) rồi giãn 2px cho trọn viền mềm.
+  // Fill the inner hole (the eye's highlight) then dilate 2px to keep the soft edge whole.
   var outside = [Bool](repeating: false, count: width * height)
   var stack: [Int] = []
   func visit(_ i: Int) { if !outside[i] && !part[i] { outside[i] = true; stack.append(i) } }
@@ -77,7 +77,7 @@ func cut(_ name: String, x: Int, y: Int, width: Int, height: Int) {
       for c in 0..<3 { pixels[from + c] = skin[c] }
     }
   }
-  precondition(found > 200, "Không tìm thấy bộ phận \(name)")
+  precondition(found > 200, "Part not found: \(name)")
   save(&layer, width, height, name)
   print(name, found)
 }
@@ -88,7 +88,7 @@ cut("eye-l", x: 343, y: 483, width: 100, height: 80)
 cut("eye-r", x: 573, y: 483, width: 109, height: 80)
 cut("mouth", x: 464, y: 536, width: 99, height: 55)
 
-// Tách nền trắng: loang từ mép ảnh vào, làm mềm viền để không còn quầng trắng.
+// Remove the white background: flood from the image edge inward, soften the edge so no white halo remains.
 let light = { (i: Int) in Int(min(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2])) }
 var background = [Bool](repeating: false, count: w * h)
 var stack: [Int] = []

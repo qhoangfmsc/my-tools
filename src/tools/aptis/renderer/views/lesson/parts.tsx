@@ -1,4 +1,4 @@
-/** Các mảnh giao diện dùng chung của bài học: nghe cả đoạn, lời thoại, cặp câu, mẫu câu đổi từ. */
+/** Shared UI pieces of lessons: listen to a whole passage, dialogue lines, sentence pairs, word-swap sentence patterns. */
 import { Square, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Practical } from '../../../shared/content'
@@ -45,7 +45,7 @@ export type PatternProps = Practical['patterns'][number] & { meanings?: string[]
 
 export function Pattern({ frame, vi, options, meanings }: PatternProps) {
   const [chosen, setChosen] = useState(options[0]!)
-  // Khung có hai chỗ trống thì lựa chọn viết dạng "phần một — phần hai".
+  // A frame with two blanks writes the choice as "part one — part two".
   const fill = (text: string) => chosen.split(' — ').reduce((out, part) => out.replace('___', part), text)
   return (
     <div className="space-y-2">

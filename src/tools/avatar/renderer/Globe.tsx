@@ -9,7 +9,7 @@ const TONGUE = '#ff8fa8'
 
 const stroke = (d: string, color = INK, width = 14) => <path d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
 
-/** Quả cầu: biển, lục địa quay chậm, viền trắng và vệt sáng. */
+/** The sphere: ocean, slowly rotating continents, white rim and a highlight streak. */
 function Body({ now }: { now: number }) {
   const turn = (now / 60) % 200
   return (
@@ -32,7 +32,7 @@ function Body({ now }: { now: number }) {
 
 const heart = (x: number) => <path key={x} d={`M${x} 566 C${x - 62} 528 ${x - 48} 478 ${x - 20} 482 Q${x - 5} 486 ${x} 501 Q${x + 5} 486 ${x + 20} 482 C${x + 48} 478 ${x + 62} 528 ${x} 566Z`} fill="#e0475b" stroke={INK} strokeWidth={8} strokeLinejoin="round" />
 
-/** Mắt tròn long lanh. */
+/** Round sparkling eyes. */
 const eye = (x: number, r = 1) => (
   <g key={x}>
     <ellipse cx={x} cy={522} rx={34 * r} ry={43 * r} fill={INK} />
@@ -52,7 +52,7 @@ function Eyes({ expression, blink }: { expression: Expression; blink: boolean })
   return <>{[396, 628].map((x) => eye(x, expression === 'surprised' ? 1.15 : 1))}</>
 }
 
-/** Lông mày chỉ hiện ở biểu cảm cần tới: [lệch dọc, góc nghiêng bên trái]. */
+/** Eyebrows only show for the expressions that need them: [vertical offset, left tilt angle]. */
 const BROWS: Partial<Record<Expression, [number, number]>> = { angry: [8, 18], surprised: [-26, -10], sad: [-4, -24] }
 
 function Brows({ expression }: { expression: Expression }) {
@@ -68,7 +68,7 @@ function Brows({ expression }: { expression: Expression }) {
   )
 }
 
-/** Chi tiết phụ đi kèm biểu cảm. */
+/** Extra details that go with the expression. */
 function Extras({ expression, now }: { expression: Expression; now: number }) {
   if (expression === 'angry') return stroke('M698 322 Q718 344 698 366 M752 322 Q732 344 752 366 M703 317 Q725 337 747 317 M703 371 Q725 351 747 371', '#e0475b', 11)
   if (expression === 'sad') return <path d="M368 570 q-20 30 0 42 q20 -12 0 -42Z" transform={`translate(0 ${(now / 40) % 30})`} fill="#dff3ff" stroke={INK} strokeWidth={6} />
@@ -105,7 +105,7 @@ export function Globe(props: CharacterProps) {
   return (
     <svg data-face={face} viewBox="-178 130 1380 776" preserveAspectRatio="xMidYMax slice" width="100%" height="100%"
       style={{ display: 'block', background: BACKGROUNDS.find((b) => b.id === background)!.color }}>
-      {/* Phóng quanh đáy khung để Globe luôn đứng gần mép dưới. */}
+      {/* Scale around the bottom of the frame so Globe always stands near the bottom edge. */}
       <g transform={`translate(512 906) scale(${size}) translate(-512 -906)`}>
         <g transform={`translate(${x} ${breathe + y}) rotate(${tilt} 512 840)`}>
           <Body now={now} />

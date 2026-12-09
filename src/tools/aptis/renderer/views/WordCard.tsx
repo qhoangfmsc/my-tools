@@ -4,7 +4,7 @@ import { posTone } from './lesson/Reading'
 
 const FORMS: [label: string, note: string][] = [['V1', 'nguyên mẫu'], ['V2', 'quá khứ'], ['V3', 'phân từ II'], ['V-ing', 'đang làm']]
 
-/** Thẻ một từ: từ loại viết đủ, nghĩa đúng từ loại đang học, định nghĩa tiếng Anh, ba câu ví dụ. */
+/** One word card: the part of speech written in full, the meaning for the part of speech being learned, the English definition, three example sentences. */
 export function WordCard({ word, example = true }: { word: VocabWord; example?: boolean }) {
   const { pos, vi } = mainSense(word)
   return (

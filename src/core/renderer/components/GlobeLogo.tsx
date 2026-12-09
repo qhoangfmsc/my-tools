@@ -4,8 +4,10 @@ import { LAND_PATHS } from '../../shared/globe'
 const INK = '#222a39'
 const fade = (shown: boolean) => ({ opacity: shown ? 1 : 0, transition: 'opacity 0.12s ease' })
 
-/** Globe giống logo nhưng vẽ bằng SVG để đổi được nét mặt: `happy` là cười tít mắt.
- * `back` và `front` là trang phục sau và trước Globe, được vẽ tràn ra ngoài khung. */
+/**
+ * A Globe like the logo but drawn in SVG so facial expressions can change: `happy` is eyes squeezed shut with a smile.
+ * `back` and `front` are costumes behind and in front of the Globe, drawn overflowing the frame.
+ */
 export function GlobeLogo({ size, happy, className = '', back, front }: { size: number; happy: boolean; className?: string; back?: ReactNode; front?: ReactNode }) {
   return (
     <svg viewBox="40 30 140 140" width={size} height={size} className={`overflow-visible ${className}`} aria-hidden>

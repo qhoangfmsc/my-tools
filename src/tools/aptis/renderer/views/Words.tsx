@@ -1,4 +1,4 @@
-/** Chặng từ mới của buổi học: học từng từ (xem, nghe, nói theo), cuối buổi mới làm bài tập về chúng. */
+/** New-words stage of a study session: learn word by word (look, listen, repeat), exercises about them only at the end. */
 import { ArrowRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { wordsDone } from '../../shared/progress'
@@ -11,17 +11,17 @@ import { speak, stopSpeaking } from '../speech'
 import { useAptis } from '../store'
 import { WordCard } from './WordCard'
 
-// Mười từ của buổi chốt một lần: đưa vào sổ ôn rồi thì danh sách không được đổi theo.
+// The ten words of the session are fixed once: after being put in the review book, the list must not change.
 const batches = new Map<string, VocabWord[]>()
-// "Tham thêm" mười từ nữa là một lượt mới: hạt giống đổi để ra những từ khác.
+// "Take ten more" words is a new round: the seed changes to yield different words.
 const extra = new Map<string, number>()
-// Đã đi hết kho thì mười từ là từ bất kỳ để ôn, không còn là từ mới.
+// After going through the whole store, the ten words are any words for review, no longer new words.
 const revising = new Set<string>()
 const batchOf = (session: string) => {
   if (!batches.has(session)) {
     const { cards } = useAptis.getState().progress
     batches.set(session, nextWords(cards, NEW_WORDS, `${session}:${extra.get(session) ?? 0}`))
-    // Có từ đã học trong lượt (hết kho, hoặc còn lẻ vài từ mới được bù) thì là lượt ôn.
+    // If a word was already learned in the round (store exhausted, or a few new words topped up the remainder) it is a review round.
     if (batches.get(session)!.some((w) => wordCard(w.w) in cards)) revising.add(session)
     else revising.delete(session)
   }
@@ -77,7 +77,7 @@ export function WordsLearn({ session, onDone }: { session: string; onDone: () =>
   )
 }
 
-/** Bài tập về mười từ vừa học; mở lại sau khi tắt app (danh sách đã mất) thì để phần Ôn tập hỏi. */
+/** Exercises about the ten words just learned; if reopened after quitting the app (the list is lost) leave it to the Review section. */
 export function WordsQuiz({ session, onDone }: { session: string; onDone: () => void }) {
   const open = useAptis((s) => s.open)
   const words = batches.get(session)

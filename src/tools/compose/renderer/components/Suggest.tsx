@@ -10,7 +10,7 @@ import { useCompose } from '../store'
 
 type Result = { state: 'loading' } | { state: 'error'; message: string } | { state: 'done'; data: Suggestion }
 
-/** Số âm tiết của chữ tô đen. */
+/** Number of syllables of the highlighted text. */
 const count = (text: string) => syllablesOf(text).length
 
 export function Chip({ text }: { text: string }) {
@@ -24,7 +24,7 @@ export function Chip({ text }: { text: string }) {
   )
 }
 
-/** Bảng gợi ý vần cho chữ đang tô đen. */
+/** Rhyme suggestion panel for the highlighted text. */
 function Panel() {
   const { suggest, closeSuggest, noteRhyme } = useCompose()
   const [result, setResult] = useState<Result>({ state: 'loading' })
@@ -80,7 +80,7 @@ function Panel() {
   )
 }
 
-/** Tô đen chữ trong lời (khung soạn hoặc các câu thu âm) thì hiện icon gợi ý vần ngay cạnh; bấm vào để tra. */
+/** Highlighting text in the lyrics (the editor or the recorded lines) shows a rhyme-suggestion icon right beside it; click it to look up. */
 export function Suggest() {
   const openSuggest = useCompose((s) => s.openSuggest)
   const [pick, setPick] = useState<{ text: string; x: number; y: number } | null>(null)

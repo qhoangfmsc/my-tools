@@ -1,4 +1,4 @@
-/** Đèn trần (khung 100×100, treo từ mép trên) và đồ lớn ở góc phòng (khung 100×140, chân chạm đáy). */
+/** Ceiling lamp (100×100 frame, hanging from the top edge) and large items in the room corner (100×140 frame, feet touching the bottom). */
 const cord = (to: number, color = '#6b5a52') => <path d={`M50 0V${to}`} stroke={color} strokeWidth="2" />
 
 export const LAMPS: Record<string, React.ReactNode> = {
@@ -30,7 +30,7 @@ export const LAMPS: Record<string, React.ReactNode> = {
 
 const BOOKS = ['#e5675c', '#5aa7d6', '#f2c14e', '#6fbc66', '#9b7fd0', '#ef8f4f']
 
-/** Đồ lớn đứng ở góc trái, chân chạm đáy khung. */
+/** A large item standing in the left corner, feet touching the bottom of the frame. */
 export const CORNERS: Record<string, React.ReactNode> = {
   'corner-shelf': (
     <>

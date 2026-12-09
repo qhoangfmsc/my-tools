@@ -1,4 +1,4 @@
-/** Lộ trình là sổ học: đã học gì theo ngày, và toàn bộ bài, chương kèm nội dung. Học hằng ngày nằm ở màn Học. */
+/** The Path is the study book: what was learned by day, and all lessons and chapters with their content. Daily study is on the Learn screen. */
 import { Check, ChevronDown, ChevronRight, Circle, CircleDot } from 'lucide-react'
 import { useState } from 'react'
 import { lessonById, STAGES, type Lesson } from '../../shared/content'
@@ -11,7 +11,7 @@ import { Badge, shortDate } from './status'
 import { WordBook } from './WordBook'
 
 type Mode = 'log' | 'all' | 'words'
-// Mở một chương rồi quay lại thì vẫn đúng chỗ đang xem.
+// Open a chapter and come back and you are still where you were looking.
 const remembered: { mode?: Mode; topic?: string } = {}
 
 const topicStatus = (progress: Progress, topic: PathTopic): Status => {
@@ -41,7 +41,7 @@ const scoreText = (progress: Progress, id: string) => {
 }
 const join = (...parts: string[]) => parts.filter(Boolean).join(' · ')
 
-/** Nhật ký: mọi bài đã học, kể cả tự học và giáo trình VOA, ngày mới nhất trên đầu. */
+/** Journal: every lesson learned, including self-study and the VOA course, newest day on top. */
 function Log() {
   const { progress, today, go } = useAptis()
   const row = (lesson: Lesson, status: Status, extra: string) => (
@@ -68,7 +68,7 @@ function Log() {
       {doing.length > 0 && <section className="space-y-1.5 rounded-[20px] bg-petal p-3"><h2>Đang học dở</h2>{doing.map((l) => row(l, 'doing', `đã làm ${progress.parts[l.id]!.length} phần`))}</section>}
       {days.map((day) => (
         <section key={day} className="space-y-1.5 rounded-[20px] bg-petal p-3">
-          <h2>{shortDate(day, today)} · {byDay.get(day)!.length} chương{progress.days[day]?.words ? ` · ${progress.days[day]!.words} từ mới` : ''}</h2>
+          <h2>{shortDate(day, today)} · {byDay.get(day)!.length} chương{progress.days[day]?.words ? ` · ${progress.days[day].words} từ mới` : ''}</h2>
           {byDay.get(day)!.map((l) => row(l, 'done', ''))}
         </section>
       ))}
@@ -76,7 +76,7 @@ function Log() {
   )
 }
 
-/** Mục lục: 30 bài học và mọi chương, mỗi cái có cờ riêng. */
+/** Table of contents: 30 lessons and every chapter, each with its own flag. */
 function Contents() {
   const { progress, today } = useAptis()
   const coming = plan(progress, today).chapters.filter((c) => !(c.id in progress.learned))

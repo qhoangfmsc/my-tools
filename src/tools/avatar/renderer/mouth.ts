@@ -3,23 +3,23 @@ import type { Rule } from '../shared/types'
 
 export type Mouth = 0 | 1 | 2
 
-/** Độ nhạy 0–100 đổi ra ngưỡng âm lượng (RMS). */
+/** Sensitivity 0–100 converted to a volume threshold (RMS). */
 export const threshold = (sensitivity: number) => 0.004 + 0.12 * (1 - sensitivity / 100) ** 2
 
-/** Vị trí 0–100 trên thanh âm lượng đổi ra RMS, và ngược lại. */
+/** Position 0–100 on the volume bar converted to RMS, and back. */
 export const meterLevel = (position: number) => 0.2 * (position / 100) ** 2
 export const meterPosition = (level: number) => Math.min(100, Math.sqrt(level / 0.2) * 100)
 
-/** Các mốc xếp tăng dần, kèm ngưỡng RMS; mốc nào cũng phải cao hơn ngưỡng bắt đầu nói. */
+/** Marks sorted ascending with their RMS thresholds; every mark must be higher than the speaking-start threshold. */
 export function limits(sensitivity: number, rules: Rule[]) {
   const talk = threshold(sensitivity)
   return { talk, steps: ordered(rules).map((rule) => ({ rule, limit: Math.max(meterLevel(rule.at), talk * 1.2) })) }
 }
 
-/** Phải to liền chừng này mới tính, để tiếng gõ phím hay ho không làm đổi mặt. */
+/** It must be this loud immediately to count, so typing or coughing does not change the face. */
 const ATTACK_MS = 60
 
-/** Trả về quy tắc cao nhất đang có hiệu lực. */
+/** Returns the highest rule currently in effect. */
 export function createReaction() {
   const tiers = new Map<string, { since: number | null; until: number }>()
   return (level: number, steps: { rule: Rule; limit: number }[], linger: number, now: number): Rule | null => {
@@ -35,7 +35,7 @@ export function createReaction() {
   }
 }
 
-/** Giữ miệng thêm chừng này sau tiếng cuối, để không giật giữa các âm tiết. */
+/** Hold the mouth this long after the last sound, so it does not jerk between syllables. */
 const HOLD_MS = 140
 const STEP_MS = 95
 const SOFT: Mouth[] = [1, 2, 1, 0]

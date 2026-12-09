@@ -5,7 +5,7 @@ export interface AvatarApi {
   update(patch: Partial<AvatarSettings>): Promise<void>
   express(expression: Expression): Promise<void>
   setOpen(open: boolean): Promise<void>
-  /** Cho cả khung xem trước lẫn cửa sổ nhân vật diễn một bước xem thử; null để dừng. */
+  /** Makes both the preview frame and the character window act one preview step; null to stop. */
   demo(step: number | null): Promise<void>
   onState(listener: (state: AvatarState) => void): () => void
 }

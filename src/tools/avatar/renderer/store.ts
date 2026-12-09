@@ -9,11 +9,11 @@ interface State extends AvatarState {
   update(patch: Partial<AvatarSettings>): void
   express(expression: Expression): void
   setOpen(open: boolean): void
-  /** Chạy màn xem thử, hoặc dừng nếu đang chạy. */
+  /** Runs the preview, or stops it if running. */
   toggleDemo(): void
 }
 
-/** Đọc một câu, xong khi đọc hết; không có giọng đọc thì chờ theo độ dài câu. */
+/** Reads one sentence, finishing when the reading ends; with no voice it waits by the sentence's length. */
 function read(step: DemoStep, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     let timer: ReturnType<typeof setTimeout>
@@ -58,7 +58,7 @@ export const useAvatar = create<State>((set, get) => ({
           if (run.signal.aborted) break
           await api.demo(index)
           await read(step, run.signal)
-          // Nghỉ giữa hai câu: miệng ngậm lại và biểu cảm kịp lắng xuống.
+          // Pause between two sentences: the mouth closes and the expression has time to settle.
           if (step.say && !run.signal.aborted) {
             await api.demo(0)
             await pause(get().settings.linger + 300)

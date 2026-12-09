@@ -1,4 +1,4 @@
-/** Thời gian phiên tính bằng phút, từ lúc ngừng dùng tool. 0: mỗi lần mở; -1: đến khi tắt app. */
+/** Session time in minutes, from when the tool stops being used. 0: every open; -1: until the app quits. */
 export const SESSIONS = [
   { value: 0, label: 'Mỗi lần mở' },
   { value: 5, label: '5 phút' },
@@ -16,7 +16,7 @@ export interface LockOptions {
 
 export interface LockState {
   hasPassword: boolean
-  /** Chỉ gồm những tool đang đặt khoá. */
+  /** Includes only the tools that have a lock set. */
   tools: Record<string, LockOptions & { unlocked: boolean }>
 }
 

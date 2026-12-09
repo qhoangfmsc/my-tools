@@ -1,7 +1,7 @@
 import { AppHeader } from '../../../core/renderer/components/AppHeader'
 import { Game } from './Game'
 
-/** Cả game nằm trên một màn, không chia tab. */
+/** The whole game sits on one screen, no tabs. */
 export function Screen() {
   return (
     <>

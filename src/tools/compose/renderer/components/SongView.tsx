@@ -2,9 +2,8 @@ import { Check, ChevronDown, ChevronLeft, CircleAlert, LoaderCircle, Mic, PanelL
 import { useEffect, useRef, useState } from 'react'
 import { IconButton } from '../../../../core/renderer/components/ui/IconButton'
 import { useCore } from '../../../../core/renderer/store'
-import { STATUSES, type Song, type SongStatus } from '../../shared/types'
+import { LIMITS, STATUSES, type Song, type SongStatus } from '../../shared/types'
 import { STATUS_LABEL } from './SongList'
-import { LIMITS } from '../../shared/types'
 import { useAutosave, type SaveState } from '../useAutosave'
 import { stopTake } from '../takePlayer'
 import { usePlayer } from '../usePlayer'
@@ -17,12 +16,12 @@ import { Suggest } from './Suggest'
 
 const SAVE_TIP: Record<SaveState, string> = { idle: '', dirty: 'Chưa lưu…', saving: 'Đang lưu…', saved: 'Đã lưu', error: 'Chưa lưu được' }
 type Mode = 'write' | 'sing'
-/** Từ bề ngang này trở lên thì chia hai cột. */
+/** From this width up, split into two columns. */
 const SPLIT_WIDTH = 840
 
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
-/** Một bài: tên, nhạc, rồi hoặc soạn lời hoặc thu âm theo từng câu. Mọi sửa đổi tự lưu. */
+/** One song: name, music, then either write lyrics or record line by line. Every change saves itself. */
 export function SongView({ song }: { song: Song }) {
   const wide = useCore((s) => s.settings.windowMode === 'window')
   const { select, listOpen, toggleList, closeSuggest, save: saveNow } = useCompose()
@@ -30,10 +29,10 @@ export function SongView({ song }: { song: Song }) {
   const [title, setTitle] = useState(song.title)
   const [semitones, setSemitones] = useState(song.semitones)
   const [marks, setMarks] = useState(song.marks)
-  // Bài đã có lời thì vào thẳng chế độ thu âm; bài mới thì soạn trước.
+  // A song that already has lyrics goes straight into recording mode; a new song starts with writing.
   const [mode, setMode] = useState<Mode>(song.content ? 'sing' : 'write')
   const audio = usePlayer(song, semitones)
-  // Đủ rộng thì chia hai cột: lời và bản ghi bên trái, nhạc xếp dọc bên phải; hẹp thì nhạc nằm trên một hàng.
+  // If wide enough split into two columns: lyrics and takes on the left, music stacked vertically on the right; if narrow the music sits on one row.
   const box = useRef<HTMLDivElement>(null)
   const [split, setSplit] = useState(false)
   useEffect(() => {
@@ -44,7 +43,7 @@ export function SongView({ song }: { song: Song }) {
     return () => watch.disconnect()
   }, [])
 
-  // Đổi nhạc thì máy chủ đã đưa tone về gốc và xóa mốc cũ không còn hợp.
+  // Changing the music: the server already reset the key to the original and cleared old marks that no longer fit.
   useEffect(() => {
     setSemitones(song.semitones)
     setMarks(song.marks)
@@ -67,7 +66,8 @@ export function SongView({ song }: { song: Song }) {
         e.preventDefault()
         change(e.key === '1' ? 'write' : 'sing')
       } else if (!e.metaKey && !e.ctrlKey && !e.altKey && !typing(e.target) && e.key.toLowerCase() === 'm' && audio.ready) {
-        audio.playing ? audio.pause() : void audio.play()
+        if (audio.playing) audio.pause()
+        else void audio.play()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -89,7 +89,7 @@ export function SongView({ song }: { song: Song }) {
           {save.state === 'saving' ? <LoaderCircle size={14} className="animate-spin text-neutral-400" /> : save.state === 'saved' ? <Check size={14} className="text-neutral-400" /> : save.state === 'dirty' ? <span className="block size-1.5 rounded-full bg-neutral-300" /> : null}
         </span>
         {save.state === 'error' && <IconButton icon={CircleAlert} size={15} className="ib-mini text-rose-600" align="right" tip={{ title: 'Chưa lưu được', hint: 'Bấm để thử lại' }} onClick={() => void save.flush()} />}
-        {/* Trạng thái của bài: chọn từ danh sách, có mũi tên xuống để biết bấm được. */}
+        {/* Song status: picked from a list, with a down arrow to show it can be clicked. */}
         <label className="relative shrink-0" title="Trạng thái của bài">
           <select aria-label="Trạng thái của bài" value={song.status} onChange={(e) => void saveNow(song.id, { status: e.target.value as SongStatus })}
             className="cursor-pointer appearance-none rounded-full bg-petal py-1.5 pr-7 pl-3 text-[12px] font-medium outline-none hover:bg-blush focus-visible:ring-2 focus-visible:ring-brand/40">
@@ -102,15 +102,15 @@ export function SongView({ song }: { song: Song }) {
           <IconButton icon={Mic} size={15} className={mode === 'sing' ? 'ib-dark' : 'ib-plain'} tip={{ title: 'Thu âm từng câu', hint: 'Mỗi dòng hoặc câu của lời là một hàng để ghi âm', keys: 'Command+2' }} align="right" onClick={() => change('sing')} />
         </div>
       </div>
-      {/* Hai cột bằng lưới CSS, không đổi vị trí trong cây giao diện nên khung YouTube không bị nạp lại khi đổi bố cục.
-          Hai cột cao hết chỗ còn lại và mỗi khung tự cuộn; chỗ hẹp (một cột) thì cuộn chung. */}
+      {/* Two columns with a CSS grid, never moving in the UI tree so the YouTube frame is not reloaded when the layout changes.
+          The two columns take all the remaining height and each frame scrolls itself; in a narrow space (one column) they scroll together. */}
       <div className={split ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_25rem] gap-3' : 'scroll min-h-0 flex-1 space-y-3 overflow-y-auto'}>
         <div className={split ? 'col-start-2 row-start-1 flex min-h-0 flex-col gap-3' : 'space-y-3'}>
           {media}
           <RhymeBoard fill={split} />
         </div>
         <div className={split ? 'scroll col-start-1 row-start-1 flex min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden pr-1' : 'space-y-3'}>
-          {/* Khung soạn luôn giữ nguyên (chỉ ẩn) để đổi chế độ không nạp lại nội dung cũ đè lên chữ vừa gõ. */}
+          {/* The editor frame always stays mounted (only hidden) so switching modes does not reload old content over the text just typed. */}
           <div className={mode === 'write' ? 'min-h-full flex-1' : 'hidden'} data-suggest><Editor html={song.content} onChange={(content) => save.schedule({ content })} /></div>
           {mode === 'sing' && <Lines song={song} audio={audio} semitones={semitones} marks={marks} onMarks={updateMarks} onWrite={() => change('write')} />}
         </div>

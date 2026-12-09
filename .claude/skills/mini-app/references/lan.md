@@ -1,7 +1,7 @@
 # Mạng nội bộ: phòng chat và chia sẻ cho thiết bị khác
 
 Máy chủ nằm ở khung app (`src/core/main/lan/`), không thuộc mini app nào, để mini app nào cũng chia sẻ được.
-Mini app **Phòng chat** (mã `ket-noi`) (`tools/ket-noi/`) chỉ là giao diện quản lý của host. Thiết bị khác (iPhone, iPad, máy khác) vào
+Mini app **Phòng chat** (mã `chat-room`) (`tools/chat-room/`) chỉ là giao diện quản lý của host. Thiết bị khác (iPhone, iPad, máy khác) vào
 bằng trình duyệt qua trang web `src/core/renderer/web.html`, không cài gì.
 
 ## Ý tưởng
@@ -11,9 +11,9 @@ bằng trình duyệt qua trang web `src/core/renderer/web.html`, không cài g�
 - **Máy nào chạy Our Globe cũng mở phòng và làm host được** (MacBook, Mac mini, máy Windows…). Mỗi máy host có phòng,
   cổng và lịch sử chat riêng; phòng của hai máy host trong cùng một mạng **chưa** gộp với nhau.
 - Host dùng ngay trong app Our Globe (mini app Phòng chat), không cần mở trang web.
-- Chia sẻ: link `http://<ip-máy-host>:<cổng>/` (hoặc mã QR) kèm lời nhắn mặc định (`defaultInvite`). Dán link vào ứng dụng
-  nhắn tin sẽ hiện **thiệp mời** (`LAN_CARD`, ảnh `renderer/public/og-card.jpg`): máy chủ điền các `__OG_…__` trong
-  `web.html` theo phòng. Link chỉ mở được khi cùng mạng; ứng dụng nhắn tin lấy ảnh xem trước từ máy chủ của chính nó
+- Chia sẻ: link `http://<ip-máy-host>:<cổng>/` (hoặc mã QR) kèm lời nhắn mặc định (`defaultInvite`: "Phòng chat: …"). Dán link vào ứng dụng
+  nhắn tin sẽ hiện **thiệp mời** (xem "Thiệp chia sẻ" bên dưới): máy chủ điền các `__OG_…__` trong
+  `web.html` theo phòng hoặc theo mục chia sẻ. Link chỉ mở được khi cùng mạng; ứng dụng nhắn tin lấy ảnh xem trước từ máy chủ của chính nó
   (Zalo, Messenger, WhatsApp) sẽ không thấy được vì không vào được mạng nhà, còn iMessage lấy ngay trên máy gửi thì thấy.
 - Máy host ngủ hoặc tắt app thì mất host: trang web báo "Chưa có ai host" và tự nối lại khi host mở lại.
 
@@ -44,7 +44,7 @@ Giới hạn: iPhone/Android có thể xoay địa chỉ Wi‑Fi riêng tư (khi
 Mọi `POST` bắt buộc `Content-Type: application/json` và từ chối nếu `Origin` khác địa chỉ máy chủ.
 
 ## Dữ liệu
-Prisma `KetRoom`, `KetMessage` (giữ 500 tin mới nhất mỗi phòng), `KetDevice`; cài đặt khoá `ket-noi-host`
+Prisma `ChatRoom`, `ChatMessage` (giữ 500 tin mới nhất mỗi phòng), `ChatDevice`; cài đặt khoá `chat-room-host`
 (`LAN_SETTINGS_KEY`): bật/tắt, cổng, tên host. Đúng quy ước đặt tên nên tính vào "Dung lượng mini app".
 
 ## Thử
@@ -66,3 +66,14 @@ Mini app đưa một phần của mình cho thiết bị khác trong phòng xem/
 - Chữ trong giao diện (app và web) phải xuống dòng thoải mái, không ép một dòng rồi cắt `…`; cần thì xếp dọc.
 - File đi kèm mục chia sẻ (nhạc…): bộ xử lý có `file(ctx, fileId)`, khách tải qua `/api/share/<id>/file/<fileId>`; bộ xử lý phải tự kiểm tra file đó thuộc mục này. Trang web nhận `readFile` trong `ShareViewProps`.
 - Khung tin nhắn dùng chung app và web: `core/renderer/chat/Thread.tsx` (gom tin liền nhau, tên đậm, giờ, nhãn ngày, ảnh đại diện) và logic thuần `core/shared/chat.ts`. Chat mới đừng tự vẽ lại.
+
+## Thiệp chia sẻ (tên app + ảnh xem trước)
+Mỗi loại chia sẻ (`kind`) có **một thiệp riêng**, khai ở `core/shared/share-cards.ts` (`SHARE_CARDS`): tên app, mô tả, và ảnh
+`src/core/renderer/public/og-<kind>.jpg` (1200×675). Hiện có `room` (link vào phòng), `garden` (Vườn cây), `dream` (Nhật ký giấc mơ).
+- **Lời nhắn luôn bắt đầu bằng tên app**: "Vườn cây: Vào tưới giúp mình nhé!", "Nhật ký giấc mơ: <tên truyện>". `lan.shareTo` tự thêm
+  (`shareHeadline`), nên mini app chỉ đưa phần sau dấu hai chấm vào `title`. Lời nhắn mặc định của link phòng cũng vậy ("Phòng chat: …").
+- Ảnh thiệp đi kèm ở ba chỗ: thẻ mời trong tin nhắn Phòng chat (web `Chat.tsx`, host `RoomPane.tsx`), thiệp khi dán link `/s/<id>` vào ứng dụng
+  nhắn tin (`og:title/og:image/og:description` do `hub.withCard` điền theo `kind` của mục), và cửa sổ chọn phòng (`ShareRooms kind="…"`).
+- **Thêm mini app có chia sẻ**: (1) thêm một dòng vào `SHARE_CARDS` (khoá = `kind` đăng ký ở `registerShare`); (2) thêm ảnh `og-<kind>.jpg`
+  (JPG 1200×675, tỉ lệ 16:9, nén chất lượng ~85 cho dưới 250 kB; cùng phong cách Globe với các thiệp có sẵn); (3) truyền `kind` cho `ShareRooms`.
+  Thiếu một trong các bước thì `registerShare` ném lỗi và `tests/conventions.test.ts` đỏ.

@@ -10,19 +10,19 @@ import { extractText } from '../src/tools/interview/main/documents'
 const dir = mkdtempSync(join(tmpdir(), 'phong van '))
 vi.mock('electron', () => ({ app: { getPath: () => dir }, dialog: {} }))
 
-describe('đọc câu trả lời của AI', () => {
+describe("reads the AI's answer", () => {
   const schema = z.object({ a: z.number() })
-  it('bỏ qua chữ và markdown bao quanh JSON', () => {
+  it('ignores text and markdown around the JSON', () => {
     expect(parseJson('Đây ạ:\n```json\n{"a":1}\n```', schema)).toEqual({ a: 1 })
   })
-  it('báo lỗi dễ hiểu khi sai định dạng', () => {
+  it('reports a clear error on a wrong format', () => {
     expect(() => parseJson('không có', schema)).toThrow('sai định dạng')
     expect(() => parseJson('{"a":"x"}', schema)).toThrow('sai định dạng')
   })
 })
 
-describe('đọc file', () => {
-  it('đọc được txt và docx, từ chối loại lạ và file rỗng', async () => {
+describe('reading files', () => {
+  it('reads txt and docx, rejects unknown types and empty files', async () => {
     const txt = join(dir, 'cv.txt')
     writeFileSync(txt, 'Nguyễn Văn A\n\n\n\nReact')
     expect(await extractText(txt)).toBe('Nguyễn Văn A\n\nReact')
@@ -43,7 +43,7 @@ describe('đọc file', () => {
   }, 30_000)
 })
 
-describe('luồng ứng tuyển', () => {
+describe('application flow', () => {
   beforeAll(() => {
     execFileSync('bash', [resolve(__dirname, '../scripts/migrate.sh')], { env: { ...process.env, APP_USER_DATA: dir }, stdio: 'pipe' })
   }, 60_000)
@@ -52,7 +52,7 @@ describe('luồng ứng tuyển', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('nhiều CV, JD từ link, câu hỏi theo level, ghi chép được tính đến', async () => {
+  it('many CVs, JD from a link, questions by level, notes taken into account', async () => {
     const { cvs, jobs, notes, questions, topics } = await import('../src/tools/interview/main/repositories')
     const { importCv, removeCv, cvPath } = await import('../src/tools/interview/main/files')
     const { createService } = await import('../src/tools/interview/main/service')

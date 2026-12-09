@@ -1,35 +1,37 @@
-/** Chỗ mini app cắm vào máy chủ phòng để chia sẻ một phần của mình cho thiết bị khác trong mạng. */
+/** Where a mini app plugs into the room server to share part of itself with other devices on the network. */
+import type { ShareKind } from '../../shared/share-cards'
 
-/** Thiết bị đang gọi, như bộ xử lý chia sẻ nhìn thấy. */
-export interface ShareDevice {
-  /** Mã công khai (băm), dùng để hiển thị. */
+/** The calling device, as the share handler sees it. */
+interface ShareDevice {
+  /** Public id (hash), used for display. */
   id: string
   name: string
   address: string
-  /** Dấu hiệu nhận ra đúng máy này (xem `deviceKeys`); thời gian chờ phải tính trên cả nhóm. */
+  /** Marker identifying this very machine (see `deviceKeys`); waiting time must be counted across the whole group. */
   keys: string[]
 }
 
 export interface ShareContext {
   shareId: string
-  /** Khoá riêng của mục chia sẻ (ví dụ mã giấc mơ); bỏ trống nếu mini app chỉ chia sẻ một thứ. */
+  /** The share item's own key (e.g. a dream id); leave empty if the mini app shares only one thing. */
   key: string
   roomId: string
   device: ShareDevice
   now: number
 }
 
-/** Ném khi khách làm điều không được phép (đang chờ, hết việc…); `message` hiện nguyên văn cho khách. */
+/** Thrown when a guest does something not allowed (waiting, out of turns…); `message` is shown to the guest verbatim. */
 export class ShareDenied extends Error {}
 
-/** Bộ xử lý của một loại chia sẻ (`kind`), do mini app đăng ký lúc khởi động. */
+/** Handler for one kind of share (`kind`), registered by the mini app at startup. */
 export interface LanShareHandler {
-  kind: string
-  /** Dữ liệu hiện cho khách (JSON), tính riêng cho thiết bị đang xem. */
+  /** Must have a card in `core/shared/share-cards.ts`. */
+  kind: ShareKind
+  /** Data shown to the guest (JSON), computed per viewing device. */
   view(context: ShareContext): Promise<unknown>
-  /** Việc khách muốn làm. Trả về dữ liệu xem mới; ném `ShareDenied` nếu không được. Dữ liệu `action` chưa được kiểm tra. */
+  /** What the guest wants to do. Returns the new view data; throws `ShareDenied` if not allowed. The `action` data is not yet validated. */
   act(context: ShareContext, action: unknown): Promise<unknown>
-  /** Một file đi kèm mục chia sẻ (nhạc…). Trả về null nếu mục này không có file đó: bộ xử lý phải tự kiểm tra, không đọc bừa theo mã. */
+  /** A file attached to a shared item (music…). Returns null if the item has no such file: the handler must check it itself, never read blindly by id. */
   file?(context: ShareContext, fileId: string): Promise<Uint8Array | null>
 }
 
@@ -37,7 +39,7 @@ export interface StoredShare {
   id: string
   roomId: string
   kind: string
-  /** Phân biệt nhiều mục cùng loại trong một phòng. */
+  /** Tells apart several items of the same kind in one room. */
   key: string
   title: string
   createdAt: number

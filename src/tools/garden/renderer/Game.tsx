@@ -7,7 +7,7 @@ import { hasGift, isRipe, progress, remaining, STAGE_NAMES, stageOf, waterCut, w
 import { periodOf, placeOf, SKY_NAMES } from '../shared/weather'
 import { freeSpinIn } from '../shared/wheel'
 import { cheer, CHEER_MS, type Care as CareKind } from './art/cheer'
-import type { Painter, View } from '../../../core/renderer/motion/canvas'
+import type { Painter } from '../../../core/renderer/motion/canvas'
 import { setFrameRate } from '../../../core/renderer/motion/clock'
 import { MotionCanvas } from '../../../core/renderer/motion/MotionCanvas'
 import { CROWN_Y, FRAME, POUR_MS, stretch, WateringCan } from './art/care'
@@ -32,7 +32,7 @@ import { Wheel } from './popups/Wheel'
 import { useGarden, useNow, type PopupName } from './store'
 
 const POPUPS = { checkin: CheckIn, wheel: Wheel, shop: Shop, album: Album, bag: Bag, weather: Weather, settings: Settings, skills: Skills, goals: Goals, share: Share, helplog: HelpLog }
-/** Icon trơn, không khung. Chỉ chấm đỏ khi có việc đang chờ. */
+/** A plain icon, no frame. Only a red dot when something is waiting. */
 function IconButton({ popup, emoji, label, alert }: { popup: PopupName; emoji: string; label: string; alert?: boolean }) {
   const open = useGarden((s) => s.open)
   return (
@@ -44,7 +44,7 @@ function IconButton({ popup, emoji, label, alert }: { popup: PopupName; emoji: s
   )
 }
 
-/** Góc trên: giờ, nhiệt kế, ví bên trái; các icon nhỏ bên phải. */
+/** Top corner: time, thermometer, wallet on the left; small icons on the right. */
 function Corners({ now }: { now: number }) {
   const { garden, forecast, open } = useGarden()
   const date = new Date(now)
@@ -85,7 +85,7 @@ function Corners({ now }: { now: number }) {
   )
 }
 
-/** Một việc chăm cây: icon trơn, dưới là chú thích ngắn. */
+/** One plant-care action: a plain icon with a short caption beneath. */
 function Care({ label, caption, disabled, title, onClick, children }: { label: string; caption: string; disabled?: boolean; title?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={label} title={title ?? label} disabled={disabled} onClick={onClick}
@@ -133,7 +133,7 @@ function Controls({ plant, now, onWater, onBoost }: { plant: Plant; now: number;
 export function Game() {
   const { garden, forecast, popup, loot, act, loadWeather } = useGarden()
   const fps = useGarden((s) => s.options.fps)
-  // Độ mượt đã chọn chỉ áp dụng khi đang ở vườn.
+  // The chosen smoothness only applies while in the garden.
   useEffect(() => {
     setFrameRate(fps)
     return () => setFrameRate(null)
@@ -145,7 +145,7 @@ export function Game() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const forget = () => timers.current.splice(0).forEach(clearTimeout)
   useEffect(() => forget, [])
-  // Dự báo tự làm mới; phần nền đã nhớ tạm nên không gọi mạng dồn dập.
+  // The forecast refreshes itself; the background part is cached so the network is not hit repeatedly.
   useEffect(() => {
     const timer = setInterval(() => void loadWeather(), 60_000)
     return () => clearInterval(timer)
@@ -158,7 +158,7 @@ export function Game() {
     [{ translate: '0 0', scale: '1 1' }, { translate: '0 -14px', scale: '1.04 0.98', offset: 0.35 }, { translate: '0 0', scale: '1.03 0.96', offset: 0.7 }, { translate: '0 0', scale: '1 1' }],
     { duration: 500, easing: 'ease-out' }
   )
-  /** Phản hồi của cây sau khi được chăm. */
+  /** The plant's reaction after being cared for. */
   const delight = (care: CareKind, stage: number) => {
     stretch(frame.current, care)
     setBurst([cheer(care, performance.now() / 1000, CROWN_Y[stage]!)])
@@ -169,7 +169,7 @@ export function Game() {
     forget()
     setBurst(null)
     setPouring(true)
-    // Nước rơi tới đất rồi cây mới vươn vai.
+    // The water falls to the soil and only then does the plant stretch.
     later(850, () => delight('water', stageOf(plant, Date.now())))
     later(POUR_MS, () => setPouring(false))
   }
@@ -180,7 +180,7 @@ export function Game() {
     delight('feed', stageOf(plant, Date.now()))
   }
   const Open = popup && POPUPS[popup]
-  // Có cửa sổ che lên thì cảnh phía sau đứng yên. Trừ Cài đặt: ở đó đang đo máy và thử độ mượt.
+  // With a window covering it the scene behind stands still. Except Settings: there it measures the machine and tests smoothness.
   const covered = Boolean((popup && popup !== 'settings') || loot) || undefined
 
   return (
@@ -189,7 +189,7 @@ export function Game() {
         <Room period={periodOf(new Date(now).getHours())} sky={forecast?.now.sky ?? 'clear'} decor={garden.decor} />
         <div className="absolute inset-0 flex flex-col items-center justify-end gap-1 px-2 pb-2">
           <div className="flex min-h-0 w-full flex-1 items-end justify-center">
-            {/* Khung giữ đúng tỉ lệ chậu để bình tưới luôn rót trúng. */}
+            {/* The frame keeps the pot's proportions so the watering can always pour on target. */}
             <div ref={frame} className="relative aspect-[200/230] h-[min(100%,310px)] max-w-full">
               <button type="button" aria-label="Lay chậu cây" className="block size-full cursor-pointer" onClick={shake}>
                 <Pot species={species} stage={plant ? stageOf(plant, now) : 0} skin={garden.decor.pot} className="size-full" />

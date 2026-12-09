@@ -1,4 +1,4 @@
-/** Phân tích kết quả học. Phần "cài đặt" duy nhất là xoá dữ liệu. */
+/** Analysis of study results. The only "setting" is deleting data. */
 import { RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { addDays, SKILLS, skillStats, streak, weakCards, type Skill } from '../../shared/progress'
@@ -7,7 +7,7 @@ import { Bar, PAGE, result, Say } from '../components/ui'
 import { useAptis } from '../store'
 
 const WEEKS = 16
-/** Một màu, đậm dần theo lượng học. */
+/** One colour, deepening with the amount studied. */
 const LEVELS = ['bg-mist', 'bg-brand/30', 'bg-brand/55', 'bg-brand/80', 'bg-brand']
 const percent = ([n, right]: [number, number]) => (n ? Math.round((right / n) * 100) : 0)
 const MIN_ANSWERS = 5
@@ -34,7 +34,7 @@ export function ProgressView() {
   const [now, past] = [sum(recent), sum(before)]
   const fortnight = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13))
   const peak = Math.max(10, ...fortnight.map((d) => progress.days[d]?.answers ?? 0))
-  // Một câu có thể nằm ở nhiều thẻ: chỉ liệt kê một lần.
+  // A question can sit in several cards: list it only once.
   const weak = [...new Map(weakCards(progress).flatMap((card) => { const item = describe(card); return item ? [[item.en, { card, ...item }] as const] : [] })).values()].slice(0, 8)
 
   const weekday = (new Date(`${today}T12:00:00`).getDay() + 6) % 7

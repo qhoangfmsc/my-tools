@@ -18,7 +18,7 @@ function EdgeButton() {
       className={`edge edge-${side} ${out ? 'edge-out' : ''} ${dragging ? 'edge-drag' : ''}`}
       onPointerDown={(e) => {
         if (e.button !== 0) return
-        // Giữ con trỏ để vẫn nhận được lúc thả tay dù cửa sổ đang chạy theo chuột.
+        // Hold the pointer so the release is still received even while the window follows the mouse.
         e.currentTarget.setPointerCapture(e.pointerId)
         window.edge.press()
       }}

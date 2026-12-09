@@ -94,7 +94,7 @@ export function PracticeTab() {
   const [all, setAll] = useState(false)
   const topic = s.topics.find((t) => t.id === s.topicId)
   const needle = search.trim().toLocaleLowerCase('vi')
-  // Đang tìm thì tìm trong cả kho.
+  // While searching, search the whole store.
   const shown = s.questions.filter((q) => needle
     ? `${q.question}\n${q.answer}`.toLocaleLowerCase('vi').includes(needle)
     : topic ? q.topicId === topic.id && q.level === s.level : q.starred)

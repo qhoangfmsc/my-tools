@@ -17,15 +17,15 @@ import { MusicDialog } from './MusicDialog'
 import { PaperDialog } from './PaperDialog'
 import { Soundscape } from './soundscape'
 import { useDream } from './store'
-import { useAutosave } from './useAutosave'
+import { useSavedText } from './useSavedText'
 import { useSmooth } from './useSmooth'
 
-/** Đọc truyện: bấm vào trang để hiện khung tiếp theo, hết trang thì lật. */
+/** Read the story: click the page to show the next frame, flip when the page ends. */
 export function Reader({ dream, from }: { dream: Dream; from: { partId: string; page: number } }) {
   useSmooth()
   const close = useDream((s) => s.read)
   const pages = useMemo(() => dream.parts.flatMap((part) => part.pages.map((page, i) => ({ page, index: i, partId: part.id, cast: part.looks, key: `${part.id}-${i}` }))), [dream])
-  // Mở ở đúng trang được chọn; vẫn lật lui lật tới được cả truyện.
+  // Opens on the chosen page; you can still flip back and forth through the whole story.
   const [at, setAt] = useState(() => ({ page: Math.max(0, pages.findIndex((p) => p.partId === from.partId && p.index === from.page)), reveal: 1 }))
   const [auto, setAuto] = useState(true)
   const current = pages[at.page]
@@ -48,10 +48,10 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   const [editing, setEditing] = useState(false)
   const [rooms, setRooms] = useState<LanShareChoices | null>(null)
   const [sharing, setSharing] = useState(false)
-  const [blurb, setBlurb, saveBlurb] = useAutosave(dream.blurb ?? '', (value) => useDream.getState().change(() => api.dreams.blurb(dream.id, value)))
+  const [blurb, setBlurb, saveBlurb] = useSavedText(dream.blurb ?? '', (value) => useDream.getState().change(() => api.dreams.blurb(dream.id, value)))
   const loadShare = useCallback(() => api.share.info(dream.id).then(setRooms, reportError), [dream.id])
   const player = useRef<Soundscape | null>(null)
-  // Mọi khung của truyện nối thành một dãy, đánh số liên tục.
+  // All frames of the story joined into one sequence, numbered continuously.
   const frames = useMemo(() => pages.flatMap((p, pageAt) => p.page.panels.map((panel, index) => ({ panel, partId: p.partId, page: p.index, pageAt, index }))), [pages])
   const frame = Math.max(0, frames.findIndex((f) => f.pageAt === at.page && f.index === at.reveal - 1))
   const choices = useMemo(() => musicChoices(frames.map((f) => f.panel), dream.music, files), [frames, dream.music, files])
@@ -60,15 +60,15 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   const papers = useMemo(() => paperChoices(frames.map((f) => f.panel)), [frames])
   const picking = useDream((s) => s.picking)
   const tryingMusic = picking?.kind === 'music'
-  // Đang mở popup chọn nhạc thì truyện im hẳn, để chỉ nghe bản đang thử trong popup.
-  const playing = tryingMusic ? 'tat' : music[frame]
+  // While the music picker popup is open the story is fully silent, so only the preview in the popup is heard.
+  const playing = tryingMusic ? 'off' : music[frame]
   const jump = useCallback((to: number) => {
     const target = frames[to]
     if (target) setAt({ page: target.pageAt, reveal: target.index + 1 })
     setAuto(false)
   }, [frames])
 
-  // Trình chiếu: toàn màn hình, chỉ còn truyện; chuột đứng yên thì giấu luôn con trỏ và nút thoát.
+  // Slideshow: fullscreen, only the story remains; when the mouse stays still the cursor and the exit button hide too.
   const root = useRef<HTMLDivElement>(null)
   const [showing, setShowing] = useState(false)
   const [moved, setMoved] = useState(false)
@@ -94,7 +94,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
     if (!sound) return
     const scape = new Soundscape(new AudioContext(), api.files.read, reportError)
     player.current = scape
-    // Ẩn cửa sổ thì im, mở lại thì phát tiếp.
+    // Hiding the window mutes, reopening resumes playback.
     const off = core.onEvent((event) => event.type === 'window' && scape.pause(!event.shown))
     return () => {
       off()
@@ -109,7 +109,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   useEffect(() => {
     const panel = frames[frame]?.panel
     if (panel) player.current?.show(soundRefs(panel, files), panel.lines)
-    // Chỉ kêu lại khi sang khung khác hoặc đổi tiếng của khung này, không phải khi sửa thời gian hay nhạc.
+    // Only sounds again when moving to another panel or changing this panel's sound, not when editing the time or music.
   }, [sound, frame, String(frames[frame] && soundRefs(frames[frame].panel, files))])
 
   useEffect(() => {
@@ -122,9 +122,12 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Đang chọn hay gõ trong bảng chỉnh thì phím mũi tên không lật trang.
+      // While selecting or typing in the adjustment panel the arrow keys do not flip pages.
       if (useDream.getState().picking || e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
-      if (e.key === 'ArrowRight' || e.key === ' ') (e.preventDefault(), next())
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault()
+        next()
+      }
       if (e.key === 'ArrowLeft') back()
     }
     window.addEventListener('keydown', onKey)
@@ -164,7 +167,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
           <p className="mb-2.5 text-[12px] text-neutral-600">Mọi người trong phòng sẽ đọc được truyện này dạng trình chiếu: chạm nửa phải để sang tiếp, nửa trái để lùi. Họ không sửa được gì. Nhạc và tiếng bạn tự thêm vào truyện cũng được gửi cho người trong phòng nghe.</p>
           <label htmlFor="dream-blurb" className="mb-1 block text-[12px] font-semibold">Giới thiệu truyện <span className="font-normal text-neutral-400">(khách thấy trước khi đọc)</span></label>
           <textarea id="dream-blurb" rows={3} maxLength={LIMITS.description} className="field mb-3 w-full resize-none text-[12px] select-text" placeholder="Truyện này kể về…" value={blurb} onChange={(e) => setBlurb(e.target.value)} onBlur={() => void saveBlurb()} />
-          <ShareRooms choices={rooms} onShare={async (roomId) => (await api.share.to(dream.id, roomId), await loadShare())} onStop={async (shareId) => (await api.share.stop(shareId), await loadShare())} />
+          <ShareRooms kind="dream" choices={rooms} onShare={async (roomId) => (await api.share.to(dream.id, roomId), await loadShare())} onStop={async (shareId) => (await api.share.stop(shareId), await loadShare())} />
         </Popup>
       )}
       {tryingMusic && !showing && <MusicDialog dream={dream} pages={pages} frames={frames} choices={choices} moods={moods} />}

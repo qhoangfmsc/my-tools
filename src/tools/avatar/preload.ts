@@ -1,9 +1,9 @@
-import { call, subscribe } from '../../core/preload/bridge'
+import { subscribe, toolInvoke } from '../../core/preload/bridge'
 import { toolChannel } from '../../core/shared/tool'
 import { avatar } from './info'
 import type { AvatarApi } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(avatar.id, name), ...args)
+const invoke = toolInvoke(avatar.id)
 
 export const avatarBridge: AvatarApi = {
   get: () => invoke('get'),

@@ -1,11 +1,11 @@
 declare module 'soundtouchjs' {
-  /** Phát AudioBuffer qua SoundTouch: đổi tone mà không đổi tốc độ. Chỉ khai báo phần đang dùng. */
+  /** Plays an AudioBuffer through SoundTouch: changes the key without changing the speed. Declares only the parts in use. */
   export class PitchShifter {
     constructor(context: BaseAudioContext, buffer: AudioBuffer, bufferSize: number, onEnd?: () => void)
     readonly duration: number
-    /** Giây đã phát. */
+    /** Seconds played. */
     readonly timePlayed: number
-    /** Chỉ ghi: đặt vị trí phát, 0..1 (đọc ra thì lại là 0..100). */
+    /** Write only: sets the play position, 0..1 (reading it back gives 0..100). */
     percentagePlayed: number
     pitchSemitones: number
     connect(to: AudioNode): void

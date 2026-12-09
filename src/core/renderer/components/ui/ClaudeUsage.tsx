@@ -2,7 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { UsageWindow } from '../../../shared/claude-usage'
 
-/** Thanh mức đã dùng của gói Claude. Đổi `version` để đọc lại (ví dụ sau mỗi lần gọi AI). */
+/** Usage bar of the Claude plan. Change `version` to re-read (e.g. after each AI call). */
 export function ClaudeUsage({ load, version = 0 }: { load: () => Promise<UsageWindow[]>; version?: number }) {
   const [windows, setWindows] = useState<UsageWindow[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')

@@ -1,19 +1,19 @@
-/** Các kiểu chia khung trên một trang 600×800, theo kiểu truyện tranh: càng kịch tính càng cắt xiên. */
+/** Ways to divide a 600×800 page into frames, comic style: the more dramatic the more diagonal the cuts. */
 export const PAGE = { width: 600, height: 800 }
 
-export type Point = [number, number]
+type Point = [number, number]
 export interface Slot {
   points: Point[]
-  /** Hộp bao của khung: gốc tọa độ và cỡ khung vẽ. */
+  /** Bounding box of a frame: coordinate origin and size of the drawing frame. */
   x: number
   y: number
   w: number
   h: number
-  /** Vùng chắc chắn không bị đường cắt che, tính theo tọa độ trong khung. */
+  /** Area certain not to be covered by the cut lines, in frame coordinates. */
   safe: { x: number; y: number; w: number; h: number }
 }
 
-/** Đa giác bốn góc theo thứ tự: trên trái, trên phải, dưới phải, dưới trái. */
+/** Four-corner polygon in order: top-left, top-right, bottom-right, bottom-left. */
 function slot(points: Point[], safeArea?: [number, number, number, number]): Slot {
   const xs = points.map((p) => p[0])
   const ys = points.map((p) => p[1])
@@ -26,21 +26,21 @@ function slot(points: Point[], safeArea?: [number, number, number, number]): Slo
 const box = (x0: number, y0: number, x1: number, y1: number) => slot([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
 
 export const LAYOUTS: Record<string, { use: string; slots: Slot[] }> = {
-  mot: { use: 'một khung tràn trang: cao trào, cảnh choáng ngợp, tỉnh giấc', slots: [box(10, 10, 590, 790)] },
-  hai: { use: 'hai khung ngang: chậm rãi, trước và sau', slots: [box(10, 10, 590, 395), box(10, 405, 590, 790)] },
-  ba: { use: 'ba khung: mở đầu bình thường, kể chuyện', slots: [box(10, 10, 590, 390), box(10, 400, 295, 790), box(305, 400, 590, 790)] },
-  'ba-xien': {
-    use: 'ba khung cắt xiên: bắt đầu có gì đó sai sai',
+  one: { use: 'one full-page panel: the climax, an overwhelming scene, waking up', slots: [box(10, 10, 590, 790)] },
+  two: { use: 'two wide panels: slow pacing, before and after', slots: [box(10, 10, 590, 395), box(10, 405, 590, 790)] },
+  three: { use: 'three panels: a normal opening, telling the story', slots: [box(10, 10, 590, 390), box(10, 400, 295, 790), box(305, 400, 590, 790)] },
+  'three-slanted': {
+    use: 'three slanted panels: something starts to feel off',
     slots: [
       slot([[10, 10], [590, 10], [590, 225], [10, 295]]),
       slot([[10, 307], [590, 237], [590, 535], [10, 480]]),
       slot([[10, 492], [590, 547], [590, 790], [10, 790]])
     ]
   },
-  'bon-o': { use: 'bốn ô đều: bình yên, từng việc một', slots: [box(10, 10, 295, 395), box(305, 10, 590, 395), box(10, 405, 295, 790), box(305, 405, 590, 790)] },
-  nam: { use: 'năm khung: nhiều việc liên tiếp', slots: [box(10, 10, 295, 260), box(305, 10, 590, 260), box(10, 270, 590, 530), box(10, 540, 295, 790), box(305, 540, 590, 790)] },
-  'bon-kich-tinh': {
-    use: 'bốn khung xiên: căng thẳng dồn dập',
+  'four-grid': { use: 'four even cells: peaceful, one thing at a time', slots: [box(10, 10, 295, 395), box(305, 10, 590, 395), box(10, 405, 295, 790), box(305, 405, 590, 790)] },
+  five: { use: 'five panels: many things in a row', slots: [box(10, 10, 295, 260), box(305, 10, 590, 260), box(10, 270, 590, 530), box(10, 540, 295, 790), box(305, 540, 590, 790)] },
+  'four-dramatic': {
+    use: 'four slanted panels: mounting tension',
     slots: [
       slot([[10, 10], [590, 10], [590, 175], [10, 280]]),
       slot([[10, 292], [590, 187], [590, 465], [10, 385]]),
@@ -48,8 +48,8 @@ export const LAYOUTS: Record<string, { use: string; slots: Slot[] }> = {
       slot([[272, 433], [590, 477], [590, 790], [242, 790]])
     ]
   },
-  'doc-nghieng': {
-    use: 'bốn dải hẹp nghiêng: rượt đuổi, rơi, chạy trốn',
+  'four-strips': {
+    use: 'four narrow slanted strips: chases, falling, fleeing',
     slots: [
       slot([[10, 10], [590, 10], [590, 165], [10, 215]]),
       slot([[10, 227], [590, 177], [590, 385], [10, 400]]),
@@ -57,8 +57,8 @@ export const LAYOUTS: Record<string, { use: string; slots: Slot[] }> = {
       slot([[10, 627], [590, 577], [590, 790], [10, 790]])
     ]
   },
-  'zic-zac': {
-    use: 'sáu khung, giữa cắt zíc zắc: đối đầu hai phía',
+  'six-zigzag': {
+    use: 'six panels with a zigzag cut in the middle: two sides facing off',
     slots: [
       box(10, 10, 295, 220),
       box(305, 10, 590, 220),
@@ -70,11 +70,11 @@ export const LAYOUTS: Record<string, { use: string; slots: Slot[] }> = {
   }
 }
 
-const BY_COUNT = ['mot', 'hai', 'ba', 'bon-o', 'nam', 'zic-zac']
+const BY_COUNT = ['one', 'two', 'three', 'four-grid', 'five', 'six-zigzag']
 
-/** AI chọn kiểu không khớp số khung thì đổi sang kiểu đủ chỗ. */
+/** If the layout the AI chose does not match the frame count, switch to a layout with enough room. */
 export function layoutFor(name: string, count: number): string {
   const found = LAYOUTS[name]
   if (found && found.slots.length === count) return name
-  return BY_COUNT[Math.min(count, BY_COUNT.length) - 1] ?? 'mot'
+  return BY_COUNT[Math.min(count, BY_COUNT.length) - 1] ?? 'one'
 }

@@ -1,6 +1,6 @@
 ---
 name: mini-app
-description: Cách tạo và sửa mini app trong Our Globe cho đồng bộ cả dự án. Dùng khi thêm app mới, thêm màn hình, danh sách, popup, nút, cài đặt, thông báo/nhắc giờ, dùng micro hoặc chép lời, gọi AI, lưu dữ liệu, thêm hiệu ứng hay chuyển cảnh trong src/tools/ hoặc src/core/.
+description: Cách tạo và sửa mini app trong Our Globe cho đồng bộ cả dự án. Dùng khi thêm app mới, thêm màn hình, danh sách, popup, nút, cài đặt, thông báo/nhắc giờ, dùng micro hoặc chép lời, gọi AI, lưu dữ liệu, thêm hiệu ứng hay chuyển cảnh, chia sẻ vào Phòng chat, đặt tên file/biến/bảng/mã app, đổi tên dữ liệu đã lưu trong src/tools/ hoặc src/core/.
 ---
 
 # Làm mini app trong Our Globe
@@ -9,11 +9,11 @@ description: Cách tạo và sửa mini app trong Our Globe cho đồng bộ c�
 1. **Dùng lại trước, viết mới sau.** Tra bảng dưới; có rồi thì dùng, thiếu chút thì thêm tuỳ chọn vào bản chung.
 2. Mini app chỉ nói chuyện với khung qua `ToolContext`, `BackgroundContext` và `core.*`. Không import mini app khác.
 3. Hai mini app cần cùng một thứ thì chuyển nó vào `src/core/`, rồi ghi vào bảng này.
-4. Chữ trên giao diện và chú thích viết tiếng Việt.
+4. **Code luôn tiếng Anh** (chú thích, tên test, log, prompt gửi AI, mọi tên và giá trị lưu); **tiếng Việt chỉ là chữ hiển thị cho người dùng**. Quy ước đầy đủ: `references/conventions.md`.
 
 ## Tạo app mới
 ```bash
-npm run new-tool -- so-tay "Sổ tay" "Ghi chép nhanh"
+npm run new-tool -- notebook "Sổ tay" "Ghi chép nhanh"
 ```
 Có ngay đủ khung (info, main, preload, store, màn hình, icon tạm) và đã đăng ký. Chi tiết: `references/structure.md`.
 
@@ -26,11 +26,14 @@ Có ngay đủ khung (info, main, preload, store, màn hình, icon tạm) và đ
 | Header, danh sách, nút xoá, popup, tooltip, nút chờ, cài đặt, báo lỗi, lớp CSS | `core/renderer/components/` | `references/ui.md` |
 | Chuyển cảnh, hiệu ứng, đo CPU/RAM | `Flight`, `UsagePanel` | `references/effects.md` |
 | Chat, chia sẻ cho điện thoại/iPad/máy khác trong cùng mạng | `ToolContext.lan` (`core/main/lan/`) | `references/lan.md` |
+| Thiệp chia sẻ (ảnh xem trước, lời nhắn "Tên app: …") | `core/shared/share-cards.ts` | `references/lan.md`, mục "Thiệp chia sẻ" |
+| Đặt tên, tầng import, cỡ file, đổi tên dữ liệu đã lưu, quy trình làm app mới | `tests/conventions.test.ts` | `references/conventions.md` |
 
 ## Trước khi báo xong
 ```bash
-npm run typecheck && npm test && npm run build
+npm run check && npm run build
 ```
-`tests/conventions.test.ts` bắt các lỗi lệch quy ước (tự gọi getUserMedia/Notification, import chéo app,
-quên đăng ký, thêm đồ dùng chung mà chưa ghi vào skill). Đổi giao diện thì mở app cho người dùng xem
+`check` = typecheck + ESLint + knip (file/export/thư viện thừa) + test; `build`, `package`, `install-app` tự chạy nó trước nên lỗi là không ra được app. Chi tiết: `references/conventions.md`, mục 6.
+`tests/conventions.test.ts` bắt các lỗi lệch quy ước (tiếng Việt lọt vào code, cổng kiểm tra bị gỡ, import ngược tầng hoặc chéo app, file quá dài,
+bảng Prisma sai tên, thiếu thiệp chia sẻ, tự gọi getUserMedia/Notification, quên đăng ký, thêm đồ dùng chung mà chưa ghi vào skill). Đổi giao diện thì mở app cho người dùng xem
 (`references/structure.md`, mục chạy thử).

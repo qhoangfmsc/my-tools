@@ -1,4 +1,4 @@
-/** Sinh câu hỏi từ nội dung bài học. Mỗi câu gắn mã thẻ để đưa vào lịch ôn lặp lại. */
+/** Generates questions from lesson content. Each question carries a card id to feed the spaced-repetition schedule. */
 import { COLLOCATIONS, COMPLETIONS, DEFINITIONS, LESSONS, lessonById, SYNONYMS, type Choice, type Lesson, type Stage, type Voa } from './content'
 import { familiesOf, familyByRoot, variantsOf, type Member, type Variant } from './vocab'
 import { dueCards, weakCards, type Progress, type Skill } from './progress'
@@ -8,18 +8,18 @@ import { LEARNABLE, shortMeaning, wordByName, wordCard, WORDS, type VocabWord } 
 export type Rng = () => number
 
 interface Base {
-  /** Chữ to ở trên (emoji, số) để gắn hình ảnh vào kiến thức. */
+  /** Big text on top (emoji, number) to attach an image to the knowledge. */
   big?: string
-  /** Có thì đây là câu nghe: đọc chuỗi này, không hiện chữ. */
+  /** If present this is a listening question: read this string aloud, show no text. */
   say?: string
   prompt: string
   why?: string
   seconds: number
   stage?: Stage
   skill?: Skill
-  /** Câu do AI soạn: gắn nhãn để người học biết mà đối chiếu. */
+  /** A question written by AI: labelled so the learner knows and can cross-check. */
   ai?: boolean
-  /** Gợi ý không lộ đáp án, dùng khi hết giờ suy nghĩ. */
+  /** A hint that does not reveal the answer, used when thinking time runs out. */
   hint?: string
 }
 export type Question =
@@ -27,7 +27,7 @@ export type Question =
   | (Base & { kind: 'type'; card: string; accept: string[] })
   | (Base & { kind: 'order'; card: string; words: string[]; answer: string })
   | (Base & { kind: 'match'; pairs: { card: string; left: string; right: string }[] })
-  /** Đọc to `target`; máy chép lời rồi so. */
+  /** Read `target` aloud; the machine transcribes it then compares. */
   | (Base & { kind: 'speak'; card: string; target: string })
 
 export function shuffle<T>(list: readonly T[], rng: Rng = Math.random): T[] {
@@ -41,11 +41,11 @@ export function shuffle<T>(list: readonly T[], rng: Rng = Math.random): T[] {
 const sample = <T>(list: readonly T[], n: number, rng: Rng) => shuffle(list, rng).slice(0, n)
 const one = <T>(list: readonly T[], rng: Rng) => list[Math.floor(rng() * list.length)]!
 
-/** Bỏ khác biệt không đáng tính lỗi: hoa thường, nháy cong, dấu câu cuối, khoảng trắng thừa. */
-export const normalize = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '').trim()
+/** Ignores differences not worth counting as errors: case, curly quotes, trailing punctuation, extra spaces. */
+const normalize = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '').trim()
 export const isRight = (typed: string, accept: string[]) => accept.some((a) => normalize(a) === normalize(typed))
 
-/** Đáp án đúng cùng tối đa hai phương án nhiễu khác nhau, đã xáo trộn. */
+/** The correct answer with at most two different distractors, shuffled. */
 function options(answer: string, others: string[], rng: Rng): string[] {
   const wrong = [...new Set(others)].filter((o) => o && o !== answer)
   return shuffle([answer, ...sample(wrong, 2, rng)], rng)
@@ -55,24 +55,24 @@ function fromChoice(card: string, [stem, right, w1, w2, why]: Choice, rng: Rng, 
   return { kind: 'choice', card, prompt: stem, options: shuffle([right, w1, w2], rng), answer: right, why, seconds }
 }
 
-export function orderQuestion(card: string, sentence: string, rng: Rng): Question {
+function orderQuestion(card: string, sentence: string, rng: Rng): Question {
   const words = sentence.replace(/[.?!]$/, '').split(' ')
   let mixed = shuffle(words, rng)
   if (mixed.join(' ') === words.join(' ')) mixed = [...words].reverse()
   return { kind: 'order', card, prompt: 'Xếp thành câu đúng', words: mixed, answer: sentence, seconds: 45 }
 }
 
-/** Từ đủ dài, chỉ gồm chữ cái, mới chơi được trò chữ. */
+/** A word long enough and made only of letters can be played in the word games. */
 const playable = (word: string) => /^[A-Za-z]{4,10}$/.test(word)
 
-/** Che vài chữ cái ở giữa từ (giữ chữ đầu và chữ cuối): "banana" → "b_n_n_"... luôn che ít nhất hai chữ. */
+/** Hides a few letters in the middle of a word (keeping the first and last): "banana" → "b_n_n_"... always hides at least two letters. */
 export function blanked(word: string, rng: Rng): string {
   const inner = [...word].map((_, i) => i).filter((i) => i > 0 && i < word.length - 1)
   const hide = new Set(shuffle(inner, rng).slice(0, Math.max(2, Math.ceil(inner.length / 2))))
   return [...word].map((c, i) => (hide.has(i) ? '_' : c)).join(' ')
 }
 
-/** Hai trò chơi chữ: điền chữ còn thiếu, xếp chữ cái thành từ. */
+/** Two word games: fill in the missing letters, arrange letters into a word. */
 function letterGames(card: string, word: string, meaning: string, extra: Partial<Base> = {}): Maker[] {
   if (!playable(word)) return []
   const fill: Maker = (rng) => ({ ...extra, kind: 'type', card, prompt: `Điền chữ còn thiếu: ${blanked(word, rng)}  (${meaning})`, accept: [word], seconds: 45 })
@@ -85,14 +85,14 @@ function letterGames(card: string, word: string, meaning: string, extra: Partial
   return [fill, scramble]
 }
 
-/** `hard`: thẻ đã qua vài lần ôn thì bắt tự viết ra thay vì chỉ nhận diện. */
+/** `hard`: cards that have been through a few reviews must be typed out instead of just recognised. */
 type Maker = (rng: Rng, hard: boolean) => Question
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length
 const plainWord = (text: string) => text.replace(/^[^A-Za-z]+|[^A-Za-z']+$/g, '')
 const CONTENT = new Set(LEARNABLE.slice(0, 1500).map((w) => w.w))
 
-/** Đục một từ nội dung thông dụng ra khỏi câu; chọn cố định theo câu để mã thẻ không đổi. */
+/** Punches a common content word out of the sentence; chosen deterministically per sentence so the card id does not change. */
 function gap(sentence: string): { stem: string; answer: string } | null {
   const parts = sentence.split(' ')
   const found = parts.map((p, at) => ({ at, word: plainWord(p) })).filter(({ word }) => word.length > 2 && CONTENT.has(word.toLowerCase()))
@@ -101,7 +101,7 @@ function gap(sentence: string): { stem: string; answer: string } | null {
   return { stem: parts.map((p, i) => (i === at ? p.replace(word, '___') : p)).join(' '), answer: word }
 }
 
-/** Câu thành cặp Anh – Việt: chọn nghĩa, nghe chọn, nói lại, xếp từ. */
+/** Sentences as English – Vietnamese pairs: pick the meaning, listen and pick, repeat, arrange words. */
 function phraseMakers(lesson: Lesson, list: [string, string][], kind: string, out: [string, Maker][]) {
   const { stage } = lesson
   const english = list.map((p) => p[0])
@@ -114,18 +114,18 @@ function phraseMakers(lesson: Lesson, list: [string, string][], kind: string, ou
     const blank = gap(en)
     const dictation: Maker = () => ({ kind: 'type', card, say: en, prompt: `Nghe và điền: ${blank!.stem} (${vi})`, accept: [blank!.answer], why: en, seconds: 45, stage, skill: 'listening' })
     const arrange: Maker = (rng) => ({ ...orderQuestion(card, en, rng), prompt: `Xếp thành câu: “${vi}”`, stage, skill: 'talk' })
-    // Điền lại đúng từ trong câu ví dụ vừa học.
+    // Fill in the exact word of the example sentence just learned.
     const fill: Maker = () => ({ kind: 'type', card, prompt: `Điền: ${blank!.stem} (${vi})`, accept: [blank!.answer], why: en, seconds: 45, stage, skill: 'vocab' })
     const hardForms = [speak, ...(blank ? [dictation, fill] : []), ...(wordsIn(en) >= 4 && wordsIn(en) <= 10 && !/[,?!.]./.test(en) ? [arrange] : [])]
     out.push([card, (rng, hard) => one(hard ? hardForms : [say, listen], rng)(rng, hard)])
   }
 }
 
-/** Bài VOA: điền từ trong lời thoại, nghe điền, xếp câu, chọn câu đáp và từ mới của bài. */
+/** VOA lessons: fill in words in the dialogue, listen and fill, arrange sentences, pick the reply, and the lesson's new words. */
 function voaMakers(lesson: Lesson, voa: Voa, out: [string, Maker][]) {
   const { stage } = lesson
   const spoken = voa.lines.filter(([who]) => who)
-  const usable = spoken.filter(([, text]) => wordsIn(text) >= 3 && wordsIn(text) <= 14 && !/[…\[\]()“”"]|\.\.|--/.test(text))
+  const usable = spoken.filter(([, text]) => wordsIn(text) >= 3 && wordsIn(text) <= 14 && !/[…[\]()“”"]|\.\.|--/.test(text))
   const gaps = [...new Map(usable.flatMap(([who, text]) => { const g = gap(text); return g ? [[text, { who, text, ...g }] as const] : [] })).values()]
   const answers = [...new Set(gaps.map((g) => g.answer))]
   gaps.forEach(({ who, text, stem, answer }, i) => {
@@ -135,7 +135,7 @@ function voaMakers(lesson: Lesson, voa: Voa, out: [string, Maker][]) {
     const arrange: Maker = (rng) => ({ ...orderQuestion(card, text, rng), stage, skill: 'grammar' })
     const canOrder = wordsIn(text) >= 4 && wordsIn(text) <= 9 && !/[,;:]|[.?!]./.test(text)
     const forms = answers.length >= 3 ? [pickWord, dictation] : [dictation]
-    // Rải dạng xếp câu và nghe điền ngay cả khi thẻ còn mới.
+    // Sprinkles sentence-arranging and listen-and-fill types even when the card is still new.
     const first = i % 3 === 2 && canOrder ? arrange : i % 3 === 1 ? dictation : forms[0]!
     out.push([card, (rng, hard) => (hard ? one([dictation, ...(canOrder ? [arrange] : [])], rng) : first)(rng, hard)])
   })
@@ -158,7 +158,7 @@ function voaMakers(lesson: Lesson, voa: Voa, out: [string, Maker][]) {
   }
 }
 
-/** Mỗi cách thay từ của một khung câu là một thẻ: nhận nghĩa, chọn từ, nghe, xếp, viết, nói. */
+/** Each word substitution of a sentence frame is a card: recognise meaning, pick the word, listen, arrange, write, speak. */
 function frameMakers(lesson: Lesson, out: [string, Maker][]) {
   const { stage } = lesson
   for (const group of (lesson.frames ?? []).map(variantsOf)) {
@@ -174,7 +174,7 @@ function frameMakers(lesson: Lesson, out: [string, Maker][]) {
       const build: Maker = (rng) => ({ ...orderQuestion(card, v.en, rng), prompt: `Xếp thành câu: “${v.vi}”`, stage, skill: 'grammar' })
       const speak: Maker = () => ({ kind: 'speak', card, target: v.en, prompt: `Nói bằng tiếng Anh: “${v.vi}”`, seconds: 45, stage, skill: 'speaking' })
       const arrange = wordsIn(v.en) >= 4 && wordsIn(v.en) <= 10 && !/[,"]/.test(v.en)
-      // Nghĩa tiếng Việt đã chứa sẵn từ cần điền (tên riêng, từ để đánh vần) thì chỉ hỏi bằng tai.
+      // The Vietnamese meaning already contains the word to fill in (proper name, word to spell) so only ask by ear.
       const easy = [meaning, listen, ...(v.obvious ? [] : [pick])]
       const hard = [dictate, speak, ...(arrange ? [build] : []), ...(v.obvious ? [] : [write])]
       out.push([card, (rng, isHard) => one(isHard ? hard : easy, rng)(rng, isHard)])
@@ -182,7 +182,7 @@ function frameMakers(lesson: Lesson, out: [string, Maker][]) {
   }
 }
 
-/** Họ từ của một gốc: nhận nghĩa, chọn đúng từ loại, tự viết lại. */
+/** A root's word family: recognise meaning, pick the right part of speech, rewrite by yourself. */
 function familyMaker(card: string, members: Member[], stage?: Stage): Maker {
   const base = { card, stage, skill: 'vocab' as const }
   const why = members.map((m) => `${m.word} (${m.pos}) ${m.vi}`).join(' · ')
@@ -207,7 +207,7 @@ function makers(lesson: Lesson): [string, Maker][] {
     phraseMakers(lesson, lesson.unit.model, 'm', out)
   }
   if (lesson.voa) voaMakers(lesson, lesson.voa, out)
-  // Mọi ví dụ của bài đều quay lại thành bài tập.
+  // Every example in a lesson comes back as an exercise.
   if ((lesson.examples?.length ?? 0) >= 3) phraseMakers(lesson, lesson.examples!, 'e', out)
   frameMakers(lesson, out)
   for (const [say, ask, right, w1, w2] of lesson.listens ?? []) {
@@ -238,7 +238,7 @@ function makers(lesson: Lesson): [string, Maker][] {
     const listen: Maker = (rng) => ({ kind: 'choice', card, say: word.en, prompt: 'Nghe và chọn nghĩa', options: options(word.vi, all.map((w) => w.vi), rng), answer: word.vi, why: `${word.en} – ${word.ex}`, seconds: 40, stage })
     const spell: Maker = () => ({ kind: 'type', card, big: word.emoji, prompt: `Gõ từ tiếng Anh: “${word.vi}”`, accept: [word.en], why: word.ex, seconds: 45, stage })
     const found = word.ex.toLowerCase().indexOf(word.en.toLowerCase())
-    // Chỉ đục lỗ khi từ đứng trọn vẹn, tránh ra câu kiểu "___s".
+    // Only punch a hole when the word stands whole, avoiding sentences like "___s".
     const at = /[a-z]/i.test(word.ex[found + word.en.length] ?? '') ? -1 : found
     const cloze: Maker = () => ({ kind: 'type', card, big: word.emoji, prompt: `${word.ex.slice(0, at)}___${word.ex.slice(at + word.en.length)} (${word.vi})`, accept: [word.en], why: word.ex, seconds: 45, stage })
     const games = letterGames(card, word.en, word.vi, { big: word.emoji, why: word.ex, stage })
@@ -263,7 +263,7 @@ function makers(lesson: Lesson): [string, Maker][] {
     const listen: Maker = (rng) => ({ kind: 'choice', card, say: row.say, prompt: 'Nghe và chọn đáp án đúng', options: options(row.label, rows.map((r) => r.label), rng), answer: row.label, why: row.note, seconds: 40, stage })
     if (lesson.rowQuiz === 'numbers') {
       const read: Maker = (rng) => ({ kind: 'choice', card, big: row.label, prompt: 'Đọc là gì?', options: options(row.say, rows.map((r) => r.say), rng), answer: row.say, seconds: 30, stage })
-      // Chỉ nhận riêng chữ số khi bỏ dấu đi không đổi giá trị (3.5 khác 35, 1/2 khác 12).
+      // Digits alone are accepted only when removing punctuation does not change the value (3.5 differs from 35, 1/2 differs from 12).
       const digits = /[./]/.test(row.label) ? [] : [row.label.replace(/\D/g, ''), row.label.replaceAll(',', '')]
       const dictation: Maker = () => ({ kind: 'type', card, say: row.say, prompt: 'Nghe và gõ lại bằng chữ số', accept: [row.label, ...digits], why: row.say, seconds: 40, stage })
       out.push([card, (rng, hard) => one([read, hard ? dictation : listen], rng)(rng, hard)])
@@ -279,7 +279,7 @@ function makers(lesson: Lesson): [string, Maker][] {
   return out
 }
 
-/** Bốn dạng từ vựng của phần Core. */
+/** The four vocabulary types of the Core part. */
 function examBank(): [string, Maker][] {
   const pairBank = (kind: string, list: [string, string][], prompt: (left: string) => string): [string, Maker][] =>
     list.map(([left, right]) => {
@@ -294,7 +294,7 @@ function examBank(): [string, Maker][] {
   ]
 }
 
-/** Câu hỏi cho một từ trong kho 3000 từ; phương án nhiễu lấy từ các từ cùng độ thông dụng. */
+/** A question for a word in the 3000-word store; distractors come from words of similar frequency. */
 function wordMaker(word: VocabWord): Maker {
   const card = wordCard(word.w)
   const at = Math.max(0, LEARNABLE.indexOf(word))
@@ -327,7 +327,7 @@ export const cardsOf = (lesson: Lesson) => makers(lesson).map(([id]) => id)
 
 const rank = (q: Question) => (q.kind === 'speak' ? 4 : q.kind === 'type' ? 3 : q.kind === 'order' ? 2 : q.say ? 1 : 0)
 
-/** Các cách hỏi khác nhau của một thẻ, từ dễ đến khó. */
+/** The different ways of asking one card, from easy to hard. */
 export function formsOf(card: string, rng: Rng = Math.random): Question[] {
   const make = maker(card)
   if (!make) return []
@@ -341,7 +341,7 @@ export function formsOf(card: string, rng: Rng = Math.random): Question[] {
 
 const SKILL_OF_CATEGORY: Record<string, Skill> = { grammar: 'grammar', writing: 'grammar', vocab: 'vocab', family: 'vocab', exam: 'grammar' }
 
-/** Kỹ năng của một câu, để thống kê điểm mạnh yếu. */
+/** The skill of a question, for strength/weakness statistics. */
 export function skillOf(q: Question, card = q.kind === 'match' ? (q.pairs[0]?.card ?? '') : q.card): Skill {
   if (q.skill) return q.skill
   if (q.say) return 'listening'
@@ -356,16 +356,16 @@ const build = (card: string, state: Progress | null, rng: Rng, hard = (state?.ca
   maker(card)?.(rng, hard) ?? null
 const buildAll = (cards: string[], state: Progress | null, rng: Rng) => cards.flatMap((c) => build(c, state, rng) ?? [])
 
-/** Ghép cặp 5 từ với nghĩa. */
+/** Match 5 words with meanings. */
 export function matchQuestion(lesson: Lesson, rng: Rng = Math.random): Question | null {
   if ((lesson.words?.length ?? 0) < 5) return null
   const pairs = sample(lesson.words!, 5, rng).map((w) => ({ card: `w|${lesson.id}|${w.en}`, left: `${w.emoji} ${w.en}`, right: w.vi }))
   return { kind: 'match', prompt: 'Ghép từ với nghĩa', pairs, seconds: 60 }
 }
 
-export const PRACTICE_SIZE = 16
+const PRACTICE_SIZE = 16
 
-/** Bài tập ngay sau bài học: đủ dạng, câu soạn tay của bài luôn có mặt. */
+/** Exercises right after a lesson: all types, the lesson's hand-written questions always present. */
 export function lessonPractice(lesson: Lesson, state: Progress | null = null, rng: Rng = Math.random): Question[] {
   const cards = cardsOf(lesson)
   const authored = sample(cards.filter((c) => /^[cio]\|/.test(c)), 8, rng)
@@ -375,19 +375,19 @@ export function lessonPractice(lesson: Lesson, state: Progress | null = null, rn
   return [...shuffle(picked, rng), ...(match ? [match] : [])]
 }
 
-export const REVIEW_SIZE = 18
+const REVIEW_SIZE = 18
 
-/** Phần ôn dựng sẵn trên máy: thẻ tới hạn, thẻ hay sai, rồi thẻ bất kỳ đã học cho đủ bài. */
+/** The review part built on the machine: due cards, often-wrong cards, then any learned cards to fill the set. */
 export function reviewQuiz(state: Progress, today: string, rng: Rng = Math.random, size = REVIEW_SIZE, hardRate = 0.3): Question[] {
   if (size <= 0) return []
   const known = Object.keys(state.cards).filter((c) => maker(c))
   const due = dueCards(state, today).filter((c) => maker(c))
   const cards = [...new Set([...due.slice(0, Math.max(0, size - 4)), ...sample(weakCards(state).filter((c) => maker(c)), 4, rng), ...shuffle(known, rng)])].slice(0, size)
-  // Xen câu phải tự gõ hoặc nói, kể cả với thẻ mới; cấp càng cao xen càng nhiều.
+  // Mixes in questions that must be typed or spoken, even for new cards; the higher the level the more are mixed in.
   return shuffle(cards.flatMap((c) => build(c, state, rng, (state.cards[c]?.box ?? 0) >= 2 || rng() < hardRate) ?? []), rng)
 }
 
-/** Bài tập ngay sau khi học một nhóm từ mới: mỗi từ hai câu, câu sau khó hơn. */
+/** Exercises right after learning a group of new words: two questions per word, the second harder. */
 export function wordPractice(words: VocabWord[], rng: Rng = Math.random): Question[] {
   const cards = words.map((w) => wordCard(w.w))
   return [...shuffle(cards, rng).flatMap((c) => build(c, null, rng, false) ?? []), ...shuffle(cards, rng).flatMap((c) => build(c, null, rng, true) ?? [])]
@@ -396,7 +396,7 @@ export function wordPractice(words: VocabWord[], rng: Rng = Math.random): Questi
 const grammarGaps = (stage: Stage) => LESSONS.filter((l) => l.stage === stage && l.cat === 'grammar')
   .flatMap((l) => (l.choices ?? []).filter((c) => c[0].includes('___')).map((c) => ({ card: `c|${l.id}|${c[0] + c[1]}`, stage })))
 
-/** Định nghĩa tiếng Anh → từ, dạng thứ năm cho đề Core, lấy từ kho 3000 từ nên đề nào cũng mới. */
+/** English definition → word, the fifth type for Core sets, drawn from the 3000-word store so every set is new. */
 function definitionItems(n: number, rng: Rng): Question[] {
   const pool = WORDS.slice(400, 2800).filter((w) => !w.s && w.d && !w.d.toLowerCase().includes(w.w))
   return sample(pool, n, rng).map((w) => {
@@ -405,7 +405,7 @@ function definitionItems(n: number, rng: Rng): Question[] {
   })
 }
 
-/** Core như thi thật: 25 câu ngữ pháp, rồi 25 câu từ vựng. */
+/** Core like the real exam: 25 grammar questions, then 25 vocabulary questions. */
 export function coreExam(rng: Rng = Math.random): Question[] {
   const grammar = ([['a1', 5], ['a2', 8], ['b1', 8], ['b2', 4]] as const).flatMap(([stage, n]) => sample(grammarGaps(stage), n, rng).map((g) => g.card))
   const bank = [...INDEX.keys()]
@@ -415,17 +415,17 @@ export function coreExam(rng: Rng = Math.random): Question[] {
 
 export const PLACEMENT_STAGES = ['a1', 'a2', 'b1', 'b2'] as const
 
-/** Thử sức: 24 câu ngữ pháp trải từ A1 đến B2 để biết mình đang ở đâu. */
+/** Try-out: 24 grammar questions spread from A1 to B2 to see where you stand. */
 export const levelTest = (rng: Rng = Math.random): Question[] =>
   PLACEMENT_STAGES.flatMap((stage) => buildAll(sample(grammarGaps(stage), 6, rng).map((g) => g.card), null, rng))
 
-/** Cấp đang cần học: cấp đầu tiên đúng dưới 2/3; đúng quá ít ở A1 thì là nền tảng. */
+/** The level that needs study: the first level scoring under 2/3; scoring too low at A1 means foundations. */
 export function levelFrom(score: Partial<Record<Stage, number>>): Stage {
   if ((score.a1 ?? 0) < 3) return 'start'
   return PLACEMENT_STAGES.find((s) => (score[s] ?? 0) < 4) ?? 'b2'
 }
 
-/** Thẻ nói về điều gì: câu tiếng Anh và nghĩa hoặc tên bài. */
+/** What the card is about: the English sentence and the meaning or lesson name. */
 export function describe(card: string): { en: string; vi: string } | null {
   const [kind = '', lessonId = '', ...rest] = card.split('|')
   if (kind === 'v') {
@@ -467,7 +467,7 @@ export function describe(card: string): { en: string; vi: string } | null {
   return { en: key, vi: lesson.title }
 }
 
-/** Câu AI soạn đổi thành câu hỏi của app. */
+/** Turns an AI-written question into an app question. */
 export function aiQuestion(item: ReviewItem, rng: Rng = Math.random): Question {
   const base = { card: item.card, why: item.why, hint: item.hint, ai: true }
   if (item.type === 'choice' || item.type === 'listen') {
@@ -478,7 +478,7 @@ export function aiQuestion(item: ReviewItem, rng: Rng = Math.random): Question {
   return { ...orderQuestion(item.card, item.sentence, rng), prompt: `Xếp thành câu: “${item.prompt}”`, why: item.why, hint: item.hint, ai: true, seconds: 60 }
 }
 
-/** Nghe số: bẫy -teen / -ty và số lớn. */
+/** Number listening: the -teen / -ty trap and big numbers. */
 export function numberDrill(rng: Rng = Math.random): Question[] {
   const int = (min: number, max: number) => min + Math.floor(rng() * (max - min + 1))
   const numbers = [int(13, 19), int(3, 9) * 10, int(21, 99), int(21, 99), int(101, 999), int(101, 999), int(1001, 9999), int(1950, 2030), int(13, 19) * 100, int(10, 99) * 1000]

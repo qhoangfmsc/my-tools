@@ -1,6 +1,6 @@
 export const AUTO_REPLY_DELAY = { min: 1, max: 30, step: 0.5 } as const
 
-/** Đưa số người dùng gõ về khoảng cho phép, làm tròn theo bước nửa giây; gõ sai thì dùng giá trị dự phòng. */
+/** Clamps the number the user typed into the allowed range, rounded to half-second steps; a bad entry uses the fallback value. */
 export function clampDelay(value: string | number, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value.trim().replace(',', '.') || NaN)
   if (!Number.isFinite(n)) return fallback

@@ -10,7 +10,7 @@ import { useCompose } from './store'
 
 const TABS: HeaderTab[] = [{ id: 'songs', label: 'Sáng tác', hint: 'Lời bài hát, nhạc nền, đổi tone và ghi âm từng câu', icon: Music }]
 
-/** Đang ghi mà không đứng ở bài đó (đã về danh sách hoặc mở bài khác): vẫn phải thấy và dừng được. */
+/** Recording while not standing on that song (went back to the list or opened another song): it must still be visible and stoppable. */
 function RecordingBar() {
   const { recording, songs, songId, select, stopRecording } = useCompose()
   if (!recording || recording.songId === songId) return null
@@ -29,9 +29,9 @@ function RecordingBar() {
 export function Screen() {
   const wide = useCore((s) => s.settings.windowMode === 'window')
   const song = useCompose((s) => s.songs.find((x) => x.id === s.songId))
-  // Chưa mở bài nào thì luôn hiện danh sách (không có gì khác để chọn).
+  // If no song is open always show the list (nothing else to choose).
   const showList = useCompose((s) => s.listOpen || !s.songId)
-  // ⌘N: bài mới, ở đâu trong tool cũng được.
+  // ⌘N: new song, from anywhere in the tool.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'n') {
@@ -47,7 +47,7 @@ export function Screen() {
       <AppHeader tabs={TABS} current="songs" onSelect={() => {}} />
       <RecordingBar />
       {wide ? (
-        // Cửa sổ lớn: danh sách bên trái (ẩn được), bài đang soạn bên phải.
+        // Large window: the list on the left (can hide), the song being composed on the right.
         <div className="flex min-h-0 flex-1 gap-2">
           {showList && <div className="flex w-[300px] shrink-0 flex-col"><SongList /></div>}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -59,7 +59,7 @@ export function Screen() {
           </div>
         </div>
       ) : (
-        // Overlay hẹp: mỗi lúc một màn.
+        // Narrow overlay: one screen at a time.
         <div className="flex min-h-0 flex-1 flex-col">{song ? <SongView key={song.id} song={song} /> : <SongList />}</div>
       )}
     </>

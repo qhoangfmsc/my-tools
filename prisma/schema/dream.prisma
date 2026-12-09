@@ -1,4 +1,4 @@
-/// Một giấc mơ. Các phần, trang truyện và vai diễn nằm gọn trong `data` (JSON).
+/// One dream. The parts, story pages and roles all live in `data` (JSON).
 model DreamEntry {
   id        String   @id @default(uuid())
   title     String

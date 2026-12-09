@@ -39,7 +39,7 @@ export function parseForecast(data: unknown, city: string, at: number): Forecast
 
 const KEEP_MS = 30 * 60_000
 
-/** Nhớ tạm nửa tiếng cho mỗi nơi. */
+/** Remembered for half an hour per place. */
 export function createWeather(request: typeof fetch = fetch, now: () => number = Date.now) {
   const kept = new Map<string, Forecast>()
   return async (city: City, fresh: boolean): Promise<Forecast> => {
@@ -52,8 +52,8 @@ export function createWeather(request: typeof fetch = fetch, now: () => number =
       if (!reply.ok) throw new Error(`HTTP ${reply.status}`)
       forecast = parseForecast(await reply.json(), city.id, now())
     } catch (error) {
-      console.error('Không lấy được thời tiết', error)
-      throw new Error('Không lấy được thời tiết, kiểm tra mạng rồi thử lại')
+      console.error('Could not fetch the weather', error)
+      throw new Error('Không lấy được thời tiết, kiểm tra mạng rồi thử lại', { cause: error })
     }
     kept.set(key, forecast)
     return forecast

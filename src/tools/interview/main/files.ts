@@ -9,7 +9,7 @@ import { cvs } from './repositories'
 const folder = () => join(app.getPath('userData'), 'interview-cvs')
 export const cvPath = (file: string) => join(folder(), basename(file))
 
-/** Đọc chữ trước (file hỏng thì không lưu gì), rồi chép bản gốc vào thư mục dữ liệu. */
+/** Read the text first (a corrupt file saves nothing), then copy the original into the data folder. */
 export async function importCv(source: string) {
   if ((await cvs.count()) >= LIMITS.cvs) throw new Error(`Chỉ lưu tối đa ${LIMITS.cvs} CV, hãy xóa bớt`)
   const text = (await extractText(source)).slice(0, LIMITS.cvText)

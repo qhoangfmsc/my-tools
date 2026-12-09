@@ -7,7 +7,7 @@ import { useVoice } from '../../store'
 
 const show = (seconds: number) => String(seconds).replace('.', ',')
 
-/** Đang bật thì bấm là tắt. Đang tắt thì bấm mở bảng chọn số giây; xác nhận xong mới bật. */
+/** When on, clicking turns it off. When off, clicking opens a panel to choose the seconds; it turns on only after confirming. */
 export function AutoReplyButton() {
   const { settings, updateSettings } = useVoice()
   const [draft, setDraft] = useState<string | null>(null)

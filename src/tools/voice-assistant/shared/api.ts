@@ -34,7 +34,7 @@ export interface VoiceApi {
   lookup: {
     warm(): Promise<void>
     ask(term: string, sentence: string): Promise<LookupResult>
-    /** Mở bảng Tra cứu của macOS cho đoạn đang bôi đen. */
+    /** Opens the macOS Look Up panel for the selected passage. */
     showSystem(): Promise<void>
     openDictionaryApp(): Promise<void>
   }

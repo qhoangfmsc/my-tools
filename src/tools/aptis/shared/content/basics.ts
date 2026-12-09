@@ -1,4 +1,4 @@
-/** Những thứ cơ bản nhất, tự soạn: đọc số trong đời sống, đại từ, giới từ, màu, nước, thời tiết, động từ, phiên âm. */
+/** The most basic material, hand-written: everyday numbers, pronouns, prepositions, colours, water, weather, verbs, phonetics. */
 import { choices, rows, type Lesson } from './types'
 
 export const BASICS: Lesson[] = [

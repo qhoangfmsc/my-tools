@@ -7,23 +7,13 @@ export const STAGES = [
 ] as const
 export type Stage = (typeof STAGES)[number]['id']
 
-export const CATEGORIES = {
-  unit: 'Thực hành',
-  course: 'Giáo trình VOA',
-  basic: 'Cơ bản',
-  grammar: 'Ngữ pháp',
-  vocab: 'Từ vựng',
-  family: 'Họ từ',
-  talk: 'Giao tiếp',
-  writing: 'Viết & học thuật',
-  exam: 'Chiến thuật thi'
-} as const
-export type Category = keyof typeof CATEGORIES
+/** Shelf categories: practice, VOA course, basics, grammar, vocabulary, word families, communication, writing & academic, exam strategy. */
+export type Category = 'unit' | 'course' | 'basic' | 'grammar' | 'vocab' | 'family' | 'talk' | 'writing' | 'exam'
 
-/** Câu trắc nghiệm 3 lựa chọn như Aptis; đáp án đúng luôn viết đầu, lúc hiện mới xáo trộn. */
+/** A 3-option multiple-choice question like Aptis; the right answer is always written first and shuffled only when shown. */
 export type Choice = [stem: string, right: string, wrong1: string, wrong2: string, why?: string]
 
-/** Một dòng bấm nghe được: chữ hiện ra, chữ đọc lên, nghĩa hoặc cách đọc. */
+/** A line you can click to listen to: the displayed text, the text read aloud, the meaning or pronunciation. */
 export interface Row { label: string; say: string; note: string }
 
 export interface Word { emoji: string; en: string; vi: string; ex: string }
@@ -36,25 +26,25 @@ export interface Family {
   gap: { sentence: string; answer: string }
 }
 
-/** Trục thời gian vẽ cho các thì: quá khứ bên trái, "bây giờ" ở 50, tương lai bên phải. */
+/** Timeline drawn for the tenses: past on the left, "now" at 50, future on the right. */
 export interface Timeline { label: string; points?: number[]; span?: [number, number]; wave?: boolean }
 
-/** Bài thực hành theo tình huống: nghe mẫu, thuộc câu, thay từ, nói, viết. */
+/** A situational practice lesson: listen to a model, learn the sentences, swap words, speak, write. */
 export interface Practical {
   emoji: string
-  /** Số bài VOA cùng chủ đề. */
+  /** Number of VOA lessons on the same topic. */
   voa: number[]
   phrases: [en: string, vi: string][]
   patterns: { frame: string; vi: string; options: string[] }[]
   model: [en: string, vi: string][]
   dialogue: [who: string, text: string][]
-  /** Câu hỏi hiểu bài hội thoại. */
+  /** Comprehension questions for a dialogue. */
   check: Choice[]
   talk: [question: string, sample: string][]
   writing: { task: string; min: number; max: number; model: string }
 }
 
-/** Một bài của giáo trình VOA Let's Learn English – Level 1. */
+/** One lesson of the VOA Let's Learn English – Level 1 course. */
 export interface Voa {
   n: number
   title: string
@@ -63,15 +53,15 @@ export interface Voa {
   video: string
   speaking: string
   pronunciation: string
-  /** `who` rỗng là lời chú thích cảnh. */
+  /** An empty `who` is a scene annotation. */
   lines: [who: string, text: string][]
   notes: [word: string, meaning: string][]
 }
 
-/** Một khung câu và các cách thay từ; mỗi cách thay thành một thẻ luyện riêng. */
+/** A sentence frame and its word substitutions; each substitution becomes its own practice card. */
 export interface Frame { en: string; vi: string; slots: [en: string, vi: string][] }
-/** Câu nghe: đọc `say`, hỏi `ask`, đáp án đúng viết đầu. */
-export type Listen = [say: string, ask: string, right: string, wrong1: string, wrong2: string]
+/** Listening question: read `say`, ask `ask`, the right answer written first. */
+type Listen = [say: string, ask: string, right: string, wrong1: string, wrong2: string]
 
 export interface Lesson {
   id: string
@@ -79,32 +69,32 @@ export interface Lesson {
   cat: Category
   title: string
   minutes: number
-  /** Giải thích tiếng Việt; chữ giữa **hai sao** được in đậm. */
+  /** Vietnamese explanation; text between **two asterisks** is printed bold. */
   notes?: string[]
   timeline?: Timeline[]
   rows?: Row[]
-  /** letters: nghe chọn chữ; numbers: số ↔ chữ; pairs: nghĩa ↔ tiếng Anh. */
+  /** letters: listen and pick the letters; numbers: digits ↔ words; pairs: meaning ↔ English. */
   rowQuiz?: 'letters' | 'numbers' | 'pairs'
   examples?: [en: string, vi: string][]
   mistakes?: [wrong: string, right: string][]
   words?: Word[]
   families?: Family[]
   choices?: Choice[]
-  /** Điền từ; nhiều đáp án đúng cách nhau bằng "|". */
+  /** Fill in the blank; several correct answers are separated by "|". */
   fills?: [stem: string, answer: string][]
-  /** Xếp từ thành câu. */
+  /** Arrange words into a sentence. */
   orders?: string[]
   unit?: Practical
   voa?: Voa
-  /** Học xong chương này làm được gì. */
+  /** What you can do after finishing this chapter. */
   goal?: string
   frames?: Frame[]
   listens?: Listen[]
   reading?: { text: string; check: Choice[] }
-  /** Câu hỏi nói kiểu part 1. */
+  /** Speaking question in the part 1 style. */
   talk?: [question: string, sample: string][]
   writing?: { task: string; min: number; max: number; model: string }
-  /** Chương cần câu hỏi tính theo ngày thật. */
+  /** A chapter whose questions are computed from the real date. */
   gen?: 'date'
 }
 
@@ -120,7 +110,7 @@ export const words = (text: string): Word[] => lines(text).map((line) => {
   return { emoji, en, vi, ex }
 })
 
-/** emoji|gốc|nghĩa|v create;n creation|Câu có ___.=đáp án */
+/** emoji|root|meaning|v create;n creation|Sentence with ___.=answer */
 export const families = (text: string): Family[] => lines(text).map((line) => {
   const [emoji = '', base = '', vi = '', forms = '', gap = ''] = line.split('|')
   const [sentence = '', answer = ''] = gap.split('=')
@@ -185,15 +175,15 @@ export function unit(id: string, stage: Stage, emoji: string, title: string, voa
 interface ChapterSpec {
   goal: string
   notes: string[]
-  /** emoji|từ|nghĩa|câu ví dụ */
+  /** emoji|word|meaning|example sentence */
   words: string
-  /** khung có ___|nghĩa có ___|từ=nghĩa;từ=nghĩa */
+  /** frame with ___|meaning with ___|word=meaning;word=meaning */
   frames: string
   examples: string
   choices: string
   fills: string
   orders: string[]
-  /** câu đọc|câu hỏi|đúng|sai|sai */
+  /** sentence to read|question|correct|wrong|wrong */
   listens: string
   reading: [text: string, check: string]
   talk: string
@@ -201,12 +191,12 @@ interface ChapterSpec {
   gen?: 'date'
 }
 
-export const frames = (text: string): Frame[] => lines(text).map((line) => {
+const frames = (text: string): Frame[] => lines(text).map((line) => {
   const [en = '', vi = '', slots = ''] = line.split('|')
   return { en, vi, slots: slots.split(';').map((s) => { const [a = '', b = ''] = s.split('='); return [a, b] }) }
 })
 
-/** Một chương thực hành: từ, khung câu thay được, ví dụ, nghe, đọc, nói, viết. */
+/** A practice chapter: words, swappable sentence frames, examples, listening, reading, speaking, writing. */
 export function chapter(id: string, stage: Stage, cat: Category, title: string, spec: ChapterSpec): Lesson {
   const [task, min, max, model] = spec.writing
   return {

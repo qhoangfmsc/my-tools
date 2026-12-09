@@ -21,7 +21,7 @@ function Picker({ label, value, onChange }: { label: string; value: string; onCh
   )
 }
 
-/** Bấm vào tên để đổi: Enter hoặc bấm ra ngoài là lưu, Esc là bỏ. */
+/** Click the name to rename: Enter or clicking outside saves, Esc cancels. */
 function Title({ session }: { session: Session }) {
   const renameSession = useVoice((s) => s.renameSession)
   const [draft, setDraft] = useState<string | null>(null)
@@ -47,7 +47,7 @@ function Title({ session }: { session: Session }) {
       value={draft} onChange={(e) => setDraft(e.target.value)} onFocus={(e) => e.target.select()} onBlur={save}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return
-        // Không để Esc lan ra ngoài làm ẩn app.
+        // Do not let Esc propagate and hide the app.
         e.stopPropagation()
         cancelled.current = e.key === 'Escape'
         e.currentTarget.blur()
@@ -55,7 +55,7 @@ function Title({ session }: { session: Session }) {
   )
 }
 
-/** Tên cuộc trò chuyện, trạng thái và cặp ngôn ngữ. */
+/** Conversation name, status and language pair. */
 export function ChatHeader() {
   const { settings, updateSettings, recording, recordingSessionId, sessions, currentId, messages, pending, newSession } = useVoice()
   const [setupFor, setSetupFor] = useState<string | null>(null)

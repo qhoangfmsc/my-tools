@@ -4,12 +4,12 @@ export type AudioSource = 'Microphone' | 'System' | 'File'
 export type RecordingState = Activity
 
 export interface Settings {
-  /** Mã ngôn ngữ của nội dung đang nghe (mọi nguồn). */
+  /** Language code of the content being heard (all sources). */
   language: string
-  /** Mã ngôn ngữ của câu trả lời được gợi ý. */
+  /** Language code of the suggested reply. */
   outputLanguage: string
   autoReply: boolean
-  /** Ngừng nói bao nhiêu giây thì tự gợi ý (khi đang ghi). */
+  /** How many seconds of silence before it suggests by itself (while recording). */
   autoReplyDelay: number
   useMicrophone: boolean
   useSystemAudio: boolean
@@ -21,7 +21,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   language: 'en',
   outputLanguage: 'en',
-  // Chỉ bật sau khi người dùng chọn số giây.
+  // Only turned on after the user chooses the seconds.
   autoReply: false,
   autoReplyDelay: 2,
   useMicrophone: true,
@@ -35,11 +35,11 @@ export interface Session {
   id: string
   title: string
   claudeSessionId: string | null
-  /** Model Claude và bối cảnh riêng của phiên. */
+  /** The Claude model and the session's own context. */
   model: string
   context: string
   updatedAt: string
-  /** Câu đầu tiên nghe được hoặc gõ vào, để nhận ra cuộc trò chuyện trong danh sách. */
+  /** The first sentence heard or typed, to recognise the conversation in the list. */
   preview: string
 }
 
@@ -49,7 +49,7 @@ export interface Message {
   role: 'User' | 'Assistant'
   content: string
   inputType: 'Text' | 'Voice'
-  /** Model soạn câu trả lời (chỉ tin của Assistant). */
+  /** Model that wrote the reply (Assistant messages only). */
   model: string | null
   status: 'pending' | 'streaming' | 'done' | 'error' | 'cancelled'
   error: string | null
@@ -63,7 +63,7 @@ export interface Segment {
   source: AudioSource
   language: string | null
   content: string
-  /** Bản tiếng Việt; null khi chưa dịch hoặc không cần. */
+  /** Vietnamese version; null when not translated or not needed. */
   vietnamese: string | null
   startMs: number
   endMs: number

@@ -16,7 +16,7 @@ import { chatInput, CHATTER, gradeInput, GRADER, paperRequest, parseChat, parseG
 import { startReminder } from './reminder'
 import { actionSchema, progressSchema } from './schema'
 
-/** Chấm bài và soạn đề cần chính xác; trò chuyện cần nhanh. */
+/** Grading and generating sets need precision; chatting needs speed. */
 const CAREFUL: ClaudeModel = 'sonnet'
 const MAX_PAPERS = 10
 
@@ -27,13 +27,13 @@ const BUILT_IN = { reading: READING, listening: LISTENING, writing: WRITING_SETS
 
 async function activate(tool: ToolContext): Promise<ToolInstance> {
   const store = new SettingsStore<Progress>(aptis.id, progressSchema, EMPTY)
-  const review = new SettingsStore<ReviewCache>(`${aptis.id}-review`, z.object({ date: z.string(), items: z.array(z.any()) }), NO_REVIEW)
-  const sets = z.array(z.any())
-  const papers = new SettingsStore<PaperSets>(`${aptis.id}-papers`, z.object({ reading: sets, listening: sets, writing: sets, speaking: sets }), NO_PAPERS)
+  const review = new SettingsStore<ReviewCache>(`${aptis.id}-review`, z.object({ date: z.string(), items: z.array(z.custom<ReviewItem>()) }), NO_REVIEW)
+  const sets = <T>() => z.array(z.custom<T>())
+  const papers = new SettingsStore<PaperSets>(`${aptis.id}-papers`, z.object({ reading: sets<PaperSets['reading'][number]>(), listening: sets<PaperSets['listening'][number]>(), writing: sets<PaperSets['writing'][number]>(), speaking: sets<PaperSets['speaking'][number]>() }), NO_PAPERS)
   await Promise.all([store.load(), review.load(), papers.load()])
   const { handle } = tool.ipc
 
-  // Ghi lần lượt: hai thao tác sát nhau không được đè mất của nhau.
+  // Write one after another: two close actions must not overwrite each other.
   let queue: Promise<unknown> = Promise.resolve()
   const serial = <T>(work: () => Promise<T>) => {
     const result = queue.then(work)
@@ -64,7 +64,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   }
   const provider = (model: ClaudeModel, systemPrompt: string, timeoutMs: number) =>
     new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model, systemPrompt, persist: false, timeoutMs }))
-  /** Một lượt hỏi đáp riêng, xong thì đóng tiến trình. */
+  /** A single question-and-answer round, closing the process when done. */
   const ask = (system: string, prompt: string, timeoutMs = 120_000) => track(async () => {
     const ai = provider(CAREFUL, system, timeoutMs)
     running.add(ai)
@@ -90,7 +90,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     })().finally(() => (composing = null)))
   })
 
-  // Mỗi chương soạn một lần trong ngày; lỗi thì lần sau thử lại.
+  // Each chapter is generated once a day; on error the next time retries.
   handle('ai:practice', [practiceInput], ({ material, chapter, ...input }) => {
     const key = `${dateKey()}|${chapter}`
     let work = practised.get(key)
@@ -103,7 +103,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     return work
   })
 
-  // Giữ một tiến trình Claude cho cuộc trò chuyện đang diễn ra để Globe đáp nhanh.
+  // Keeps one Claude process for the ongoing conversation so Globe answers fast.
   const chatter = provider(DEFAULT_MODEL, CHATTER, 60_000)
   let chatting = false
   handle('ai:chat', [chatInput], ({ conversation, ...input }) => track(async () => {

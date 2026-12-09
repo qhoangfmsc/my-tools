@@ -1,10 +1,10 @@
-/** Thông tin của một tool, dùng chung cho cả main lẫn giao diện. */
+/** A tool's info, shared by main and the UI. */
 export interface ToolInfo {
-  /** Dùng làm tiền tố kênh IPC, khóa cài đặt: chỉ chữ thường và gạch nối. */
+  /** Used as the IPC channel prefix and settings key: lowercase letters and hyphens only. */
   id: string
   name: string
   description: string
-  /** Cỡ cửa sổ mong muốn khi đang ở tool này (chỉ chế độ cửa sổ thường); ra khỏi tool thì về cỡ cũ. Không khai báo thì giữ nguyên. */
+  /** Desired window size while in this tool (normal window mode only); leaving the tool restores the old size. Left undeclared it stays unchanged. */
   windowSize?: { width: number; height: number }
 }
 

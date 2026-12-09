@@ -1,10 +1,10 @@
 import { LAND_PATHS } from '../../shared/globe'
 
-/** Hành tinh tí hon vui vẻ cho màn khởi động: SVG và CSS thuần, lặp liên tục. */
+/** A cheerful tiny planet for the splash screen: pure SVG and CSS, looping. */
 
 const LANDS = LAND_PATHS.map((d) => `<path d="${d}"/>`).join('')
 
-/** Đồ vật mọc quanh hành tinh, gốc ở (0, 0), hướng lên trên. */
+/** Objects growing around the planet, origin at (0, 0), pointing up. */
 const TREE = `<path d="M0 0v-12" stroke="#a9785a" stroke-width="5"/><circle cy="-22" r="14" fill="#5fc47a"/><circle cx="-5" cy="-26" r="4" fill="#8fe0a0"/>`
 const PINE = `<path d="M0 0v-8" stroke="#a9785a" stroke-width="5"/><path d="M-13 -7L0 -42L13 -7z" fill="#46b077" stroke="#46b077" stroke-width="4" stroke-linejoin="round"/>`
 const HOUSE = `<rect x="-14" y="-22" width="28" height="24" rx="3" fill="#fff4e0"/><path d="M-19 -20L0 -38L19 -20z" fill="#ff7f96" stroke="#ff7f96" stroke-width="4" stroke-linejoin="round"/><rect x="-4" y="-12" width="8" height="14" rx="3" fill="#a9785a"/>`
@@ -18,7 +18,7 @@ const STAR = 'M0 -11Q2 -2 11 0Q2 2 0 11Q-2 2 -11 0Q-2 -2 0 -11z'
 const HEART = 'M0 6C-14 -4 -7 -14 0 -6C7 -14 14 -4 0 6z'
 const CLOUD = 'M12 20a10 10 0 0 1 2-19.8A14 14 0 0 1 40 4a9 9 0 0 1 2 16z'
 
-/** [x, y, cỡ, lệch pha] */
+/** [x, y, size, phase offset] */
 const stars = [[52, 190, 1.1, 0], [336, 96, 1.4, 0.5], [300, 330, 0.9, 1], [112, 52, 0.8, 1.4], [366, 224, 0.7, 0.8]]
   .map(([x, y, size, delay]) => `<g transform="translate(${x} ${y}) scale(${size})"><path class="twinkle" style="animation-delay:-${delay}s" d="${STAR}" fill="#ffd166" stroke="#fff" stroke-width="2"/></g>`)
   .join('')

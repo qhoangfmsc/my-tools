@@ -1,4 +1,4 @@
-/** Bài tự nói ngay trong lúc học (không chấm điểm): đề tiếng Việt, câu mẫu tiếng Anh, và chữ để máy đọc nếu khác. */
+/** Speaking try during study (ungraded): the prompt in Vietnamese, the model sentence in English, and the text for the machine to read if different. */
 export type Try = [prompt: string, sample: string, say?: string]
 
 export const TRIES: Record<string, Try[]> = {

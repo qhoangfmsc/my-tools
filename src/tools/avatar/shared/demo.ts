@@ -2,11 +2,11 @@ import { characterName, EXPRESSIONS, type AvatarSettings, type Expression, type 
 
 export interface DemoStep {
   caption: string
-  /** Câu nhân vật đọc lên; rỗng là đoạn im lặng. */
+  /** The line the character reads aloud; empty is a silent stretch. */
   say: string
-  /** Giả giọng: im, nói thường, hoặc vượt mốc của một quy tắc. */
+  /** Fake voice: silent, normal speech, or exceeding a rule's mark. */
   voice: 'silent' | 'talk' | Rule
-  /** Ép một biểu cảm; không có thì để phản ứng theo ngưỡng như thật. */
+  /** Forces an expression; if none, react to thresholds as in real use. */
   face?: Expression
 }
 
@@ -19,7 +19,7 @@ const TOUR: Record<Expression, string> = {
   sad: 'Hơi buồn một chút.', wink: 'Nháy mắt cái nè.', love: 'Thích quá đi.', sleepy: 'Mình buồn ngủ rồi.'
 }
 
-/** Kịch bản xem thử dựng theo đúng các mốc đang cài. */
+/** Preview script built from exactly the marks currently set. */
 export function buildDemo({ character, rules, idleAfter, idleFace }: AvatarSettings): DemoStep[] {
   return [
     { caption: 'Im lặng', say: '', voice: 'silent' },

@@ -1,9 +1,8 @@
-import { call } from '../../core/preload/bridge'
-import { toolChannel } from '../../core/shared/tool'
+import { toolInvoke } from '../../core/preload/bridge'
 import { compose } from './info'
 import type { ComposeApi } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(compose.id, name), ...args)
+const invoke = toolInvoke(compose.id)
 
 export const composeBridge: ComposeApi = {
   songs: {

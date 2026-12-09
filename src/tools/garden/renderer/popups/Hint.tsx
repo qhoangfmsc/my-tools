@@ -1,4 +1,4 @@
-/** "Tỉ lệ … (?)": rê chuột hoặc bấm là hiện bảng nhỏ nổi ngay tại đó, không xô đẩy nội dung. */
+/** "Rate … (?)": hovering or clicking shows a small panel right there, without pushing the content around. */
 import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -10,7 +10,7 @@ export function Hint({ label, children }: { label: string; children: ReactNode }
   const show = () => {
     const box = button.current!.getBoundingClientRect()
     const left = Math.max(8, Math.min(window.innerWidth - WIDTH - 8, box.left + box.width / 2 - WIDTH / 2))
-    // Nút ở nửa dưới màn hình thì bảng mở lên trên.
+    // A button in the lower half of the screen makes the panel open upward.
     setAt(box.top > window.innerHeight / 2 ? { left, bottom: window.innerHeight - box.top + 6 } : { left, top: box.bottom + 6 })
   }
   const hide = () => setAt(null)

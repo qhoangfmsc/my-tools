@@ -1,6 +1,6 @@
 let context: AudioContext | null = null
 
-/** Tiếng "tích" ngắn để đếm nhịp; tiếng cuối cao hơn báo sắp vào. */
+/** A short "tick" sound to count the beat; the last one is higher to signal the start. */
 export function beep(last = false) {
   context ??= new AudioContext()
   void context.resume()

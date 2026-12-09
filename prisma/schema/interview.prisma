@@ -1,7 +1,7 @@
 model InterviewCv {
   id        String   @id @default(uuid())
   name      String
-  /// Tên file gốc đã chép vào thư mục dữ liệu, để xem lại.
+  /// Original file name copied into the data folder, for viewing again.
   file      String
   text      String
   selected  Boolean  @default(true)
@@ -13,13 +13,13 @@ model InterviewJob {
   title     String
   jdText    String
   sourceUrl String   @default("")
-  /// Nội dung các CV tại thời điểm phân tích: [{name, text}].
+  /// Contents of the CVs at the time of analysis: [{name, text}].
   cvs       Json
   analysis  Json
   createdAt DateTime @default(now())
 }
 
-/// Kho chủ đề và câu hỏi dùng chung cho mọi JD: ôn một lần, dùng nhiều nơi.
+/// Store of topics and questions shared across every JD: review once, use in many places.
 model InterviewTopic {
   id        String              @id @default(uuid())
   name      String              @unique

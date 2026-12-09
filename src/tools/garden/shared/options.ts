@@ -1,15 +1,15 @@
-/** Tuỳ chỉnh của người chơi. Lưu riêng với vườn để "Trồng lại vườn mới" không xoá mất. */
+/** The player's customisations. Stored separately from the garden so "Replant a new garden" does not erase them. */
 export const FPS_CHOICES = [15, 30, 60] as const
 
 export interface Options {
-  /** Mọi thông báo của vườn: bật hết hoặc tắt hết. */
+  /** All garden notifications: all on or all off. */
   notify: boolean
-  /** Số khung hình mỗi giây khi đang nhìn vườn. */
+  /** Frames per second while looking at the garden. */
   fps: (typeof FPS_CHOICES)[number]
   music: boolean
-  /** Tên bài muốn lặp; trống (mặc định) hoặc không còn nữa thì phát lần lượt cả danh sách. */
+  /** Name of the track to loop; empty (default) or no longer existing plays the whole list in turn. */
   track: string
-  /** Âm lượng 0–1. */
+  /** Volume 0–1. */
   volume: number
 }
 

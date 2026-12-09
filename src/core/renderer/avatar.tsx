@@ -1,2 +1,2 @@
-// Trang của cửa sổ nhân vật; nội dung thuộc về tool Nhân vật (Vite chỉ nhận trang trong thư mục này).
+// Page of the character window; its content belongs to the Avatar tool (Vite only accepts pages in this folder).
 import '../../tools/avatar/renderer/stage'

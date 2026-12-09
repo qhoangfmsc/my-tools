@@ -5,7 +5,7 @@ import { voiceAssistant } from '../info'
 import { AUTO_REPLY_DELAY } from '../shared/auto-reply'
 import { DEFAULT_SETTINGS, type Settings } from '../shared/types'
 
-export const settingsSchema = z.object({
+const settingsSchema = z.object({
   language: z.string().regex(/^[a-z]{2}$/),
   outputLanguage: z.string().regex(/^[a-z]{2}$/),
   autoReply: z.boolean(),

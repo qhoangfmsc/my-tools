@@ -6,8 +6,8 @@ const day = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', 
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 /**
- * Chân tin nhắn, giống nhau ở cả hai bên: giờ gửi bên trái (rê chuột để xem đủ ngày giờ),
- * các nút thao tác bên phải.
+ * Message footer, identical on both sides: send time on the left (hover to see the full date and time),
+ * action buttons on the right.
  */
 export function MessageFooter({ at, children }: { at: string; children?: ReactNode }) {
   const date = new Date(at)

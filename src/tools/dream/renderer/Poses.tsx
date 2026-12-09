@@ -1,4 +1,4 @@
-/** Tab Dáng & mặt: xem mọi dáng và nét mặt người vẽ dùng được, thử trên nhân vật của mình. */
+/** Poses & faces tab: view every pose and expression the artist can use, try them on your own character. */
 import { useEffect, useState } from 'react'
 import { UsagePanel } from '../../../core/renderer/components/ui/UsagePanel'
 import { library } from '../shared/story'
@@ -8,33 +8,33 @@ import { useDream } from './store'
 import { SMOOTH_RATE, useSmooth } from './useSmooth'
 
 const POSE_NAMES: Record<Actor['pose'], string> = {
-  dung: 'Đứng', ngoi: 'Ngồi', nam: 'Nằm', chay: 'Chạy', bay: 'Bay', nga: 'Té ngã', chi: 'Chỉ tay', 'vay-tay': 'Vẫy tay', nhay: 'Nhảy cẫng', quy: 'Quỳ', lan: 'Lăn',
-  'om-dau': 'Ôm đầu', 'gio-tay': 'Giơ hai tay', 'nhay-mua': 'Nhảy múa', 'len-lut': 'Lén lút', 'chay-nhanh': 'Chạy bạt mạng', 'dang-tay': 'Dang tay', 'voi-tay': 'Với tay',
-  'ngoi-bet': 'Ngồi bệt', 'nam-sap': 'Nằm sấp', 'suy-nghi': 'Suy nghĩ', 'che-mat': 'Che mặt', 'chong-nanh': 'Chống nạnh', 'khoanh-tay': 'Khoanh tay', 'cui-chao': 'Cúi chào',
-  da: 'Đá', dam: 'Đấm', om: 'Ôm', 'tu-choi': 'Từ chối', 'nhon-chan': 'Nhón chân', 'quyet-tam': 'Quyết tâm', 'ngoi-thien': 'Ngồi thiền', 'guc-nga': 'Gục ngã',
-  'that-vong': 'Thất vọng', 'gong-suc': 'Gồng sức', 'nghieng-dau': 'Nghiêng đầu'
+  stand: 'Đứng', sit: 'Ngồi', lie: 'Nằm', run: 'Chạy', fly: 'Bay', fall: 'Té ngã', point: 'Chỉ tay', 'wave': 'Vẫy tay', jump: 'Nhảy cẫng', kneel: 'Quỳ', roll: 'Lăn',
+  'hold-head': 'Ôm đầu', 'hands-up': 'Giơ hai tay', 'dance': 'Nhảy múa', 'sneak': 'Lén lút', 'sprint': 'Chạy bạt mạng', 'arms-wide': 'Dang tay', 'reach': 'Với tay',
+  'sit-floor': 'Ngồi bệt', 'lie-prone': 'Nằm sấp', 'think': 'Suy nghĩ', 'cover-face': 'Che mặt', 'hands-on-hips': 'Chống nạnh', 'arms-crossed': 'Khoanh tay', 'bow': 'Cúi chào',
+  kick: 'Đá', punch: 'Đấm', hug: 'Ôm', 'refuse': 'Từ chối', 'tiptoe': 'Nhón chân', 'resolve': 'Quyết tâm', 'meditate': 'Ngồi thiền', 'collapse': 'Gục ngã',
+  'dejected': 'Thất vọng', 'strain': 'Gồng sức', 'tilt-head': 'Nghiêng đầu'
 }
 const ACT_NAMES: Record<NonNullable<Actor['act']>, string> = {
-  'noi-chuyen': 'Nói chuyện', 'bam-dien-thoai': 'Bấm điện thoại', 'gat-dau': 'Gật đầu', 'lac-dau': 'Lắc đầu', 'ngo-quanh': 'Ngó quanh', 'ngu-gat': 'Ngủ gật', 'vay-chao': 'Vẫy chào', 'vo-tay': 'Vỗ tay',
-  'nhun-vai': 'Nhún vai', 'cuoi-rung': 'Cười rung người', 'nhay-mung': 'Nhảy mừng', 'giam-chan': 'Giậm chân', 'dam-lien-tuc': 'Đấm liên tục', 'lac-hong': 'Lắc lư', 'tho-dai': 'Thở dài'
+  'talk': 'Nói chuyện', 'phone': 'Bấm điện thoại', 'nod': 'Gật đầu', 'shake-head': 'Lắc đầu', 'look-around': 'Ngó quanh', 'doze': 'Ngủ gật', 'wave-hello': 'Vẫy chào', 'clap': 'Vỗ tay',
+  'shrug': 'Nhún vai', 'giggle': 'Cười rung người', 'cheer': 'Nhảy mừng', 'stomp': 'Giậm chân', 'punch-rapid': 'Đấm liên tục', 'sway': 'Lắc lư', 'sigh': 'Thở dài'
 }
-/** Mặt hợp với dáng động, để ô xem trước nhìn ra đang làm gì. */
+/** A face matched to the action pose, so the preview shows what it is doing. */
 const ACT_FACE: Partial<Record<NonNullable<Actor['act']>, Actor['face']>> = {
-  'cuoi-rung': 'cuoi-lon', 'giam-chan': 'tuc-dien', 'dam-lien-tuc': 'nghien-rang', 'tho-dai': 'chan-nan', 'lac-hong': 'vui', 'nhay-mung': 'cuoi-lon', 'ngu-gat': 'buon-ngu'
+  'giggle': 'laugh', 'stomp': 'furious', 'punch-rapid': 'gritted', 'sigh': 'despair', 'sway': 'happy', 'cheer': 'laugh', 'doze': 'sleepy'
 }
 const FACE_NAMES: Record<Actor['face'], string> = {
-  'binh-thuong': 'Bình thường', vui: 'Vui', so: 'Sợ', buon: 'Buồn', gian: 'Giận', 'ngac-nhien': 'Ngạc nhiên', nham: 'Nhắm mắt', dau: 'Đau', khoc: 'Khóc', ngau: 'Ngầu',
-  'cuoi-lon': 'Cười lớn', 'khoc-to': 'Khóc òa', choang: 'Choáng', yeu: 'Mê tít', 'xau-ho': 'Xấu hổ', 'buon-ngu': 'Buồn ngủ', 'nhay-mat': 'Nháy mắt', 'le-luoi': 'Lè lưỡi',
-  'nghi-ngo': 'Nghi ngờ', do: 'Đơ', 'long-lanh': 'Mắt cún', 'gian-xao': 'Cười gian', 'meme-dieu': 'Meme: liếc đểu', 'meme-cuoi-khay': 'Meme: cười khẩy',
-  'meme-che': 'Meme: chê', 'meme-kho-hieu': 'Meme: khó hiểu', 'meme-ngao': 'Meme: ngáo ngơ', 'tuc-dien': 'Nổi điên', 'cam-thu': 'Căm thù', 'khinh-bi': 'Khinh thường',
-  'hung-huc': 'Hừng hực', 'chan-nan': 'Chán nản', 'nghien-rang': 'Nghiến răng'
+  'normal': 'Bình thường', happy: 'Vui', scared: 'Sợ', sad: 'Buồn', angry: 'Giận', 'surprised': 'Ngạc nhiên', closed: 'Nhắm mắt', pain: 'Đau', cry: 'Khóc', cool: 'Ngầu',
+  'laugh': 'Cười lớn', 'sob': 'Khóc òa', dizzy: 'Choáng', love: 'Mê tít', 'shy': 'Xấu hổ', 'sleepy': 'Buồn ngủ', 'wink': 'Nháy mắt', 'tongue': 'Lè lưỡi',
+  'doubt': 'Nghi ngờ', blank: 'Đơ', 'pleading': 'Mắt cún', 'sly': 'Cười gian', 'meme-smirk': 'Meme: liếc đểu', 'meme-snicker': 'Meme: cười khẩy',
+  'meme-disgust': 'Meme: chê', 'meme-puzzled': 'Meme: khó hiểu', 'meme-dazed': 'Meme: ngáo ngơ', 'furious': 'Nổi điên', 'hatred': 'Căm thù', 'scornful': 'Khinh thường',
+  'fierce': 'Hừng hực', 'despair': 'Chán nản', 'gritted': 'Nghiến răng'
 }
-/** Người cao hay thấp thì đầu lệch đi, khung cắt mặt phải theo. */
-const HEAD_TOP = { thap: -190, vua: -205, cao: -223 }
+/** A tall or short person shifts the head, so the face crop must follow. */
+const HEAD_TOP = { short: -190, medium: -205, tall: -223 }
 
-function Card({ name, role, viewBox, pose = 'dung', face = 'binh-thuong', act }: { name: string; role: Role; viewBox: string; pose?: Actor['pose']; face?: Actor['face']; act?: Actor['act'] }) {
+function Card({ name, role, viewBox, pose = 'stand', face = 'normal', act }: { name: string; role: Role; viewBox: string; pose?: Actor['pose']; face?: Actor['face']; act?: Actor['act'] }) {
   return (
-    // Hình tĩnh chỉ cử động khi rê chuột cho đỡ tốn máy; dáng động thì chạy sẵn để thấy.
+    // Still shapes only move on hover to save the machine; action poses run by default so you can see them.
     <figure className={`${act ? '' : 'dm-hover'} grid justify-items-center rounded-2xl bg-petal p-1.5 hover:bg-blush`}>
       <svg viewBox={viewBox} className="h-24 w-full" aria-hidden>
         <Character actor={{ who: role.id, x: 0, y: 0, h: 200, pose, face, act, flip: false }} role={role} />
@@ -44,13 +44,13 @@ function Card({ name, role, viewBox, pose = 'dung', face = 'binh-thuong', act }:
   )
 }
 
-/** Chế độ để so mức tốn máy. */
+/** Mode for comparing how much load each takes. */
 const MODES = [['still', 'Đứng yên hết'], ['normal', 'Bình thường'], ['all', 'Chạy tất cả']] as const
 type Mode = (typeof MODES)[number][0]
-/** Số khung/giây của nét vẽ; giá trị là nhịp đặt cho cả app (gấp đôi). 20 là mức tiết kiệm mặc định. */
+/** Frames per second of strokes; the value is the beat set for the whole app (double). 20 is the default power-saving level. */
 const SMOOTHNESS = [['10 hình/giây', 20], ['24 hình/giây', SMOOTH_RATE], ['30 hình/giây', 60]] as const
 
-/** Số đo máy và số hoạt ảnh đang chạy, để biết dáng động tốn bao nhiêu. */
+/** Machine measurements and number of running animations, to see how costly action poses are. */
 function Cost({ mode, setMode, rate, setRate }: { mode: Mode; setMode: (mode: Mode) => void; rate: number; setRate: (rate: number) => void }) {
   const [running, setRunning] = useState(0)
   useEffect(() => {
@@ -82,7 +82,7 @@ export function Poses() {
   const [mode, setMode] = useState<Mode>('normal')
   const [rate, setRate] = useState<number>(SMOOTH_RATE)
   useSmooth(rate)
-  // Nhân vật từ ảnh do người vẽ tự vẽ dáng và mặt theo từng khung, nên không xem trước được ở đây.
+  // A character from a photo has poses and faces drawn by the artist per frame, so it cannot be previewed here.
   const roles = library(settings).filter((r) => !r.art)
   const role = roles.find((r) => r.id === picked) ?? roles[0]!
   return (
@@ -101,7 +101,7 @@ export function Poses() {
       </div>
       <h2>Dáng tĩnh ({POSES.length})</h2>
       <div className={GRID}>
-        {POSES.map((pose) => <Card key={pose} name={POSE_NAMES[pose]} role={role} pose={pose} viewBox={pose === 'nam' || pose === 'nam-sap' ? '-115 -140 230 260' : '-115 -235 230 260'} />)}
+        {POSES.map((pose) => <Card key={pose} name={POSE_NAMES[pose]} role={role} pose={pose} viewBox={pose === 'lie' || pose === 'lie-prone' ? '-115 -140 230 260' : '-115 -235 230 260'} />)}
       </div>
       <h2>Vẻ mặt ({FACES.length})</h2>
       <div className={GRID}>

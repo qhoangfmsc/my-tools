@@ -1,6 +1,6 @@
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 
-/* Cửa sổ 64px dính mép màn hình, icon 48px cách mép 4px. Khi núp, đẩy ra phía mép để chỉ ló 30px. */
+/* A 64px window stuck to the screen edge, the 48px icon 4px from the edge. When hiding, pushed toward the edge so only 30px peeks out. */
 .edge {
   position: absolute; top: 6px; touch-action: none; width: 48px; height: 48px; padding: 0;
   display: grid; place-items: center; cursor: pointer; border: 0; border-radius: 50%; background: #fff;

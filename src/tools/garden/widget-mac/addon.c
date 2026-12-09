@@ -1,4 +1,4 @@
-// Lớp mỏng để JavaScript gọi được hàm Swift trong reload.swift (Node-API).
+// A thin layer so JavaScript can call the Swift function in reload.swift (Node-API).
 #include <node_api.h>
 
 void garden_widget_reload(void);

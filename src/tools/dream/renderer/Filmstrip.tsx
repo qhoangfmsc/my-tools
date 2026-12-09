@@ -1,6 +1,6 @@
 /**
- * Danh sách khung bên trái, như dải slide: bấm một khung để tới đó. Khung nào đang áp dụng gì thì có một hàng
- * icon riêng dưới trang, không đè lên hình.
+ * The frame list on the left, like a slide strip: click a frame to go there. A frame that has something applied gets its own row of
+ * icons below the page, not over the picture.
  */
 import { memo, useEffect, useRef } from 'react'
 import { Tooltip } from '../../../core/renderer/components/ui/Tooltip'
@@ -19,7 +19,7 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
 }) {
   const active = useRef<HTMLLIElement>(null)
   const pageAt = frames[at]?.pageAt
-  // Phải có ngoặc nhọn: scrollIntoView trả về Promise, React sẽ tưởng là hàm dọn dẹp và làm sập màn.
+  // Braces are required: scrollIntoView returns a Promise, React would take it for a cleanup function and crash the screen.
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'nearest' })
   }, [pageAt])
@@ -27,7 +27,7 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
   const papers = pagePapers(pages.map((p) => p.page))
   return (
     <nav aria-label="Các khung truyện" className="scroll w-[clamp(170px,19%,230px)] shrink-0 overflow-x-hidden pr-1">
-      {/* Bảng giải thích: đúng icon và màu như trong danh sách. */}
+      {/* Legend: the same icons and colours as in the list. */}
       <ul className="sticky top-0 z-10 mb-2 space-y-1 bg-[#12162a] pb-1.5 text-[11px] text-white/70">
         {Object.values(KINDS).map(({ icon: Icon, color, name }) => (
           <li key={name} className="flex items-center gap-1.5">
@@ -44,7 +44,7 @@ export function Filmstrip({ pages, frames, at, choices, files, jump }: {
               <div className={`relative [content-visibility:auto] [contain-intrinsic-size:auto_220px] ${p === pageAt ? '' : 'opacity-70'}`}>
                 <Still id={`s-${key}`} page={page} cast={cast} paper={papers[p]} className="dm-still block w-full rounded-md" />
                 {mine.map(({ frame, i }) => {
-                  const slot = LAYOUTS[page.layout]?.slots[frame.index] ?? LAYOUTS.mot!.slots[0]!
+                  const slot = LAYOUTS[page.layout]?.slots[frame.index] ?? LAYOUTS.one!.slots[0]!
                   return (
                     <button key={i} type="button" aria-label={`Khung ${i + 1}`} aria-current={i === at} onClick={() => jump(i)}
                       className={`absolute flex cursor-pointer items-start rounded-sm p-0.5 ${i === at ? 'ring-3 ring-brand ring-inset' : 'hover:bg-white/20'}`}

@@ -1,4 +1,4 @@
-/** Bầu trời nhìn qua cửa sổ: đổi theo buổi trong ngày và thời tiết. Cả khung trời vẽ trên một canvas. */
+/** The sky seen through the window: changes with the time of day and the weather. The whole sky is drawn on one canvas. */
 import { useMemo } from 'react'
 import { breath, cycle, sprite, times, track, type Painter } from '../../../../core/renderer/motion/canvas'
 import { MotionCanvas } from '../../../../core/renderer/motion/MotionCanvas'
@@ -25,7 +25,7 @@ function stars(): Painter {
   }
 }
 
-/** Mặt trời tia quay chậm, hoặc trăng lưỡi liềm. Khung 100×100 rộng bằng 38% cửa sổ. */
+/** A slowly rotating sun with rays, or a crescent moon. The 100×100 frame is 38% of the window's width. */
 function sunOrMoon(period: Period): Painter {
   const moon = new Path2D('M62 16A36 36 0 1 0 84 70 30 30 0 0 1 62 16Z')
   return (g, t, { width, height }) => {
@@ -58,13 +58,13 @@ function sunOrMoon(period: Period): Painter {
   }
 }
 
-/** [độ cao, bề rộng (theo cửa sổ), giây trôi hết một lượt, lệch pha tính bằng giây]. */
+/** [height, width (relative to the window), seconds to drift across, phase offset in seconds]. */
 type Lane = readonly [number, number, number, number]
 const FAIR: readonly Lane[] = [[0.46, 0.52, 46, 12], [0.66, 0.38, 60, 38]]
 const MORE: readonly Lane[] = [[0.08, 0.7, 40, 22], [0.28, 0.6, 52, 4]]
 
 function clouds(lanes: readonly Lane[], fill: string): Painter {
-  // Vẽ một đám mây thành con dấu rồi dán, khỏi tính lại đường cong mỗi khung.
+  // Draws a cloud into a stamp then pastes it, so the curves are not recomputed every frame.
   const cloud = () => sprite(`cloud ${fill}`, 330, 165, (g) => {
     g.scale(3, 3)
     g.fillStyle = fill
@@ -116,14 +116,14 @@ function snow(): Painter {
   }
 }
 
-/** Chớp sét loé hai cái liền, 5 giây một lần. */
+/** Lightning flashes twice in a row, once every 5 seconds. */
 const flash: Painter = (g, t, { width, height }) => {
   g.globalAlpha = track(cycle(t, 5), [[0, 0], [0.9, 0], [0.92, 0.5], [0.94, 0], [0.96, 0.5], [1, 0]])
   g.fillStyle = '#fff'
   g.fillRect(0, 0, width, height)
 }
 
-/** Dải sương mềm trôi qua lại. */
+/** Soft strands of mist drifting back and forth. */
 const fog: Painter = (g, t, { width, height }) => {
   const band = sprite('fog', 8, 64, (s) => {
     const fill = s.createLinearGradient(0, 0, 0, 64)
@@ -137,7 +137,7 @@ const fog: Painter = (g, t, { width, height }) => {
   g.drawImage(band, shift - 0.2 * width, 0.25 * height, 1.4 * width, 0.55 * height)
 }
 
-/** Màu trời và các nét vẽ của một buổi, một kiểu thời tiết. */
+/** The sky colour and strokes of one time of day, one kind of weather. */
 export function skyScene(period: Period, sky: Sky): { colors: [string, string]; painters: Painter[] } {
   const night = period === 'night'
   const wet = sky === 'rain' || sky === 'storm'
@@ -161,7 +161,7 @@ export function Backdrop({ period, sky }: { period: Period; sky: Sky }) {
   const { colors: [top, bottom], painters } = useMemo(() => skyScene(period, sky), [period, sky])
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: `linear-gradient(${top}, ${bottom})` }}>
-      {/* Mây và nắng trôi chậm nên vẽ thưa; mưa, tuyết thì cần đủ nhịp. */}
+      {/* Clouds and sunshine drift slowly so they are drawn sparsely; rain and snow need every beat. */}
       <MotionCanvas painters={painters} slow={sky !== 'rain' && sky !== 'storm' && sky !== 'snow'} />
     </div>
   )

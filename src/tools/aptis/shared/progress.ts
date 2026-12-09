@@ -1,10 +1,10 @@
-/** Toàn bộ tiến độ học và các quy tắc đổi nó. Hàm thuần: main lưu, test chạy được không cần Electron. */
+/** The whole study progress and the rules for changing it. Pure functions: main saves it, tests run without Electron. */
 import { dateKey } from '../../../core/shared/date'
 import { LESSONS, type Lesson } from './content'
 import { PATH, TOPICS } from './content/path'
 import { NEW_WORDS } from './words'
 
-/** Hộp Leitner: nhớ đúng thì lần ôn sau cách xa dần (ngày). */
+/** Leitner box: remembering correctly spaces the next review further out (days). */
 export const INTERVALS = [1, 2, 4, 7, 15, 30]
 const HISTORY_LIMIT = 300
 
@@ -18,22 +18,22 @@ export const SKILLS = {
 } as const
 export type Skill = keyof typeof SKILLS
 
-export interface Card { box: number; due: string; wrong?: number }
-export interface DayLog {
+interface Card { box: number; due: string; wrong?: number }
+interface DayLog {
   lessons: string[]
   minutes: number
   answers: number
   correct: number
   words?: number
   reviewed?: boolean
-  /** Chương của các buổi học hằng ngày đã xong trong ngày. */
+  /** Chapters of the daily lessons finished during the day. */
   daily?: string[]
-  /** Mỗi kỹ năng: [số câu, số đúng]. */
+  /** Per skill: [number of questions, number correct]. */
   skills?: Partial<Record<Skill, [number, number]>>
 }
 export type QuizKind = 'review' | 'practice' | 'exam' | 'words' | 'talk'
-/** `total` bằng 0: buổi luyện viết, nói không chấm đúng sai. `level`: mức AI ước lượng. */
-export interface QuizLog { date: string; kind: QuizKind; label: string; correct: number; total: number; level?: string }
+/** `total` of 0: a writing or speaking practice session that is not graded right/wrong. `level`: the level the AI estimates. */
+interface QuizLog { date: string; kind: QuizKind; label: string; correct: number; total: number; level?: string }
 
 export interface Progress {
   learned: Record<string, string>
@@ -41,18 +41,18 @@ export interface Progress {
   days: Record<string, DayLog>
   history: QuizLog[]
   drafts: Record<string, string>
-  /** Các phần đã làm xong của từng chương. */
+  /** The parts finished for each chapter. */
   parts: Record<string, string[]>
-  /** Kết quả lần làm gần nhất của từng phần: [đúng, số câu]. */
+  /** Result of the most recent attempt at each part: [correct, number of questions]. */
   scores: Record<string, Record<string, [number, number]>>
-  /** Buổi học bài mới đang có: vài chương nhỏ lấy từ vài bài khác nhau; buổi đầu ngày kèm từ mới. */
+  /** The current new-lesson session: a few small chapters taken from a few different lessons; the first session of a day includes new words. */
   session: DailySession | null
-  /** Bước đang học dở của một nội dung (chương, hoặc `words:<ngày>`), để mở lại đúng chỗ. */
+  /** The step a half-done piece of content is at (a chapter, or `words:<day>`), so it reopens at the right place. */
   steps?: Record<string, number>
 }
 
-/** `round` 1 là bài học hôm nay, từ 2 trở đi là học thêm. */
-export interface DailySession { date: string; chapters: string[]; round: number }
+/** `round` 1 is today's lesson, 2 and up is extra study. */
+interface DailySession { date: string; chapters: string[]; round: number }
 
 export const EMPTY: Progress = { learned: {}, cards: {}, days: {}, history: [], drafts: {}, parts: {}, scores: {}, session: null }
 
@@ -60,12 +60,12 @@ export interface Answer { card: string; correct: boolean; skill: Skill }
 
 export type Action =
   | { type: 'lesson'; id: string; done: boolean; cards: string[]; minutes: number }
-  /** `review`: lượt có từ đã học (hết kho từ mới, hoặc bù cho đủ mười): vẫn tính là đã học trong ngày. */
+  /** `review`: a round with already-learned words (the new-word pool ran out, or topped up to ten): still counts as studied that day. */
   | { type: 'words'; cards: string[]; review?: boolean }
   | { type: 'part'; id: string; part: string; correct?: number; total?: number }
-  /** Nhớ nội dung đang học tới bước nào; `at` bằng 0 thì xoá. */
+  /** Remembers which step the current content is at; `at` equal to 0 clears it. */
   | { type: 'step'; id: string; at: number }
-  /** Mở buổi học: đang dở thì giữ nguyên, đã xong hoặc sang ngày thì xếp chương mới. */
+  /** Opens the session: if in progress keep it, if done or a new day arrange new chapters. */
   | { type: 'session' }
   | { type: 'answer'; results: Answer[] }
   | { type: 'finish'; kind: QuizKind; label: string; correct: number; total: number; level?: string }
@@ -82,7 +82,7 @@ export function addDays(day: string, n: number): string {
 const withoutStep = (steps: Progress['steps'], id: string) => Object.fromEntries(Object.entries(steps ?? {}).filter(([key]) => key !== id))
 const blankDay = (): DayLog => ({ lessons: [], minutes: 0, answers: 0, correct: 0 })
 
-/** Đưa thẻ mới vào lịch ôn; thẻ đã có (từng trả lời sai) giữ nguyên lịch. */
+/** Puts new cards into the review schedule; cards already present (answered wrong before) keep their schedule. */
 function enrol(cards: Progress['cards'], ids: string[], today: string) {
   const next = { ...cards }
   for (const id of ids) next[id] ??= { box: 0, due: addDays(today, 1) }
@@ -122,7 +122,7 @@ export function reduce(state: Progress, action: Action, today: string): Progress
       return { ...state, parts, scores, days: withDay(log) }
     }
     case 'step': {
-      // Bước "words:<ngày>" của những ngày trước không còn dùng nữa.
+      // The "words:<day>" step of earlier days is no longer used.
       const kept = Object.fromEntries(Object.entries(state.steps ?? {}).filter(([key]) => !key.startsWith('words:') || key === `words:${today}`))
       if (!action.at) return { ...state, steps: withoutStep(kept, action.id) }
       return { ...state, steps: { ...kept, [action.id]: action.at } }
@@ -135,7 +135,7 @@ export function reduce(state: Progress, action: Action, today: string): Progress
     }
     case 'words': {
       const fresh = action.cards.filter((id) => !(id in state.cards))
-      // Bấm lại cùng một lượt thì không tính hai lần.
+      // Pressing the same round again does not count twice.
       if (action.review ? !action.cards.length || (log.words ?? 0) >= NEW_WORDS : !fresh.length) return state
       const studied = action.review ? action.cards.length : fresh.length
       return { ...state, steps: withoutStep(state.steps, `words:${today}`), cards: enrol(state.cards, fresh, today), days: withDay({ ...log, words: (log.words ?? 0) + studied, minutes: log.minutes + Math.ceil(studied / 2) }) }
@@ -150,7 +150,7 @@ export function reduce(state: Progress, action: Action, today: string): Progress
         if (!card) continue
         const old = cards[card]
         if (!correct) cards[card] = { box: 0, due: today, wrong: (old?.wrong ?? 0) + 1 }
-        // Chỉ lên hộp khi thẻ đã tới hạn, tránh làm đi làm lại trong ngày để "thuộc" giả.
+        // Only moves up a box when the card is due, to avoid redoing it all day to fake "memorising".
         else if (old && old.due <= today) {
           const box = Math.min(old.box + 1, INTERVALS.length)
           cards[card] = { ...old, box, due: addDays(today, INTERVALS[box - 1]!) }
@@ -171,7 +171,7 @@ export function reduce(state: Progress, action: Action, today: string): Progress
   }
 }
 
-/** Chuỗi ngày học liên tiếp. Hôm nay chưa học thì chuỗi tính tới hôm qua vẫn còn. */
+/** Streak of consecutive study days. If nothing is studied today the streak counted up to yesterday still holds. */
 export function streak(days: Progress['days'], today: string) {
   const checkedIn = today in days
   let current = 0
@@ -190,22 +190,22 @@ export function streak(days: Progress['days'], today: string) {
 export type Status = 'done' | 'doing' | 'new'
 export const statusOf = (state: Progress, id: string): Status => (id in state.learned ? 'done' : state.parts[id]?.length ? 'doing' : 'new')
 
-export const DAILY_CHAPTERS = 2
+const DAILY_CHAPTERS = 2
 
 /**
- * Chương cho buổi học tới: mỗi bài (chủ đề) còn dở góp một chương chưa học đầu tiên, lấy vài bài
- * đầu lộ trình. Nhờ vậy một buổi đổi gió qua nhiều chủ đề mà vẫn đi từ dễ lên khó.
+ * Chapters for the next session: each lesson (topic) still in progress contributes its first unlearned chapter, taking a few lessons
+ * from the start of the path. That way a session changes scenery across many topics yet still goes from easy to hard.
  */
 export const dailyPicks = (state: Progress): Lesson[] => {
   const firsts = TOPICS.flatMap((t) => t.chapters.find((c) => !(c.id in state.learned)) ?? [])
-  // Nội dung học dở (đã lưu bước) học trước, kể cả khi bài của nó nằm sau trong lộ trình.
+  // Half-done content (step saved) is studied first, even when its lesson sits later in the path.
   const started = firsts.filter((c) => state.steps?.[c.id])
   return [...started, ...firsts.filter((c) => !started.includes(c))].slice(0, DAILY_CHAPTERS)
 }
 
-export const todaySession = (state: Progress, today: string) => (state.session?.date === today ? state.session : null)
+const todaySession = (state: Progress, today: string) => (state.session?.date === today ? state.session : null)
 
-/** Đủ 10 từ của ngày (từ mới, hoặc từ bất kỳ khi đã đi hết kho). */
+/** The full 10 words of the day (new words, or any words once the store is exhausted). */
 export const wordsDone = (state: Progress, today: string) => (state.days[today]?.words ?? 0) >= NEW_WORDS
 
 export function sessionFinished(state: Progress, today: string) {
@@ -213,41 +213,41 @@ export function sessionFinished(state: Progress, today: string) {
   return !!session && session.chapters.every((id) => id in state.learned) && (session.round > 1 || wordsDone(state, today))
 }
 
-/** Điểm các phần đã làm của một chương; null nếu chưa làm bài nào. */
+/** Scores of the parts done in a chapter; null if none done. */
 export function chapterScore(state: Progress, id: string): number | null {
   const [correct, total] = Object.values(state.scores[id] ?? {}).reduce(([c, t], [a, b]) => [c + a, t + b], [0, 0])
   return total ? correct / total : null
 }
 
-/** Chương đã đánh dấu học mà làm còn yếu: nên học lại. */
+/** A chapter marked learned but done weakly: should be studied again. */
 export const shakyChapter = (state: Progress): Lesson | null =>
   PATH.filter((l) => l.id in state.learned && (chapterScore(state, l.id) ?? 1) < 0.6).sort((a, b) => chapterScore(state, a.id)! - chapterScore(state, b.id)!)[0] ?? null
 
-/** Hai việc của hôm nay: ôn tập và học bài mới. */
+/** Today's two jobs: review and learn something new. */
 export function plan(state: Progress, today: string) {
   const log = state.days[today]
   const session = todaySession(state, today)
   const upcoming = dailyPicks(state)
-  /** Chương của buổi đang có; chưa mở buổi nào thì là những chương sẽ học. */
+  /** Chapters of the current session; if none is open, the chapters that will be studied. */
   const chapters = session ? session.chapters.flatMap((id) => LESSONS.find((l) => l.id === id) ?? []) : upcoming
   const ticked = chapters.filter((l) => l.id in state.learned).length
   const finished = sessionFinished(state, today)
-  /** Buổi đầu ngày có thêm chặng từ mới. */
+  /** The first session of the day gets an extra new-words stage. */
   const withWords = !session || session.round === 1
   return {
     chapters,
     ticked,
-    /** Chương của buổi kế tiếp, để mời học thêm. */
+    /** Chapters of the next session, to invite studying more. */
     upcoming,
     started: !!session,
     finished,
     withWords,
     wordsDone: wordsDone(state, today),
     bonus: (session?.round ?? 0) > 1,
-    /** Bài học hôm nay đã xong; đang học thêm thì vẫn là đã xong. */
+    /** Today's lesson is done; studying extra still counts as done. */
     lessonDone: !!session && (session.round > 1 || finished),
     reviewed: !!log?.reviewed,
-    /** Chưa học gì từ trước thì chưa có gì để ôn. */
+    /** If nothing was ever studied there is nothing to review. */
     reviewable: Object.keys(state.cards).length > 0,
     words: log?.words ?? 0
   }
@@ -259,7 +259,7 @@ export const dueCards = (state: Progress, today: string) =>
     .sort(([, a], [, b]) => a.due.localeCompare(b.due) || a.box - b.box)
     .map(([id]) => id)
 
-/** Tỉ lệ đúng theo kỹ năng trong `span` ngày tính tới hôm nay. */
+/** Correct rate per skill over the `span` days up to today. */
 export function skillStats(days: Progress['days'], today: string, span: number) {
   const from = addDays(today, 1 - span)
   const totals = Object.fromEntries(Object.keys(SKILLS).map((s) => [s, [0, 0]])) as Record<Skill, [number, number]>
@@ -273,7 +273,7 @@ export function skillStats(days: Progress['days'], today: string, span: number) 
   return totals
 }
 
-/** Những thẻ sai nhiều nhất mà chưa nhớ chắc. */
+/** The cards missed most that are not yet firmly remembered. */
 export const weakCards = (state: Progress, limit = 20) =>
   Object.entries(state.cards)
     .filter(([, c]) => (c.wrong ?? 0) > 0 && c.box < INTERVALS.length - 2)

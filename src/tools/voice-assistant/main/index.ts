@@ -18,7 +18,7 @@ import { Translator, TRANSLATOR_PROMPT } from './sessions/translator'
 import { createVoiceSettings } from './settings'
 import { TranscriptionPipeline } from './speech/pipeline'
 
-/** Im lặng chừng này thì ngắt thành một câu. */
+/** Silence this long cuts into a sentence. */
 const SILENCE_MS = 600
 
 const claude = (options: Omit<ClaudeConfig, 'binary' | 'cwd'>) =>
@@ -41,11 +41,13 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   }))
   const ai = claude({ model: DEFAULT_MODEL, systemPrompt: SYSTEM_PROMPT })
   const chat = new ChatService(ai, () => settings.current, emit)
-  // Tiến trình Claude riêng, model nhỏ, để phụ đề tiếng Việt không phải chờ câu gợi ý.
+  // A separate Claude process, a small model, so Vietnamese subtitles do not wait for the suggested reply.
   const translatorAi = claude({ model: 'haiku', systemPrompt: TRANSLATOR_PROMPT, persist: false, timeoutMs: 45_000 })
   const translator = new Translator(translatorAi, emit)
   const lookupAi = claude({ model: 'haiku', systemPrompt: LOOKUP_PROMPT, persist: false, timeoutMs: 30_000 })
   const lookup = new LookupService(lookupAi)
+  // Declared first because the pipeline below uses it, assigned once after creation.
+  // eslint-disable-next-line prefer-const
   let recorder: Recorder
   const pipeline = new TranscriptionPipeline({
     stt: whisper,
@@ -60,7 +62,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
           translator.add([segment])
           recorder.heard(stoppedAt)
         } catch (error) {
-          // Không làm mất lời đã nhận dạng khi DB lỗi.
+          // Do not lose recognised speech when the DB fails.
           emit({ type: 'error', message: `Không lưu được transcript: "${s.content}" (${(error as Error).message.split('\n').pop()})` })
         }
       },
@@ -71,7 +73,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   })
   recorder = new Recorder(pipeline, whisper, chat, () => settings.current, emit)
 
-  // Giao diện giữ thiết bị audio nên nó điều khiển ghi / dừng / gửi.
+  // The UI holds the audio devices so it controls record / stop / send.
   const shortcut = (action: ShortcutAction, accelerator: string) =>
     ({ action, accelerator, run: () => emit({ type: 'shortcut', action }) })
   const applySettings = () => tool.setShortcuts([
@@ -82,7 +84,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   registerIpc({ tool, settings, recorder, chat, translator, lookup, ai, emit, applySettings })
   applySettings()
 
-  // Nạp model sẵn để lượt ghi đầu tiên không phải chờ.
+  // Preloads the model so the first recording does not wait.
   void whisper.start().catch(() => {})
   translator.warm()
 

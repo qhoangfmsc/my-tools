@@ -1,4 +1,4 @@
-/** Mã hóa PCM một kênh thành file WAV 16 bit (nhỏ gọn hơn float, mọi trình phát đều mở được). */
+/** Encodes single-channel PCM into a 16-bit WAV file (more compact than float, every player opens it). */
 export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array {
   const bytes = samples.length * 2
   const out = new Uint8Array(44 + bytes)
@@ -10,7 +10,7 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array
   text(12, 'fmt ')
   view.setUint32(16, 16, true)
   view.setUint16(20, 1, true) // PCM
-  view.setUint16(22, 1, true) // một kênh
+  view.setUint16(22, 1, true) // single channel
   view.setUint32(24, sampleRate, true)
   view.setUint32(28, sampleRate * 2, true)
   view.setUint16(32, 2, true)
@@ -24,7 +24,7 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array
   return out
 }
 
-/** File có đúng dạng WAV do `encodeWav` tạo ra không (kiểm trước khi ghi vào đĩa). */
+/** Whether the file has exactly the WAV shape `encodeWav` produces (checked before writing to disk). */
 export function isWav(bytes: Uint8Array): boolean {
   if (bytes.length < 44) return false
   const tag = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4))

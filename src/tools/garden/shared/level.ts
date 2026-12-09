@@ -1,14 +1,14 @@
 /**
- * Kinh nghiệm và bảng kỹ năng. Mỗi lần lên cấp tự mở một kỹ năng theo vòng lặp, mãi mãi.
- * Kỹ năng kiểu tỉ lệ có trần, đầy thì rút khỏi vòng; kỹ năng kiểu quà và cộng thêm thì không giới hạn.
+ * Experience and the skill table. Each level-up unlocks a skill in a loop, forever.
+ * Rate-type skills have a cap and leave the loop once full; gift-type and additive skills are unlimited.
  */
 import type { Reward } from './attendance'
 
 export type Skill = 'water' | 'luck' | 'gems' | 'xp'
 
-/** Kim cương tặng mỗi lần mở kỹ năng quà. */
+/** Diamonds given each time a gift skill is unlocked. */
 export const LEVEL_GEMS = 10
-/** Kinh nghiệm cộng thêm mỗi lần thu hoạch, cho mỗi cấp kỹ năng học hỏi. */
+/** Extra experience per harvest, for each level of the learning skill. */
 export const XP_BONUS = 2
 
 export const SKILLS: Record<Skill, { icon: string; name: string; detail: string; max: number }> = {
@@ -20,11 +20,11 @@ export const SKILLS: Record<Skill, { icon: string; name: string; detail: string;
 
 const CYCLE: readonly Skill[] = ['water', 'luck', 'gems', 'water', 'xp']
 
-/** Quà đi kèm mỗi lần lên cấp: thường là hạt, cấp chẵn 5 được chậu Rare, chẵn 10 được chậu Epic. */
+/** Gift with every level-up: usually seeds, every 5th level gives a Rare pot, every 10th an Epic pot. */
 export const levelGift = (level: number): Reward =>
   level % 10 === 0 ? { pot: 'epic' } : level % 5 === 0 ? { pot: 'rare' } : { seed: 'any' }
 
-/** Kinh nghiệm cần để từ cấp này lên cấp kế; tăng dần rồi giữ nguyên để lúc nào cũng lên được. */
+/** Experience needed to go from this level to the next; increases then stays flat so a level-up is always possible. */
 export const xpFor = (level: number) => Math.min(40 + (level - 1) * 10, 400)
 
 export function levelOf(xp: number) {
@@ -34,7 +34,7 @@ export function levelOf(xp: number) {
   return { level, into, need: xpFor(level) }
 }
 
-/** Các kỹ năng đã mở khi đạt `level`; phần tử đầu là của cấp 2. */
+/** Skills unlocked when reaching `level`; the first element is level 2's. */
 export function skillsUpTo(level: number): Skill[] {
   const skills: Skill[] = []
   const count: Record<Skill, number> = { water: 0, luck: 0, gems: 0, xp: 0 }
@@ -47,7 +47,7 @@ export function skillsUpTo(level: number): Skill[] {
   return skills
 }
 
-/** Mỗi kỹ năng đang ở bậc mấy. */
+/** Which tier each skill is at. */
 export function perksOf(xp: number): Record<Skill, number> {
   const perks: Record<Skill, number> = { water: 0, luck: 0, gems: 0, xp: 0 }
   for (const skill of skillsUpTo(levelOf(xp).level)) perks[skill]++

@@ -1,15 +1,15 @@
 /**
- * Hào quang của cây hiếm: Common và Uncommon không có; từ Rare lộng lẫy dần lên Mythic.
- * Vẽ theo cây đã lớn (tán quanh điểm (100, 82)), cây còn nhỏ thì cả hiệu ứng thu lại và hạ xuống.
+ * Halo of rare plants: Common and Uncommon have none; from Rare it grows more splendid up to Mythic.
+ * Drawn for a grown plant (canopy around the point (100, 82)); a small plant has the whole effect shrunk and lowered.
  */
 import type { Rarity } from '../../shared/catalog'
 import { between, cycle, dotSprite, rand, sprite, stamp, starSprite, times, track, type Painter } from '../../../../core/renderer/motion/canvas'
 import { halo, motes, orbit, pulse, rays, twinkles, type Effect } from './fx'
 
-/** Điểm giữa tán và độ lớn của hiệu ứng theo giai đoạn. */
+/** The canopy's centre point and the effect's size by stage. */
 const CROWNS = [[138, 0.36], [128, 0.48], [114, 0.66], [92, 0.88], [82, 1]] as const
 
-/** Chỗ ngẫu nhiên trong một vành quanh tán. */
+/** A random spot in a ring around the canopy. */
 const around = (salt: number, near: number, far: number) => (i: number) => {
   const angle = rand(i, salt) * Math.PI * 2
   const reach = between(i, salt + 1, near, far)
@@ -25,7 +25,7 @@ const petalSprite = (color: string) =>
     g.fill(new Path2D('M20 4C34 10 34 30 20 36 6 30 6 10 20 4Z'))
   })
 
-/** Cánh hoa chao đảo rơi quanh cây. */
+/** Petals tumbling down around the plant. */
 function petals(count: number, colors: readonly string[]): Painter {
   const items = times(count, (i) => ({
     x: between(i, 71, 28, 172), size: between(i, 72, 7, 12), seconds: between(i, 73, 3.5, 6), offset: rand(i, 74),
@@ -40,7 +40,7 @@ function petals(count: number, colors: readonly string[]): Painter {
   }
 }
 
-/** Dải cực quang bảy màu xoay quanh tán. */
+/** A seven-colour aurora band swirling around the canopy. */
 const aurora: Painter = (g, t) => {
   const image = sprite('aurora', 384, 384, (s) => {
     const fill = s.createConicGradient(0, 192, 192)
@@ -107,7 +107,7 @@ function build(rarity: Rarity): Effect {
 
 const built = new Map<string, Effect>()
 
-/** Hiệu ứng của cây ở một giai đoạn, hoặc `undefined` nếu cây không đủ hiếm. */
+/** A plant's effect at one stage, or `undefined` if the plant is not rare enough. */
 export function plantEffect(rarity: Rarity, stage: number): Effect | undefined {
   if (rarity === 'common' || rarity === 'uncommon') return undefined
   const key = `${rarity} ${stage}`

@@ -1,6 +1,6 @@
 /**
- * Cầu nối với widget macOS qua thư mục dùng chung (App Group): ghi snapshot.json, đọc lệnh chăm cây
- * mà widget để lại trong commands/. Chỉ chạy ở bản cài có kèm widget (scripts/widget-mac.sh).
+ * Bridge to the macOS widget through a shared folder (App Group): writes snapshot.json, reads plant-care commands
+ * the widget leaves in commands/. Only runs in a build installed with the widget (scripts/widget-mac.sh).
  */
 import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
@@ -14,13 +14,13 @@ import { widgetSnapshot, type WidgetSnapshot } from '../shared/widget'
 import { gardenService, type GardenService } from './service'
 
 const REFRESH_MS = 30 * 60_000
-/** Lệnh để quá lâu (bấm lúc app đang tắt) thì bỏ, không tự tưới bất ngờ. */
+/** A command left too long (clicked while the app was off) is dropped, so no surprise watering. */
 const STALE_MS = 60_000
 
-/** Đủ một vòng trồng cây; mua sắm, nhận quà thì vào app. */
+/** A full planting cycle; shopping and receiving gifts go into the app. */
 const commandSchema = z.object({ type: z.enum(['water', 'fertilize', 'harvest', 'sow']) })
 
-/** Bản cài có widget mang theo file này, ghi tên thư mục dùng chung. */
+/** A build installed with the widget carries this file, which records the shared folder name. */
 export function widgetGroup(): string | null {
   try {
     return z.object({ group: z.string() }).parse(JSON.parse(readFileSync(join(process.resourcesPath, 'widget.json'), 'utf8'))).group
@@ -30,8 +30,8 @@ export function widgetGroup(): string | null {
 }
 
 /**
- * Bảo macOS vẽ lại widget. Phải gọi từ chính tiến trình này (module nạp thẳng, xem widget-mac/reload.swift):
- * không được thì widget chỉ tự làm mới khoảng nửa tiếng một lần.
+ * Tells macOS to redraw the widget. Must be called from this very process (module loaded directly, see widget-mac/reload.swift):
+ * otherwise the widget only refreshes by itself about every half hour.
  */
 function loadReload(): () => void {
   const module = join(process.resourcesPath, 'garden-widget.node')
@@ -39,13 +39,13 @@ function loadReload(): () => void {
   try {
     return (createRequire(import.meta.url)(module) as { reload(): void }).reload
   } catch (error) {
-    console.error('Không nạp được phần vẽ lại widget', error)
+    console.error('Could not load the widget reload module', error)
     return () => {}
   }
 }
 
 export function startMacWidget(): ToolInstance {
-  // APP_WIDGET_DIR: để chạy thử không đụng thư mục thật.
+  // APP_WIDGET_DIR: so a trial run does not touch the real folder.
   const group = process.platform === 'darwin' ? widgetGroup() : null
   const folder = process.env.APP_WIDGET_DIR ?? (group && join(app.getPath('home'), 'Library/Group Containers', group, 'garden'))
   if (!folder) return { dispose() {} }
@@ -62,7 +62,7 @@ export function startMacWidget(): ToolInstance {
 
   const save = (snapshot: WidgetSnapshot) => {
     latest = snapshot
-    // Ghi rồi đổi tên: widget không bao giờ đọc phải file viết dở.
+    // Write then rename: the widget never reads a half-written file.
     writeFileSync(`${file}.tmp`, JSON.stringify(snapshot))
     renameSync(`${file}.tmp`, file)
   }
@@ -80,11 +80,11 @@ export function startMacWidget(): ToolInstance {
           await service.apply(commandSchema.parse(JSON.parse(await readFile(path, 'utf8'))), 'widget')
         }
       } catch (error) {
-        // Ví dụ đất còn ẩm: widget chỉ cần vẽ lại cho đúng.
-        console.error('Không làm được lệnh từ widget', error)
+        // E.g. soil still moist: the widget just needs to redraw correctly.
+        console.error('Could not run the widget command', error)
         publish(service)
       }
-      // Xoá sau khi đã ghi xong: widget đang đợi đúng dấu hiệu này.
+      // Delete after writing is finished: the widget is waiting for exactly this sign.
       await rm(path, { force: true })
     }
   }
@@ -93,9 +93,9 @@ export function startMacWidget(): ToolInstance {
     const service = await gardenService()
     if (disposed) return
     mkdirSync(commands, { recursive: true })
-    // Lần lượt từng đợt, để một lệnh không bị làm hai lần.
+    // Batch by batch, so one command is not done twice.
     let queue = Promise.resolve()
-    const drain = () => (queue = queue.then(() => handle(service)).catch((error) => console.error('Không đọc được lệnh của widget', error)))
+    const drain = () => (queue = queue.then(() => handle(service)).catch((error) => console.error('Could not read the widget command', error)))
     unsubscribe = service.subscribe(() => publish(service))
     watcher = watch(commands, () => void drain())
     const refresh = async () => {
@@ -107,7 +107,7 @@ export function startMacWidget(): ToolInstance {
     void refresh()
     timer = setInterval(() => void refresh(), REFRESH_MS)
   }
-  void start().catch((error) => console.error('Không chạy được widget macOS', error))
+  void start().catch((error) => console.error('Could not run the macOS widget', error))
 
   return {
     dispose() {
@@ -116,7 +116,7 @@ export function startMacWidget(): ToolInstance {
       clearInterval(timer)
       unsubscribe?.()
       if (!latest) return
-      // App sắp thoát: ghi ngay (không đợi) rồi nhắc widget.
+      // The app is about to quit: write immediately (no waiting) then nudge the widget.
       save({ ...latest, running: false })
       rmSync(commands, { recursive: true, force: true })
       reload()

@@ -1,4 +1,4 @@
-/** Chớp lấp lánh khi vừa chăm cây: giọt và sao bắn ra từ gốc rồi rơi nhẹ. Chạy một lần. */
+/** A sparkle burst right after caring for the plant: drops and stars shoot out from the base then fall gently. Runs once. */
 import { between, dotSprite, rand, stamp, starSprite, times, type Painter } from '../../../../core/renderer/motion/canvas'
 
 export const CHEER_MS = 1300
@@ -9,7 +9,7 @@ const COLORS: Record<Care, readonly string[]> = {
   feed: ['#8ddc5a', '#ffd93d', '#c9f08a']
 }
 
-/** `start`: giờ bắt đầu, cùng thang với `performance.now() / 1000`; `y`: độ cao của tán cây. */
+/** `start`: start time, same scale as `performance.now() / 1000`; `y`: height of the canopy. */
 export function cheer(care: Care, start: number, y: number): Painter {
   const colors = COLORS[care]
   const bits = times(30, (i) => ({

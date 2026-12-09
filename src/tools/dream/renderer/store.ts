@@ -5,14 +5,14 @@ import { DEFAULT_SETTINGS, ME, type Dream, type Portrait, type Settings } from '
 import { api } from './api'
 import { shrink } from './images'
 
-/** Đoạn khung đang chọn trong popup nhạc nền hoặc màu nền; `was` là đoạn cũ đang sửa. */
+/** The frame range picked in the background music or colour popup; `was` is the old segment being edited. */
 export interface Draft { kind: 'music' | 'paper'; from: number; to: number; value: string; was?: { from: number; to: number } }
 
 interface Store {
-  /** Nhân vật đang chọn ở tab Nhân vật. */
+  /** The character selected in the Characters tab. */
   person: string
   pickPerson(id: string): void
-  /** Popup vẽ nhân vật từ ảnh; `result` có khi đã vẽ xong và chờ lưu. */
+  /** Popup to draw a character from a photo; `result` is sometimes already drawn and awaiting save. */
   portrait: { image: string; busy: boolean; result?: Portrait } | null
   openPortrait(file: File): Promise<void>
   drawPortrait(note: string): Promise<void>
@@ -23,17 +23,17 @@ interface Store {
   dreamId: string | null
   query: string
   tab: 'dreams' | 'people' | 'poses'
-  /** Chỗ bắt đầu xem (phần và trang trong phần); null là không mở truyện. */
+  /** Where viewing starts (part and page within the part); null means no story is open. */
   reading: { partId: string; page: number } | null
-  /** Popup chọn đoạn đang mở; null là không mở. */
+  /** The range-picker popup that is open; null means none. */
   picking: Draft | null
   setPicking(picking: Draft | null): void
-  /** Ảnh tham chiếu đang mở trong popup. */
+  /** The reference photo open in the popup. */
   viewing: { partId: string; imageId: string } | null
   setViewing(viewing: Store['viewing']): void
-  /** Phần đang được vẽ và số khung Claude đã viết tới. */
+  /** The part being drawn and the number of frames Claude has written so far. */
   drawing: { partId: string; panels: number } | null
-  /** Tăng sau mỗi lần vẽ để đọc lại mức dùng Claude. */
+  /** Increments after each drawing run to re-read Claude usage. */
   usageVersion: number
   init(): Promise<void>
   select(id: string | null): void
@@ -42,13 +42,13 @@ interface Store {
   openTab(tab: Store['tab']): void
   create(): Promise<void>
   remove(id: string): Promise<void>
-  /** Chạy một việc sửa giấc mơ rồi nhận bản mới nhất. */
+  /** Runs one dream edit then receives the latest version. */
   change(work: () => Promise<Dream>): Promise<void>
   addImages(dreamId: string, partId: string, files: File[]): Promise<void>
   draw(dreamId: string, partId: string, fix?: string, frames?: FrameRef[]): Promise<boolean>
   cancel(): void
   saveSettings(patch: Partial<Settings>): Promise<void>
-  /** Đưa file âm thanh vào kho; trả về mã tham chiếu "file:<id>", hoặc null nếu không được. */
+  /** Puts an audio file into the store; returns the reference "file:<id>", or null if it failed. */
   addSound(file: File): Promise<string | null>
   removeSound(id: string): Promise<void>
 }
@@ -68,7 +68,7 @@ export const useDream = create<Store>((set, get) => ({
     const { portrait, drawing } = get()
     if (!portrait || drawing) return
     const { image } = portrait
-    // Đánh dấu đang vẽ để các nút vẽ truyện khóa lại.
+    // Marks drawing in progress so the story-drawing buttons lock.
     set({ drawing: { partId: 'portrait', panels: 0 }, portrait: { ...portrait, busy: true } })
     try {
       const result = await api.portrait(image, note)
@@ -87,7 +87,7 @@ export const useDream = create<Store>((set, get) => ({
   async savePortrait(name) {
     const { portrait, settings, saveSettings } = get()
     if (!portrait?.result) return
-    const id = `nv-${crypto.randomUUID().slice(0, 8)}`
+    const id = `role-${crypto.randomUUID().slice(0, 8)}`
     set({ portrait: null, person: id })
     await saveSettings({ others: [...settings.others, { id, name: name.trim() || `Nhân vật ${settings.others.length + 1}`, look: DEFAULT_SETTINGS.me, ...portrait.result }] })
   },
@@ -143,7 +143,7 @@ export const useDream = create<Store>((set, get) => ({
       set((s) => ({ dreams: s.dreams.map((d) => (d.id === next.id ? next : d)) }))
       return true
     } catch (error) {
-      // Người dùng tự bấm dừng thì không báo lỗi.
+      // If the user clicked stop themselves, no error is reported.
       if (!(error as Error).message.includes('Đã hủy')) reportError(error)
       return false
     } finally {
@@ -154,7 +154,7 @@ export const useDream = create<Store>((set, get) => ({
   async addSound(file) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
-      // Giải mã thử trước khi lưu, để file hỏng không nằm lại trong kho.
+      // Trial decode before saving, so a corrupt file does not stay in the store.
       await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.slice().buffer).catch(() => {
         throw new Error(`Không đọc được "${file.name}". Hãy dùng mp3, m4a, wav hoặc ogg`)
       })
@@ -174,7 +174,7 @@ export const useDream = create<Store>((set, get) => ({
     }
   },
   async saveSettings(patch) {
-    // Đổi ngay trên màn hình, để kéo bảng màu không bị giật.
+    // Changes on screen at once, so dragging the colour panel is not janky.
     set((s) => ({ settings: { ...s.settings, ...patch } }))
     try {
       await api.settings.update(patch)

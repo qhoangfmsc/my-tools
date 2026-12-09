@@ -18,7 +18,7 @@ const TABS: (HeaderTab & { id: View })[] = [
 export function Screen() {
   const { view, setView } = useVoice()
   const wide = useCore((s) => s.settings.windowMode === 'window')
-  // Cửa sổ lớn luôn có lịch sử ở cạnh trái nên không cần tab Lịch sử.
+  // The large window always has the history on the left so there is no History tab.
   const tabs = wide ? TABS.filter((t) => t.id !== 'sessions') : TABS
   const current = wide && view === 'sessions' ? 'live' : view
   return (
@@ -31,7 +31,7 @@ export function Screen() {
           </aside>
         )}
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${wide ? 'mx-auto max-w-[920px]' : ''}`}>
-          {/* Cửa sổ lớn đã có lịch sử ở cạnh trái. */}
+          {/* The large window already has the history on the left. */}
           {(view === 'live' || (wide && view === 'sessions')) && (
             <section className="card flex min-h-0 flex-1 flex-col">
               <ChatHeader />

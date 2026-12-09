@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
-/** Mục thu gọn được; app nhớ mục nào đang đóng. */
+/** A collapsible section; the app remembers which sections are closed. */
 export function Fold({ id, title, closed = false, children }: { id: string; title: string; closed?: boolean; children: ReactNode }) {
   const key = `avatar:fold:${id}`
   const [open, setOpen] = useState(() => (localStorage.getItem(key) ?? (closed ? '0' : '1')) === '1')

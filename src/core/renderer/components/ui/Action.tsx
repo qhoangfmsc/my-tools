@@ -1,7 +1,7 @@
 import { LoaderCircle, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-/** Nút cho việc chậm: đang chạy thì xoay và khóa. */
+/** A button for slow work: spins and locks while running. */
 export function Action({ busy, icon: Icon, children, onClick, disabled, soft, className = '' }: {
   busy?: boolean; icon?: LucideIcon; children: ReactNode; onClick: () => void; disabled?: boolean; soft?: boolean; className?: string
 }) {

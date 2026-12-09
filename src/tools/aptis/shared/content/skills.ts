@@ -1,4 +1,4 @@
-/** Giao tiếp theo chức năng, viết/học thuật và chiến thuật cho từng phần Aptis. */
+/** Communication by function, writing/academic and strategies for each Aptis part. */
 import { choices, pairs, type Lesson, type Row, type Stage } from './types'
 
 const phrases = (text: string): Row[] => pairs(text).map(([label, note]) => ({ label, say: label, note }))

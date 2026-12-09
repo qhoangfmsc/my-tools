@@ -1,10 +1,10 @@
-// Widget "Vườn cây" của macOS. Chỉ hiển thị: app Our Globe tính sẵn mọi thứ vào snapshot.json trong thư mục
-// dùng chung; bấm tưới, bón, thu hoạch, gieo thì để lại một file lệnh cho app làm. Hình ảnh xuất sẵn lúc đóng gói (art.tsx).
+// The macOS Garden widget. Display only: the Our Globe app precomputes everything into snapshot.json in the shared
+// folder; pressing water, fertilise, harvest or sow leaves a command file for the app to carry out. Images are exported at packaging time (art.tsx).
 import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Khớp với `WidgetSnapshot` trong shared/widget.ts.
+/// Matches `WidgetSnapshot` in shared/widget.ts.
 struct Snapshot: Decodable {
   struct Entry: Decodable {
     let at: Double
@@ -38,7 +38,7 @@ struct CareIntent: AppIntent {
     guard let folder = sharedFolder()?.appendingPathComponent("commands") else { return .result() }
     let file = folder.appendingPathComponent("\(UUID().uuidString).json")
     try JSONSerialization.data(withJSONObject: ["type": kind]).write(to: file, options: .atomic)
-    // App xử lý xong thì xoá file; đợi chút để lần vẽ lại ngay sau đây đã có số mới.
+    // The app deletes the file once done; wait a moment so the redraw right after has the new numbers.
     for _ in 0..<30 where FileManager.default.fileExists(atPath: file.path) {
       try await Task.sleep(for: .milliseconds(100))
     }
@@ -65,7 +65,7 @@ struct Provider: TimelineProvider {
     let all = snapshot.entries.map {
       GardenEntry(date: Date(timeIntervalSince1970: $0.at / 1000), scene: $0, running: snapshot.running, fertilizer: snapshot.fertilizer, next: snapshot.next)
     }
-    // Giữ mốc gần nhất đã qua làm hình hiện tại.
+    // Keep the latest moment already passed as the current picture.
     let past = all.lastIndex { $0.date <= .now } ?? 0
     return Array(all[past...])
   }
@@ -120,7 +120,7 @@ struct GardenView: View {
     }
   }
 
-  /// Chạm vào chỗ không phải nút thì macOS tự mở Our Globe.
+  /// Tapping anywhere that is not a button makes macOS open Our Globe by itself.
   @ViewBuilder private var controls: some View {
     if let scene = entry.scene, entry.running, scene.state == "growing" {
       HStack(spacing: 6) {

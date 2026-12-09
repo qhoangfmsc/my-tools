@@ -1,8 +1,8 @@
-/** Công tắc gạt cho lựa chọn Bật/Tắt, Có/Không. Đổi `className` nếu mini app muốn kiểu riêng. */
+/** Toggle switch for On/Off, Yes/No choices. Change `className` if the mini app wants its own style. */
 export function Switch({ checked, onChange, label, className = 'switch' }: {
   checked: boolean
   onChange: (checked: boolean) => void
-  /** Tên cho trình đọc màn hình, khi quanh công tắc không có thẻ label. */
+  /** Name for screen readers, when there is no label tag around the switch. */
   label?: string
   className?: string
 }) {

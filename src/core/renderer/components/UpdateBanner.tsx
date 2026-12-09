@@ -2,7 +2,7 @@ import { Download, LoaderCircle, RotateCw } from 'lucide-react'
 import { core } from '../api'
 import { isBusy, useCore } from '../store'
 
-/** Chỉ hiện khi có việc: có bản mới, đang cập nhật, hoặc cập nhật lỗi. */
+/** Only shows when there is something to do: a new version, updating, or an update error. */
 export function UpdateBanner() {
   const update = useCore((s) => s.update)
   const busy = useCore(isBusy)

@@ -1,5 +1,5 @@
-// Preload của cửa sổ nhân vật: chỉ nhận trạng thái, không gọi được gì vào app.
-// Không import file khác của dự án, vì preload trong sandbox phải là một file duy nhất.
+// Preload of the character window: only receives state, cannot call anything into the app.
+// Imports no other project file, because a sandboxed preload must be a single file.
 import { contextBridge, ipcRenderer } from 'electron'
 
 let last: unknown = null

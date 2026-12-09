@@ -9,8 +9,8 @@ import { Popup } from './bits'
 
 const clock = (at: number) => new Date(at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
 
-/** Chia sẻ vườn cho thiết bị khác trong cùng mạng: chọn phòng, dừng chia sẻ, xem ai đã tưới hộ. */
-/** Đọc thông tin chia sẻ và làm mới đều, vì khách tưới hộ thì nhật ký đổi. */
+/** Shares the garden with other devices on the same network: choose a room, stop sharing, see who watered on your behalf. */
+/** Reads the share info and refreshes regularly, because guests watering changes the log. */
 function useShareInfo() {
   const [info, setInfo] = useState<GardenShareInfo | null>(null)
   const load = useCallback(async () => {
@@ -28,20 +28,20 @@ function useShareInfo() {
   return { info, load }
 }
 
-/** Nhờ bạn bè: chọn phòng để mời mọi người trong phòng vào xem cây và tưới giúp. */
+/** Ask friends: choose a room to invite everyone in it to view the plant and water it. */
 export function Share() {
   const { info, load } = useShareInfo()
   return (
     <Popup title="Nhờ bạn bè tưới giúp" tall>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-[12px]">
         <p className="text-neutral-600">Chọn phòng để mời mọi người trong phòng vào xem cây và tưới giúp. Mỗi thiết bị tưới cách nhau đúng bằng thời gian chờ của bạn, thoát vào lại phòng cũng không đặt lại được.</p>
-        <ShareRooms choices={info} onShare={async (roomId) => (await api.share.to(roomId), await load())} onStop={async (shareId) => (await api.share.stop(shareId), await load())} />
+        <ShareRooms kind="garden" choices={info} onShare={async (roomId) => (await api.share.to(roomId), await load())} onStop={async (shareId) => (await api.share.stop(shareId), await load())} />
       </div>
     </Popup>
   )
 }
 
-/** Nhật ký tưới hộ: ai tưới, từ địa chỉ nào, lúc nào, giúp cây lớn thêm bao nhiêu. */
+/** Helper watering log: who watered, from which address, when, and how much it helped the plant grow. */
 export function HelpLog() {
   const { info } = useShareInfo()
   return (

@@ -1,4 +1,4 @@
-/** Chữ trên trang truyện: lời dẫn, bong bóng đủ kiểu và chữ tượng thanh. */
+/** Text on a story page: narration, bubbles of every kind and onomatopoeia. */
 import type { Bubble, TextBlock } from '../shared/bubbles'
 import type { Sfx } from '../shared/types'
 
@@ -23,7 +23,7 @@ export function Caption({ block }: { block: TextBlock }) {
   )
 }
 
-/** Hình sao nhọn của tiếng hét. */
+/** Spiky star shape of a shout. */
 function burst(cx: number, cy: number, rx: number, ry: number) {
   const points = Array.from({ length: 32 }, (_, i) => {
     const angle = (i / 32) * Math.PI * 2
@@ -33,7 +33,7 @@ function burst(cx: number, cy: number, rx: number, ry: number) {
   return `M${points.join('L')}Z`
 }
 
-/** Đuôi bong bóng: tam giác từ trong bong bóng chỉ về miệng người nói, dài vừa phải. */
+/** Bubble tail: a triangle from inside the bubble pointing to the speaker's mouth, moderately long. */
 function tailPath(bubble: Bubble) {
   if (!bubble.tail) return null
   const cx = bubble.x + bubble.w / 2
@@ -50,16 +50,16 @@ function tailPath(bubble: Bubble) {
 }
 
 export function SpeechBubble({ bubble }: { bubble: Bubble }) {
-  const kind = bubble.line.kind ?? 'noi'
+  const kind = bubble.line.kind ?? 'say'
   const { x, y, w, h } = bubble
   const tail = tailPath(bubble)
   const paint = { fill: '#fff', stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const }
   let shape
-  if (kind === 'het') shape = <path d={burst(x + w / 2, y + h / 2, w / 2, h / 2)} {...paint} />
-  else if (kind === 'nghi') {
-    // Đám mây: vẽ viền các cụm trước, rồi tô trắng đè lên để chỉ còn đường bao ngoài.
+  if (kind === 'shout') shape = <path d={burst(x + w / 2, y + h / 2, w / 2, h / 2)} {...paint} />
+  else if (kind === 'think') {
+    // Cloud: draw the outlines of the lumps first, then fill white over them so only the outer outline remains.
     const puffs: [number, number, number][] = []
-    // Cụm mây đặt đủ dày để chúng chồng lên nhau, bất kể bong bóng rộng bao nhiêu.
+    // Cloud lumps are placed densely enough to overlap, however wide the bubble is.
     const steps = Math.ceil((w - 24) / 17)
     for (let i = 0; i <= steps; i++) puffs.push([x + 12 + ((w - 24) * i) / steps, y + 11, 12 + (i % 2) * 2], [x + 12 + ((w - 24) * i) / steps, y + h - 11, 13 - (i % 2) * 2])
     puffs.push([x + 12, y + h / 2, 15], [x + w - 12, y + h / 2, 15])
@@ -67,21 +67,21 @@ export function SpeechBubble({ bubble }: { bubble: Bubble }) {
     const dots = bubble.tail && [0.35, 0.6].map((t, i) => <circle key={i} cx={x + w / 2 + (bubble.tail![0] - x - w / 2) * t} cy={y + h + (bubble.tail![1] - y - h) * t} r={6 - i * 2.5} {...paint} strokeWidth={2} />)
     shape = <>{cloud(paint)}{cloud({ fill: '#fff' })}{bubble.tail && bubble.tail[1] > y + h && dots}</>
   } else {
-    const dashed = kind === 'thi-tham' ? { strokeDasharray: '6 5', strokeWidth: 2.2 } : {}
+    const dashed = kind === 'whisper' ? { strokeDasharray: '6 5', strokeWidth: 2.2 } : {}
     shape = (
       <>
         {tail && <path d={tail} {...paint} {...dashed} />}
         <rect x={x} y={y} width={w} height={h} rx={Math.min(h / 2, 22)} {...paint} {...dashed} />
-        {/* Xóa đoạn viền chỗ đuôi nối vào. */}
+        {/* Erase the stretch of outline where the tail joins. */}
         {tail && <path d={tail} fill="#fff" />}
       </>
     )
   }
   return (
     <g>
-      {kind === 'het' && tail && <path d={tail} {...paint} />}
+      {kind === 'shout' && tail && <path d={tail} {...paint} />}
       {shape}
-      <Rows block={bubble} color={kind === 'thi-tham' ? '#5b5568' : INK} weight={kind === 'het' ? 800 : 500} italic={kind === 'thi-tham' || kind === 'nghi'} />
+      <Rows block={bubble} color={kind === 'whisper' ? '#5b5568' : INK} weight={kind === 'shout' ? 800 : 500} italic={kind === 'whisper' || kind === 'think'} />
     </g>
   )
 }

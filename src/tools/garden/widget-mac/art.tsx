@@ -1,4 +1,4 @@
-/** Chạy trong Electron lúc đóng gói: xuất hình PNG cho widget từ đúng nét vẽ của vườn. */
+/** Runs inside Electron at packaging time: exports PNG images for the widget from the garden's exact drawing strokes. */
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import type { Painter } from '../../../core/renderer/motion/canvas'
@@ -34,7 +34,7 @@ async function svg(children: ReactNode) {
   return canvas.toDataURL()
 }
 
-/** Chụp hiệu ứng động tại một khoảnh khắc. */
+/** Captures an animated effect at one moment. */
 function still(painters: readonly Painter[], width: number, height: number, t: number, background?: [string, string]) {
   const { canvas, g } = canvasOf(width, height)
   if (background) {
@@ -66,8 +66,8 @@ async function render(): Promise<Record<string, string>> {
   }
   for (const period of PERIODS) for (const sky of SKIES) {
     const { colors, painters } = skyScene(period, sky)
-    // Mặt đất để chậu có chỗ đứng. Đường chân trời phải cao hơn đáy chậu (khoảng 68% chiều cao widget); 0.62 là đất lên tới chừng 1/3 chậu.
-    // Thấp quá thì chậu trông như lơ lửng.
+    // Ground for the pot to stand on. The horizon must be higher than the pot's base (about 68% of the widget height); 0.62 puts the soil up to about 1/3 of the pot.
+    // Too low and the pot looks like it is floating.
     const ground: Painter = (g, _, { width, height }) => {
       g.fillStyle = period === 'night' ? '#2f5140' : '#9ccf72'
       g.fillRect(0, height * HORIZON, width, height * (1 - HORIZON))

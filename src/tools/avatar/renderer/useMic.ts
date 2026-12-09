@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { closeStream, openMic } from '../../../core/renderer/audio/mic'
 import { rms } from '../../../core/shared/audio'
 
-/** Nghe micro chỉ để lấy độ to; không ghi, không lưu, không gửi đi đâu. */
+/** Listens to the microphone only for loudness; does not record, save or send anything anywhere. */
 export function useMic(deviceId: string, enabled: boolean) {
   const level = useRef(0)
   const [error, setError] = useState('')
@@ -11,7 +11,7 @@ export function useMic(deviceId: string, enabled: boolean) {
     let stopped = false
     let release = () => {}
     const start = async () => {
-      // Micro đã chọn bị rút thì dùng micro mặc định.
+      // If the chosen microphone is unplugged, use the default microphone.
       const stream = await openMic({ deviceId, fallback: true, audio: { noiseSuppression: true, autoGainControl: false } })
       const context = new AudioContext()
       const analyser = context.createAnalyser()

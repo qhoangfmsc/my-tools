@@ -28,7 +28,7 @@ function LinkForm({ onSubmit, onCancel, busy }: { onSubmit: (url: string) => Pro
   )
 }
 
-/** Tone: số nửa cung nâng (+) hoặc hạ (−); tốc độ bài giữ nguyên. */
+/** Key: number of semitones raised (+) or lowered (−); the song's tempo stays the same. */
 function ToneControl({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   const set = (n: number) => onChange(Math.max(-LIMITS.semitones, Math.min(LIMITS.semitones, n)))
   return (
@@ -43,7 +43,7 @@ function ToneControl({ value, onChange }: { value: number; onChange: (value: num
   )
 }
 
-/** Nhạc của bài: link YouTube (chỉ phát) hoặc file trên máy (phát được, đổi tone được). Một hàng icon cho gọn. */
+/** Song music: a YouTube link (play only) or a file on the machine (playable, key changeable). One row of icons to stay compact. */
 export function MediaPanel({ song, audio, semitones, onSemitones, side = false }: { song: Song; audio: Audio; semitones: number; onSemitones: (value: number) => void; side?: boolean }) {
   const { pending, setYoutube, pickFile, clearMedia } = useCompose()
   const busy = !!pending[`media:${song.id}`]
@@ -94,7 +94,7 @@ export function MediaPanel({ song, audio, semitones, onSemitones, side = false }
     </div>
   )
 
-  // Cột bên phải: xếp dọc, mỗi thứ một hàng. Chỗ hẹp (một cột): gọn trên một hàng ngang.
+  // Right column: stacked vertically, one thing per row. Narrow space (one column): compact on one horizontal row.
   if (side) {
     return (
       <div className="panel space-y-2 !p-2.5">

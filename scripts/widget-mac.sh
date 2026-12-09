@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Gắn widget "Vườn cây" vào app đã đóng gói rồi ký lại: bash scripts/widget-mac.sh "<đường dẫn .app>"
-# Cần Xcode và chứng chỉ "Apple Development" (miễn phí với Apple ID). Thiếu thì thoát mã 3, app vẫn cài bình thường.
+# Attaches the Garden widget to the packaged app then re-signs it: bash scripts/widget-mac.sh "<path to .app>"
+# Needs Xcode and an "Apple Development" certificate (free with an Apple ID). If missing, exits with code 3 and the app still installs normally.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$1"
 SOURCE="src/tools/garden/widget-mac"
 BUILD="$PWD/out/widget"
 
-skip() { echo "Bỏ qua widget Vườn cây: $1" >&2; exit 3; }
-xcodebuild -version >/dev/null 2>&1 || skip "chưa có Xcode (cài từ App Store rồi mở một lần)."
+skip() { echo "Skipping the Garden widget: $1" >&2; exit 3; }
+xcodebuild -version >/dev/null 2>&1 || skip "Xcode is not installed (install it from the App Store and open it once)."
 
-# Chứng chỉ bị Apple thu hồi vẫn nằm trong danh sách "hợp lệ" của Keychain, nhưng app ký bằng nó
-# bị macOS coi là mã độc và ném vào Thùng rác. Phải hỏi lại Apple rồi mới dùng.
+# A certificate revoked by Apple still sits in the Keychain "valid" list, but an app signed with it
+# is treated by macOS as malware and thrown into the Trash. Ask Apple again before using it.
 CERT="$(mktemp)"
 trap 'rm -f "$CERT"' EXIT
 IDENTITY=""
@@ -21,9 +21,9 @@ for candidate in $(security find-identity -v -p codesigning | awk '/"Apple Devel
   result="$(security verify-cert -c "$CERT" -p codeSign -R ocsp 2>&1 || true)"
   [[ "$result" == *CERT_REVOKED* ]] || { IDENTITY="$candidate"; break; }
 done
-[ -n "$IDENTITY" ] || skip "không có chứng chỉ Apple Development dùng được (chưa có hoặc đã bị thu hồi). Tạo ở Xcode → Settings → Accounts → Manage Certificates; đã tạo rồi thì cài thêm https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
+[ -n "$IDENTITY" ] || skip "no usable Apple Development certificate (missing or revoked). Create one in Xcode → Settings → Accounts → Manage Certificates; if already created, also install https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
 TEAM="$(openssl x509 -in "$CERT" -noout -subject -nameopt sep_multiline | sed -n 's/^ *OU=//p')"
-[ -n "$TEAM" ] || skip "không đọc được mã nhóm trong chứng chỉ."
+[ -n "$TEAM" ] || skip "cannot read the team id in the certificate."
 GROUP="$TEAM.local.my-tools"
 
 rm -rf "$BUILD"
@@ -33,7 +33,7 @@ APPEX="$BUILD/sym/Release/GardenWidget.appex"
 npx electron "$SOURCE/render-art.cjs" "$APPEX/Contents/Resources"
 plutil -replace GardenAppGroup -string "$GROUP" "$APPEX/Contents/Info.plist"
 
-# Widget bắt buộc chạy trong hộp cát; app và widget cùng nhóm để dùng chung một thư mục.
+# The widget must run in a sandbox; the app and the widget share a team so they can share one folder.
 entitlements() {
   local file="$BUILD/$1.entitlements"
   plutil -create xml1 "$file"
@@ -43,11 +43,11 @@ entitlements() {
 }
 sign() { codesign --force --timestamp=none --sign "$IDENTITY" "$@"; }
 
-# Ký toàn bộ app trước, rồi mới thêm phần của widget và ký lại lớp ngoài với quyền riêng.
+# Sign the whole app first, then add the widget's part and re-sign the outer layer with its own entitlements.
 sign --deep "$APP"
 mkdir -p "$APP/Contents/PlugIns"
 cp -R "$APPEX" "$APP/Contents/PlugIns/"
-# Module nạp vào app để bảo widget vẽ lại (Node-API nên không phụ thuộc phiên bản Electron).
+# A module loaded into the app to tell the widget to redraw (Node-API, so independent of the Electron version).
 MODULE="$APP/Contents/Resources/garden-widget.node"
 NODE_HEADERS="$(node -p 'require("path").resolve(process.execPath, "../../include/node")')"
 xcrun clang -c -O2 -arch "$(uname -m)" -mmacosx-version-min=14.0 -I "$NODE_HEADERS" "$SOURCE/addon.c" -o "$BUILD/addon.o"
@@ -58,4 +58,4 @@ sign "$MODULE"
 sign --entitlements "$(entitlements widget)" "$APP/Contents/PlugIns/GardenWidget.appex"
 sign --entitlements "$(entitlements app)" "$APP"
 codesign --verify --deep "$APP"
-echo "Đã gắn widget Vườn cây (nhóm $GROUP)."
+echo "Garden widget attached (team $GROUP)."

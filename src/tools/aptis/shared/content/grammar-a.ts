@@ -1,4 +1,4 @@
-/** Xếp theo trình tự A1–B2 thường gặp; chưa đối chiếu từng mục với British Council – EAQUALS Core Inventory. Bài và câu hỏi tự soạn. */
+/** Ordered in the common A1–B2 sequence; not yet checked item by item against the British Council – EAQUALS Core Inventory. Lessons and questions are hand-written. */
 import { choices, fills, pairs, type Lesson } from './types'
 
 export const GRAMMAR_A: Lesson[] = [

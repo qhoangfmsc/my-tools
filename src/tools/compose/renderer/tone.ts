@@ -1,8 +1,8 @@
 import { PitchShifter } from 'soundtouchjs'
 
 /**
- * Phát file nhạc đã giải mã với tone tùy chỉnh. SoundTouch đổi cao độ mà giữ nguyên tốc độ;
- * muốn tạm dừng thì ngắt node ra khỏi loa (ScriptProcessor chỉ chạy khi còn nối tới loa).
+ * Plays a decoded music file with a custom key. SoundTouch changes pitch while keeping speed;
+ * to pause, disconnect the node from the speaker (ScriptProcessor only runs while connected to the speaker).
  */
 export class TonePlayer {
   private playing = false
@@ -58,7 +58,7 @@ export class TonePlayer {
     void this.context.close()
   }
 
-  /** Hết bài: SoundTouch gọi lại mỗi khối âm thanh, nên chỉ xử lý lần đầu. */
+  /** End of the track: SoundTouch calls back for every audio block, so only handle the first time. */
   private finish() {
     if (!this.playing) return
     this.pause()

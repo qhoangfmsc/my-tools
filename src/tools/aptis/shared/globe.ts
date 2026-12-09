@@ -1,4 +1,4 @@
-/** Lời thoại của Globe: chào ở màn chính và nhắc học qua thông báo. */
+/** Globe's lines: greeting on the main screen and study reminders via notifications. */
 const pick = <T>(list: readonly T[], seed: number) => list[Math.abs(seed) % list.length]!
 
 const REMIND = [

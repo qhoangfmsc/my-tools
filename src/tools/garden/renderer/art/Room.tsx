@@ -1,4 +1,4 @@
-/** Căn phòng: tường, sàn, cửa sổ nhìn ra trời thật, đèn trần, đồ lớn bên trái và thú cưng bên phải. */
+/** The room: wall, floor, a window onto the real sky, ceiling lamp, a large item on the left and the pet on the right. */
 import { memo, type CSSProperties } from 'react'
 import type { DecorKind } from '../../shared/catalog'
 import { petMood } from '../../shared/pet'
@@ -33,7 +33,7 @@ export const FLOORS: Record<string, CSSProperties> = {
   'floor-marble': { background: 'linear-gradient(115deg, transparent 40%, #d6d3cf 41%, transparent 43%) 0 0 / 170px 100%, linear-gradient(60deg, transparent 55%, #dedad5 56%, transparent 59%) 0 0 / 230px 100%, #f4f2ee' }
 }
 
-// Đồng hồ nhảy mỗi giây nhưng căn phòng không đổi theo giây: khỏi dựng lại.
+// The clock ticks every second but the room does not change by the second: no rebuilding.
 export const Room = memo(function Room({ period, sky, decor }: { period: Period; sky: Sky; decor: Record<DecorKind, string> }) {
   const night = period === 'night'
   const mood = petMood(period, sky)
@@ -46,10 +46,10 @@ export const Room = memo(function Room({ period, sky, decor }: { period: Period;
         <span className="absolute inset-x-0 top-[56%] h-1 bg-white" />
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[180px]" style={FLOORS[decor.floor]} />
-      {/* Len chân tường. */}
+      {/* Skirting board. */}
       <div className="absolute inset-x-0 bottom-[180px] h-2.5 bg-white/80 shadow-sm" />
       <Corner id={decor.corner} className="absolute bottom-[138px] left-[3%] h-[min(40%,230px)] w-[min(30%,165px)] drop-shadow-md" />
-      {/* Trời mưa thì ra ngồi ngay dưới cửa sổ. */}
+      {/* When it rains, go sit right under the window. */}
       <Pet id={decor.pet} mood={mood} className={`absolute bottom-[108px] w-[min(28%,160px)] will-change-transform ${mood === 'watch' ? 'right-[13%]' : 'right-[3%]'}`} />
       {night && <div className="absolute inset-0 bg-indigo-950/40" />}
       {night && <div className="absolute inset-x-0 top-0 h-3/4" style={{ background: 'radial-gradient(ellipse 45% 70% at 50% 14%, rgb(255 214 130 / 0.45), transparent 70%)' }} />}

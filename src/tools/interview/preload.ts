@@ -1,9 +1,8 @@
-import { call } from '../../core/preload/bridge'
-import { toolChannel } from '../../core/shared/tool'
+import { toolInvoke } from '../../core/preload/bridge'
 import { interview } from './info'
 import type { InterviewApi } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(interview.id, name), ...args)
+const invoke = toolInvoke(interview.id)
 
 export const interviewBridge: InterviewApi = {
   cvs: {

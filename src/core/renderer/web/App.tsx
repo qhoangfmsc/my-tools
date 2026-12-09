@@ -33,7 +33,7 @@ function NameForm({ roomName, hostName, onEnter }: { roomName: string; hostName:
   )
 }
 
-/** Hai trang: chat của phòng (`/`) và một mục chia sẻ (`/s/<id>`). Cả hai đều phải đăng ký tên trước. */
+/** Two pages: the room chat (`/`) and a shared item (`/s/<id>`). Both require registering a name first. */
 function Room() {
   const shareId = shareIdOf(location.pathname)
   const { phase, chat, notice, clearNotice, device, enter, say, rename, retry } = useRoom(!shareId)
@@ -49,7 +49,7 @@ function Room() {
   return <Chat chat={chat} notice={notice} clearNotice={clearNotice} say={say} rename={rename} />
 }
 
-/** Mục chia sẻ còn không? Không còn thì hiện trang lạc đường luôn, không bắt khách nhập tên trước. */
+/** Does the shared item still exist? If not, show the lost page right away, without making the guest enter a name first. */
 function ShareGate({ id }: { id: string }) {
   const [state, setState] = useState<'checking' | 'ok' | 'gone'>('checking')
   useEffect(() => {
@@ -59,7 +59,7 @@ function ShareGate({ id }: { id: string }) {
   return state === 'ok' ? <Room /> : <Notice title="Our Globe">Đang kết nối…</Notice>
 }
 
-/** Địa chỉ nào ngoài hai trang trên thì hiện trang "lạc đường". */
+/** Any address outside the two pages above shows the "lost" page. */
 export function App() {
   const shareId = shareIdOf(location.pathname)
   if (shareId) return <ShareGate id={shareId} />

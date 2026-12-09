@@ -5,7 +5,7 @@ export type NewQuestion = { topicId: string; level: Level; question: string; ans
 export interface InterviewApi {
   cvs: {
     list(): Promise<Cv[]>
-    /** Mở hộp chọn (được nhiều file). `errors` là các file không đọc được. */
+    /** Opens a picker (multiple files allowed). `errors` are the files that could not be read. */
     upload(): Promise<{ added: Cv[]; errors: string[] }>
     select(id: string, selected: boolean): Promise<void>
     preview(id: string): Promise<void>
@@ -13,9 +13,9 @@ export interface InterviewApi {
   }
   jobs: {
     list(): Promise<Job[]>
-    /** `jd` là nội dung JD hoặc một link tuyển dụng. */
+    /** `jd` is the JD content or a job-posting link. */
     analyze(jd: string): Promise<Job>
-    /** Phân tích lại cùng JD với CV đang chọn và ghi chép mới nhất. */
+    /** Re-analyses the same JD with the chosen CV and the latest notes. */
     reanalyze(id: string): Promise<Job>
     delete(id: string): Promise<void>
   }
@@ -27,7 +27,7 @@ export interface InterviewApi {
   questions: {
     list(): Promise<Question[]>
     generate(topicId: string, level: Level, jobId: string | null): Promise<Question[]>
-    /** Câu tự thêm; để trống đáp án thì AI soạn hộ. */
+    /** A question added by hand; if the answer is left empty the AI writes it. */
     add(input: NewQuestion): Promise<Question>
     star(id: string, starred: boolean): Promise<void>
     delete(id: string): Promise<void>
@@ -36,7 +36,7 @@ export interface InterviewApi {
     list(): Promise<Note[]>
     save(id: string | null, content: string): Promise<Note>
     delete(id: string): Promise<void>
-    /** Soạn câu hỏi từ ghi chép; có thể sinh thêm chủ đề mới. */
+    /** Writes questions from the notes; may produce new topics. */
     toQuestions(id: string): Promise<{ topics: Topic[]; questions: Question[] }>
   }
   settings: {

@@ -1,15 +1,15 @@
-/** Hợp đồng giữa trang chia sẻ chung và giao diện riêng của từng mini app (`src/tools/<mã>/web/`). */
+/** Contract between the shared share page and each mini app's own UI (`src/tools/<id>/web/`). */
 export interface ShareViewProps {
-  /** Tên mục chia sẻ (như host đặt). */
+  /** Name of the shared item (as set by the host). */
   title: string
-  /** Dữ liệu máy chủ trả về cho thiết bị này (do bộ xử lý của mini app tính). */
+  /** Data the server returned for this device (computed by the mini app's handler). */
   view: unknown
-  /** Đang chờ máy chủ làm việc vừa gửi. */
+  /** Waiting for the server to do the action just sent. */
   busy: boolean
-  /** Gửi một việc lên máy chủ; trả về true nếu làm được (không được thì trang chung đã hiện lý do). */
-  /** Lý do việc vừa gửi không làm được (đang chờ…); rỗng nếu không có. Trang chung chỉ tự hiện cho giao diện có khung chung. */
+  /** Sends an action to the server; returns true if it worked (if not, the shared page has already shown the reason). */
+  /** Why the action just sent could not be done (waiting…); empty if none. The shared page only shows it for UIs that use the shared shell. */
   message: string
   act(action: unknown): Promise<boolean>
-  /** Tải một file đi kèm mục chia sẻ (nhạc…); lỗi thì từ chối để chỗ gọi bỏ qua êm. */
+  /** Fetches a file attached to the shared item (music…); on error it rejects so the caller can skip quietly. */
   readFile(fileId: string): Promise<Uint8Array>
 }

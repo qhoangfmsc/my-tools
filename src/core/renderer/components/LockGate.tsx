@@ -9,8 +9,8 @@ import { LockScreen } from './LockForms'
 const TOUCH_EVERY_MS = 3000
 
 /**
- * Màn của một tool. Khi khoá thì giao diện tool chỉ bị giấu chứ không gỡ,
- * nên chữ đang gõ dở và việc đang chạy vẫn còn nguyên.
+ * A tool's screen. When locked the tool UI is only hidden, not removed,
+ * so half-typed text and running work stay intact.
  */
 export function ToolScreen({ id }: { id: string }) {
   const Tool = useCore((s) => s.modules[id]?.Screen)
@@ -18,10 +18,10 @@ export function ToolScreen({ id }: { id: string }) {
   const protectedTool = useCore((s) => id in s.lock.tools)
   const name = rendererTools.find((t) => t.info.id === id)?.info.name ?? id
 
-  // Rời tool: phiên "mỗi lần mở" kết thúc.
+  // Leaving the tool: a "every time it opens" session ends.
   useEffect(() => () => void core.lock.leave(id).then((lock) => useCore.setState({ lock })), [id])
 
-  // Còn thao tác thì phiên còn được gia hạn.
+  // While there is activity the session keeps being extended.
   useEffect(() => {
     if (!protectedTool || locked) return
     let last = 0

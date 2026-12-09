@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Đóng gói, cài vào /Applications rồi mở. Chạy lại mỗi khi muốn cập nhật app.
+# Packages, installs into /Applications and opens it. Run again whenever you want to update the app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="Our Globe"
@@ -8,9 +8,9 @@ TARGET="/Applications/$NAME.app"
 DATA="$HOME/Library/Application Support/my-tools"
 MODELS="$DATA/models"
 
-[ -d node_modules ] || { echo "Chưa thiết lập. Chạy 'npm run setup' trước."; exit 1; }
+[ -d node_modules ] || { echo "Not set up yet. Run 'npm run setup' first."; exit 1; }
 
-# Thư viện đổi thì cài lại trước khi build.
+# If the dependencies changed, reinstall before building.
 if [ package-lock.json -nt node_modules/.package-lock.json ]; then npm install --no-audit --no-fund; fi
 npx prisma generate
 npm run db:migrate
@@ -18,43 +18,43 @@ npm run db:migrate
 IDENTITY="$(bash scripts/signing.sh)"
 npm run package
 codesign --force --deep --timestamp=none --sign "$IDENTITY" "$BUILT"
-# Máy có Xcode và chứng chỉ Apple thì gắn thêm widget (ký lại bằng chứng chỉ đó); không thì thôi.
+# A machine with Xcode and an Apple certificate also gets the widget attached (re-signed with that certificate); otherwise skip it.
 bash scripts/widget-mac.sh "$BUILT" || [ $? -eq 3 ]
 codesign --verify --deep "$BUILT"
 
-# App dùng model trong thư mục dữ liệu, không phụ thuộc thư mục dự án.
+# The app uses the models in the data folder, independent of the project folder.
 mkdir -p "$MODELS"
 for file in resources/whisper/models/*.{bin,onnx}; do
-  # cp -c: bản sao APFS, không tốn thêm dung lượng.
+  # cp -c: an APFS clone, costs no extra space.
   [ -s "$MODELS/$(basename "$file")" ] || cp -c "$file" "$MODELS/" 2>/dev/null || cp "$file" "$MODELS/"
 done
 
-# Khớp cả khi app được mở kèm tham số.
-# -a: khi cập nhật từ trong app, app là tiến trình cha của script; pgrep mặc định bỏ qua tổ tiên.
+# Also matches when the app was opened with arguments.
+# -a: when updating from inside the app, the app is the script's parent process; pgrep skips ancestors by default.
 APP_PATTERN="/$NAME\.app/Contents/MacOS/$NAME( |\$)"
 running() { pgrep -a -f "$APP_PATTERN" >/dev/null; }
 wait_gone() { for _ in $(seq 20); do running || return 0; sleep 0.5; done; ! running; }
 if running; then
-  echo "Đang đóng bản đang chạy…"
+  echo "Closing the running copy…"
   osascript -e 'tell application id "local.my-tools" to quit' || true
   wait_gone || { pkill -a -TERM -f "$APP_PATTERN" || true; wait_gone; } ||
-    { echo "App chưa thoát được. Thoát từ icon trên menu bar rồi chạy lại."; exit 1; }
+    { echo "The app did not quit. Quit it from the menu bar icon and run again."; exit 1; }
 fi
 
-# macOS gắn quyền với chữ ký. Nếu chữ ký khác bản cũ (lần đầu chuyển sang chứng chỉ cố định)
-# thì xóa quyền cũ của riêng app này, để System Settings hiện đúng và macOS hỏi lại.
+# macOS ties permissions to the signature. If the signature differs from the old copy (the first switch to a fixed certificate)
+# clear this app's old permissions, so System Settings shows the truth and macOS asks again.
 requirement() { codesign -d -r- "$1" 2>/dev/null | sed -n 's/^.*designated => //p'; }
 if [ ! -d "$TARGET" ] || [ "$(requirement "$TARGET")" != "$(requirement "$BUILT")" ]; then
   for service in ScreenCapture AudioCapture Microphone; do
     tccutil reset "$service" local.my-tools >/dev/null || true
   done
-  echo "Chữ ký app đã đổi: lần ghi đầu tiên hãy cho phép lại quyền micro và âm thanh hệ thống."
+  echo "The app signature changed: on the first recording, allow the microphone and system audio permissions again."
 fi
 
 rm -rf "$TARGET"
-# Chuyển hẳn đi để máy chỉ có một bản, tránh macOS lẫn quyền giữa hai bản.
+# Move it over so the machine has only one copy, avoiding macOS mixing up permissions between two copies.
 mv "$BUILT" "$TARGET"
 open "$TARGET"
-# Báo cho macOS biết có widget mới.
+# Tell macOS there is a new widget.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$TARGET" || true
-echo "Đã cài: $TARGET"
+echo "Installed: $TARGET"

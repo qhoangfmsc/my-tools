@@ -1,4 +1,4 @@
-/** Tự học trọn một chương: các phần nối tiếp nhau, xong phần nào đánh dấu phần đó, đủ phần thì chương thành "Đã học". */
+/** Self-study a whole chapter: the parts follow one another, finishing a part marks it, all parts done makes the chapter "Learned". */
 import { ArrowRight, Check } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { lessonById } from '../../shared/content'
@@ -13,7 +13,7 @@ import { stopSpeaking } from '../speech'
 import { useAptis } from '../store'
 import { stepsOf, type Step } from './lesson/steps'
 
-// Rời bài giữa chừng (ví dụ sang trò chuyện) thì quay lại đúng phần.
+// Leaving the lesson midway (e.g. to chat) and returning lands on the same part.
 const places = new Map<string, string>()
 
 export function Player({ id }: { id: string }) {
@@ -44,7 +44,7 @@ export function Player({ id }: { id: string }) {
     record()
     go(at + 1)
   }
-  // Nhờ AI soạn câu tương tự ngay khi vào chương, tới phần đó là có sẵn.
+  // Ask AI to write similar questions as soon as entering the chapter, so they are ready by that part.
   useEffect(() => {
     composePractice(lesson).catch(() => {})
   }, [id])
@@ -93,10 +93,10 @@ function Finish({ id, steps, jump }: { id: string; steps: Step[]; jump: (at: num
     await act({ type: 'lesson', id, done, cards: done ? chapterCards(lesson) : cardsOf(lesson), minutes: chapterMinutes(lesson) })
     setSaving(false)
   }
-  // Làm đủ các phần thì tự đánh dấu; chỉ xét một lần để người học còn bỏ đánh dấu được.
+  // Completing all parts marks it automatically; considered only once so the learner can still unmark it.
   const checked = useRef(false)
   useEffect(() => {
-    // Chờ phần cuối được lưu xong.
+    // Wait for the last part to finish saving.
     if (checked.current || missing.length) return
     checked.current = true
     if (!learned) void mark(true)

@@ -5,7 +5,7 @@ export const FRAME_SIZE = 512
 const FRAME_MS = (FRAME_SIZE / SAMPLE_RATE) * 1000
 
 export interface SpeechSegment {
-  /** Khoảng im lặng ở cuối đoạn tính đến lúc cắt. */
+  /** The silence at the end of a segment counted up to the cut. */
   trailingMs?: number
   samples: Float32Array
   startMs: number
@@ -23,7 +23,7 @@ export interface SegmenterOptions {
 
 export type SpeechProbability = (frame: Float32Array) => Promise<number>
 
-/** Cắt luồng PCM 16 kHz mono thành các đoạn có tiếng nói dựa trên xác suất VAD. */
+/** Cuts a 16 kHz mono PCM stream into segments with speech based on the VAD probability. */
 export class Segmenter {
   private rest = new Float32Array(0)
   private preRoll: Float32Array[] = []
@@ -33,7 +33,7 @@ export class Segmenter {
   private voiced = 0
   private silent = 0
   private readonly o: Required<SegmenterOptions>
-  /** Tăng mỗi khi một đoạn kết thúc, dùng để bỏ partial đã cũ. */
+  /** Increments each time a segment ends, used to discard stale partials. */
   generation = 0
 
   constructor(
@@ -86,7 +86,7 @@ export class Segmenter {
     }
   }
 
-  /** Đóng đoạn đang nói (nếu có), ví dụ khi người dùng dừng ghi. */
+  /** Closes the segment being spoken (if any), e.g. when the user stops recording. */
   flush(): void {
     if (this.frames.length === 0) return
     const segment = this.voiced * FRAME_MS >= this.o.minSpeechMs ? { ...this.snapshot()!, trailingMs: this.silent * FRAME_MS } : null

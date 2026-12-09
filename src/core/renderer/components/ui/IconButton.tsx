@@ -3,13 +3,13 @@ import { Tooltip, type Tip } from './Tooltip'
 
 export function IconButton({ icon: Icon, tip, label, onClick, disabled, active, toggle, className = '', size = 17, side, align }: {
   icon: LucideIcon
-  /** Bỏ trống thì không có tooltip; khi đó cần label. */
+  /** Empty means no tooltip; then a label is needed. */
   tip?: Tip
   label?: string
   onClick?: () => void
   disabled?: boolean
   active?: boolean
-  /** Nút bật/tắt: nền xanh khi bật, icon xám khi tắt. */
+  /** Toggle button: blue background when on, grey icon when off. */
   toggle?: boolean
   className?: string
   size?: number

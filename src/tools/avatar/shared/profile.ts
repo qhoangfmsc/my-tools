@@ -1,21 +1,21 @@
 import type { AvatarSettings, CharacterId } from './types'
 
-/** Những mục mỗi nhân vật giữ riêng: mức giọng, phản ứng và khung hình. Micro và "luôn nổi" dùng chung. */
-export const PROFILE_KEYS = ['sensitivity', 'auto', 'rules', 'linger', 'idleAfter', 'idleFace', 'background', 'scale'] as const
-export type Profile = Pick<AvatarSettings, (typeof PROFILE_KEYS)[number]>
+/** Items each character keeps separately: voice levels, reactions and frame. Microphone and "always on top" are shared. */
+const PROFILE_KEYS = ['sensitivity', 'auto', 'rules', 'linger', 'idleAfter', 'idleFace', 'background', 'scale'] as const
+type Profile = Pick<AvatarSettings, (typeof PROFILE_KEYS)[number]>
 
 /**
- * Bản lưu: các mục riêng ở ngoài cùng là cài đặt từ trước khi tách, làm điểm xuất phát
- * cho nhân vật chưa chỉnh lần nào; nhân vật đã chỉnh thì có mục riêng trong profiles.
+ * Saved form: the separate items at the outermost level are settings from before the split, serving as the starting point
+ * for characters never adjusted; adjusted characters have their own entry in profiles.
  */
 export type StoredSettings = AvatarSettings & { profiles: Partial<Record<CharacterId, Profile>> }
 
-/** Cài đặt đang có hiệu lực của nhân vật được chọn. */
+/** The settings currently in effect for the chosen character. */
 export function effective({ profiles, ...settings }: StoredSettings): AvatarSettings {
   return { ...settings, ...profiles[settings.character] }
 }
 
-/** Đổi cài đặt: mục riêng ghi vào nhân vật đang chọn, mục chung ghi ở ngoài. Trả về phần cần lưu. */
+/** Changes settings: a separate item is written to the chosen character, a shared item is written at the outer level. Returns the part to save. */
 export function toStored(stored: StoredSettings, patch: Record<string, unknown>): Record<string, unknown> {
   const isOwn = (key: string) => (PROFILE_KEYS as readonly string[]).includes(key)
   const own = Object.entries(patch).filter(([key]) => isOwn(key))

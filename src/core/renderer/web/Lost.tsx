@@ -1,7 +1,7 @@
 import appIcon from '../assets/app-icon.png'
 import { BUTTON } from './styles'
 
-/** Trang "lạc đường": nhẹ nhàng, vui vẻ, không hiện mã lỗi. Dùng cho địa chỉ lạ và mục chia sẻ đã dừng. */
+/** The "lost" page: gentle, cheerful, shows no error code. Used for unknown addresses and stopped shares. */
 export function Lost({ title = 'Ối, bạn đi lạc rồi!', children = 'Trang này không có ở đây. Thử quét lại mã QR hoặc xin link mới nhé.' }: { title?: string; children?: string }) {
   return (
     <main className="grid min-h-dvh place-content-center justify-items-center gap-3 p-6 text-center">

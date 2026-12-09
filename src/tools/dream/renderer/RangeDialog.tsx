@@ -1,4 +1,4 @@
-/** Phần chung của popup nhạc nền và màu nền: kéo hai đầu để chọn đoạn khung, xem trước kết quả rồi áp dụng. */
+/** The shared part of the background-music and background-colour popups: drag both ends to choose a frame range, preview the result then apply. */
 import type { CSSProperties, ReactNode } from 'react'
 import { Popup } from '../../../core/renderer/components/ui/Popup'
 import { LAYOUTS } from '../shared/layouts'
@@ -10,10 +10,10 @@ import { useDream } from './store'
 
 export type PageView = { page: Page; cast?: Role[]; key: string }
 
-/** Tên và màu của một lựa chọn, để vẽ thanh thời gian. */
+/** Name and colour of a choice, to draw the timeline bar. */
 export interface Legend { name: (value: string) => string; color: (value: string) => string }
 
-/** Thanh cả truyện chia màu theo từng đoạn; bấm vào đâu thì tới khung đó. */
+/** The bar for the whole story coloured by segment; click anywhere to go to that frame. */
 export function Timeline({ choices, name, color, at, onPick }: Legend & { choices: string[]; at?: number; onPick?: (frame: number) => void }) {
   return (
     <div className="relative flex h-3 overflow-hidden rounded-full ring-1 ring-black/15">
@@ -29,15 +29,15 @@ export function Timeline({ choices, name, color, at, onPick }: Legend & { choice
 }
 
 /**
- * Hình của khung ở một đầu đoạn, để khỏi phải nhớ khung số mấy là cảnh nào. Có `paper` thì hiện cả trang tới
- * khung đó trên màu nền đang chọn.
+ * Picture of the frame at one end of a range, so you need not remember which frame number is which scene. With `paper` it shows the whole page up to
+ * that frame on the chosen background colour.
  */
 function End({ label, value, min, max, pages, frames, paper, onChange }: {
   label: string; value: number; min: number; max: number; pages: PageView[]; frames: Frame[]; paper?: string; onChange: (value: number) => void
 }) {
   const frame = frames[value]!
   const { page, cast, key } = pages[frame.pageAt]!
-  const slot = LAYOUTS[page.layout]?.slots[frame.index] ?? LAYOUTS.mot!.slots[0]!
+  const slot = LAYOUTS[page.layout]?.slots[frame.index] ?? LAYOUTS.one!.slots[0]!
   const id = `m-${label}-${key}-${frame.index}`
   return (
     <figure className="min-w-0 flex-1 space-y-1">
@@ -45,7 +45,7 @@ function End({ label, value, min, max, pages, frames, paper, onChange }: {
         {paper ? (
           <ComicPage key={value} id={id} page={page} cast={cast} reveal={frame.index + 1} paper={paper} className="dm-still h-32 w-24 shadow" />
         ) : (
-          // Đúng tỉ lệ của khung (h-32 = 128px), nếu không sẽ lộ cả khung bên cạnh.
+          // Exactly the frame's ratio (h-32 = 128px), otherwise the neighbouring frame shows.
           <div style={{ aspectRatio: `${slot.w} / ${slot.h}`, width: `min(100%, ${(128 * slot.w) / slot.h}px)` }}>
             <ComicPage key={value} id={id} page={page} cast={cast} crop={slot} className="dm-still h-full w-full overflow-hidden" />
           </div>
@@ -62,13 +62,13 @@ function End({ label, value, min, max, pages, frames, paper, onChange }: {
 
 export function RangeDialog({ title, step, hint, pages, frames, choices, fallback, name, color, accent, paper, onApply, children }: Legend & {
   title: string; step: string; hint: string; pages: PageView[]; frames: Frame[]; choices: string[]
-  /** Lựa chọn mặc định, dùng cho phần thừa khi thu ngắn một đoạn. */
+  /** Default choice, used for the leftover part when shortening a segment. */
   fallback: string
-  /** Màu của thanh kéo. */
+  /** Colour of the slider bar. */
   accent: string
   paper?: string
   onApply: (result: string[]) => void
-  /** Bước 1: chọn cái gì. */
+  /** Step 1: choose what. */
   children: ReactNode
 }) {
   const { picking, setPicking } = useDream()
@@ -76,7 +76,7 @@ export function RangeDialog({ title, step, hint, pages, frames, choices, fallbac
   const last = frames.length - 1
   const from = Math.min(picking.from, last)
   const to = Math.min(picking.to, last)
-  // Sửa đoạn có sẵn mà thu ngắn lại thì phần thừa về mặc định, không giữ lựa chọn cũ.
+  // Editing an existing segment and shortening it sends the leftover part back to the default, not keeping the old choice.
   const base = picking.was ? applyRange(choices, picking.was.from, picking.was.to, fallback) : choices
   const result = applyRange(base, from, to, picking.value)
   const setFrom = (value: number) => setPicking({ ...picking, from: Math.min(value, to) })
@@ -94,7 +94,7 @@ export function RangeDialog({ title, step, hint, pages, frames, choices, fallbac
           </div>
           <div className="dm-range" style={{ '--from': from / Math.max(1, last), '--to': to / Math.max(1, last), '--color': accent } as CSSProperties}>
             <input type="range" aria-label="Khung bắt đầu" min={0} max={last} value={from} onChange={(e) => setFrom(Number(e.target.value))}
-              // Hai nút chụm ở cuối thì nút đầu phải nằm trên, không thì kéo ra không được.
+              // When two knobs bunch at the end the first knob must sit on top, otherwise it cannot be dragged out.
               style={{ zIndex: from > last / 2 ? 2 : 1 }} />
             <input type="range" aria-label="Khung kết thúc" min={0} max={last} value={to} onChange={(e) => setTo(Number(e.target.value))} style={{ zIndex: 1 }} />
           </div>

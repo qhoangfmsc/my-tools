@@ -1,4 +1,4 @@
-/** Thu nhỏ ảnh người dùng chèn: Claude đọc đủ rõ mà tốn ít token. */
+/** Shrinks images the user inserts: Claude can read them clearly while spending few tokens. */
 export async function shrink(file: File, max = 1024): Promise<string> {
   const bitmap = await createImageBitmap(file).catch(() => {
     throw new Error('Không đọc được ảnh này, hãy dùng JPG hoặc PNG')

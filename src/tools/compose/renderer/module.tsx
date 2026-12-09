@@ -6,7 +6,7 @@ import { useCompose } from './store'
 export const module: ToolModule = {
   Screen,
   start: () => useCompose.getState().init(),
-  // Khung nhỏ chỉ hiện một cột: Esc đưa từ bài hát về danh sách. Khung lớn có sẵn cả hai nên Esc để app xử lý.
+  // A small frame shows one column only: Esc goes from the song back to the list. A large frame has both so Esc is left to the app.
   escape() {
     const { songId, select } = useCompose.getState()
     if (!songId || useCore.getState().settings.windowMode === 'window') return false

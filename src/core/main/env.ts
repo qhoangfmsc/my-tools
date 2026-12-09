@@ -5,7 +5,7 @@ import { delimiter, join } from 'node:path'
 
 const EXTRA_PATHS = ['/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.local/bin'), join(homedir(), '.claude/local')]
 
-/** File .env là tùy chọn, ví dụ để đặt CLAUDE_PATH. */
+/** The .env file is optional, e.g. to set CLAUDE_PATH. */
 export function loadEnv(): void {
   const files = [join(app.getPath('userData'), '.env'), ...(app.isPackaged ? [] : [join(app.getAppPath(), '.env')])]
   for (const file of files) {
@@ -15,7 +15,7 @@ export function loadEnv(): void {
       if (match && !process.env[match[1]!]) process.env[match[1]!] = match[2]!.replace(/^["']|["']$/g, '')
     }
   }
-  // App mở từ Finder có PATH rất ngắn.
+  // An app launched from Finder has a very short PATH.
   process.env.PATH = [...new Set([...(process.env.PATH ?? '').split(delimiter), ...EXTRA_PATHS])].join(delimiter)
 }
 
@@ -26,7 +26,7 @@ export function findBinary(name: string, override = ''): string | null {
       accessSync(file, constants.X_OK)
       return file
     } catch {
-      // thử đường dẫn tiếp theo
+      // try the next path
     }
   }
   return null
@@ -40,7 +40,7 @@ export function claudeWorkdir(): string {
   return dir
 }
 
-/** Model AI chạy trên máy. Bản đóng gói dùng model trong thư mục dữ liệu (scripts/install.sh chép sang). */
+/** On-device AI models. The packaged build uses the models in the data folder (scripts/install.sh copies them there). */
 export const modelsDir = () =>
   process.env.MODELS_DIR || (app.isPackaged ? join(app.getPath('userData'), 'models') : join(app.getAppPath(), 'resources/whisper/models'))
 

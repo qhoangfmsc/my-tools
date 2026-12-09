@@ -1,4 +1,4 @@
-/** Thú nhỏ có dáng riêng, không vẽ chung khuôn với chó mèo. Khung 120×100, chân chạm đáy. */
+/** Small animals with their own shapes, not drawn from the same mould as dogs and cats. 120×100 frame, feet touching the bottom. */
 import type { Mood } from '../../shared/pet'
 
 const INK = '#3d2c29'
@@ -116,7 +116,7 @@ function Hamster({ mood }: { mood: Mood }) {
   }
 }
 
-/* ---------- Vẹt ---------- */
+/* ---------- Parrot ---------- */
 
 const GREEN = '#52c06a'
 const GREEN_DARK = '#35934f'

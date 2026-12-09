@@ -6,7 +6,7 @@ import { fingerprint } from './src/core/main/update/fingerprint'
 
 export default defineConfig({
   main: {
-    // Bản đóng gói dùng thông tin này để biết mã nguồn đã có thay đổi mới hay chưa.
+    // The packaged build uses this to tell whether the source has changed.
     define: {
       __BUILD__: JSON.stringify({
         projectDir: __dirname,

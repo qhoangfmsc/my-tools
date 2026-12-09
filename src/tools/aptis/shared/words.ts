@@ -1,26 +1,26 @@
-/** 3000 từ thông dụng (NGSL + học thuật NAWL). Nguồn và giấy phép: data/SOURCES.md. */
+/** 3000 common words (NGSL + academic NAWL). Source and licence: data/SOURCES.md. */
 import data from './data/words.json'
 
 export interface VocabWord {
   w: string
-  /** Các dạng biến đổi: books, booked… */
+  /** Inflected forms: books, booked… */
   f: string[]
-  /** Phiên âm Mỹ. */
+  /** American pronunciation. */
   i?: string
-  /** Nghĩa tiếng Việt, mỗi từ loại cách nhau bằng " · ". */
+  /** Vietnamese meaning, parts of speech separated by " · ". */
   v?: string
-  /** Định nghĩa tiếng Anh đơn giản. */
+  /** Simple English definition. */
   d?: string
   x?: [en: string, vi: string]
-  /** Hai câu ví dụ nữa (cùng từ loại với nghĩa đang học), để đủ ba câu. */
+  /** Two more example sentences (same part of speech as the meaning being learned), to make three. */
   e?: [en: string, vi: string][]
-  /** Động từ: [V1, V2, V3, V-ing]. */
+  /** Verbs: [V1, V2, V3, V-ing]. */
   t?: [string, string, string, string]
-  /** Họ từ: [từ, từ loại, nghĩa]; phần tử đầu là gốc. */
+  /** Word family: [word, part of speech, meaning]; the first element is the root. */
   m?: [word: string, pos: string, vi: string][]
-  /** Từ chức năng (the, of, be…): đã nằm trong bài ngữ pháp. */
+  /** Function words (the, of, be…): already covered in grammar lessons. */
   s?: 1
-  /** Từ học thuật (NAWL), xếp sau mọi từ thông dụng (NGSL). */
+  /** Academic words (NAWL), placed after all common words (NGSL). */
   a?: 1
 }
 
@@ -28,15 +28,16 @@ export const WORDS = data as unknown as VocabWord[]
 export const wordByName = new Map(WORDS.map((w) => [w.w, w]))
 export const wordCard = (word: string) => `v|${word}`
 
-/** Từ học được theo thứ tự thông dụng. */
+/** Words learned in order of frequency. */
 export const LEARNABLE = WORDS.filter((w) => !w.s && w.v)
 export const NEW_WORDS = 10
 
-/** Số ngẫu nhiên lặp lại được theo một chuỗi hạt giống (cùng ngày, cùng buổi thì cùng kết quả). */
+/** Random numbers repeatable from a seed string (same day, same session gives the same result). */
 function seededRandom(seed: string) {
   let h = 1779033703 ^ seed.length
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 3432918353)
-  let a = (h = (h << 13) | (h >>> 19)) >>> 0
+  h = (h << 13) | (h >>> 19)
+  let a = h >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
     let t = Math.imul(a ^ (a >>> 15), a | 1)
@@ -47,12 +48,12 @@ function seededRandom(seed: string) {
 
 export const isLearned = (cards: Record<string, unknown>, word: VocabWord) => wordCard(word.w) in cards
 
-/** Đã đi hết cả kho: từ nay mỗi ngày là 10 từ bất kỳ (ôn lại từ cũ, từ học thuật…). */
+/** The whole store has been covered: from now on each day is 10 arbitrary words (reviewing old words, academic words…). */
 export const wordsExhausted = (cards: Record<string, unknown>) => LEARNABLE.every((w) => isLearned(cards, w))
 
 /**
- * Từ của buổi học: những từ chưa học đầu danh sách theo độ thông dụng. Hết từ chưa học (hoặc chỉ còn lẻ)
- * thì lấy từ bất kỳ trong kho, kể cả từ đã học và từ học thuật; `seed` giữ cho danh sách không đổi trong buổi.
+ * Words of the session: the first unlearned words in the list by frequency. When unlearned words run out (or only a few are left)
+ * take any words from the store, including learned and academic words; `seed` keeps the list unchanged during the session.
  */
 export const nextWords = (cards: Record<string, unknown>, count = NEW_WORDS, seed = '') => {
   const out: VocabWord[] = []
@@ -66,7 +67,7 @@ export const nextWords = (cards: Record<string, unknown>, count = NEW_WORDS, see
   return out
 }
 
-/** Tiến độ kho từ: đã học bao nhiêu trên tổng số, phần thông dụng và phần học thuật riêng. */
+/** Word store progress: how many learned out of the total, with the common and academic parts separate. */
 export function wordProgress(cards: Record<string, { box: number }>) {
   const learned = LEARNABLE.filter((w) => isLearned(cards, w))
   const strong = learned.filter((w) => cards[wordCard(w.w)]!.box >= 3)
@@ -75,7 +76,7 @@ export function wordProgress(cards: Record<string, { box: number }>) {
     total: LEARNABLE.length,
     learned: learned.length,
     left: LEARNABLE.length - learned.length,
-    /** Thẻ đã lên hộp 3 trở lên: nhớ chắc, ôn cách vài ngày. */
+    /** Cards that have reached box 3 or higher: firmly remembered, reviewed every few days. */
     strong: strong.length,
     common: { learned: learned.filter((w) => !w.a).length, total: LEARNABLE.length - academic.length },
     academic: { learned: learned.filter((w) => w.a).length, total: academic.length }
@@ -84,17 +85,17 @@ export function wordProgress(cards: Record<string, { box: number }>) {
 
 export const shortMeaning = (word: VocabWord) => word.v?.split(' · ')[0] ?? ''
 
-/** Tên đầy đủ của từ loại, không viết tắt. */
+/** Full name of the part of speech, not abbreviated. */
 export const POS_NAMES: Record<string, string> = {
   n: 'Noun - danh từ', v: 'Verb - động từ', adj: 'Adjective - tính từ', adv: 'Adverb - trạng từ', prep: 'Preposition - giới từ',
   conj: 'Conjunction - liên từ', pron: 'Pronoun - đại từ', det: 'Determiner - từ hạn định', num: 'Numeral - số từ', intj: 'Interjection - thán từ'
 }
 
-/** Từ loại và nghĩa của từ loại đang học: "(v) thích" -> { pos: 'v', vi: 'thích' }. */
+/** Part of speech and meaning of the one being learned: "(v) like" -> { pos: 'v', vi: <Vietnamese meaning> }. */
 export function mainSense(word: VocabWord) {
   const m = /^\(([a-z]+)\)\s*(.*)$/.exec(word.v?.split(' · ')[0] ?? '')
   return { pos: m?.[1] ?? '', vi: m?.[2] ?? word.v ?? '' }
 }
 
-/** Cả ba câu ví dụ của từ. */
+/** All three example sentences of the word. */
 export const allExamples = (word: VocabWord) => (word.x ? [word.x, ...(word.e ?? [])] : [])

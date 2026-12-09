@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Blocks a commit while the code still has type errors, lint errors or leftovers (unused imports, exports, files, dependencies).
+# The full tests run in `npm run check` (which also runs before every build, package and install).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+npm run check:fast --silent

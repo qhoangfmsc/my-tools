@@ -23,7 +23,7 @@ function StatusIcon({ status }: { status: SongStatus }) {
 }
 
 function Item({ song, text, takes, active, onOpen, onPin, onDelete, deleting }: { song: Song; text: string; takes: number; active: boolean; onOpen: () => void; onPin: () => void; onDelete: () => void; deleting: boolean }) {
-  // Có tên riêng thì xem trước là lời; chưa có tên thì dòng đầu đã làm tên, xem trước từ dòng sau.
+  // With a custom name the preview is the lyrics; with no name the first line served as the name, so preview from the next line.
   const lines = text.split('\n').filter(Boolean)
   const preview = (song.title.trim() ? lines : lines.slice(1)).join(' · ').slice(0, 100)
   return (
@@ -38,7 +38,7 @@ function Item({ song, text, takes, active, onOpen, onPin, onDelete, deleting }: 
   )
 }
 
-/** Kho các bài đã sáng tác: tìm, mở, tạo mới. */
+/** The store of composed songs: search, open, create. */
 export function SongList() {
   const { songs, takes, songId, query, pending, select, set, create, toggleList, save, remove } = useCompose()
   const [only, setOnly] = useState<SongStatus | null>(null)
@@ -52,8 +52,8 @@ export function SongList() {
   const shown = useMemo(() => {
     const q = fold(query.trim())
     const found = songs.filter((s) => (!only || s.status === only) && (!q || fold(`${s.title}\n${texts.get(s.id)}`).includes(q)))
-    // Bài ghim lên đầu; trong cùng nhóm giữ thứ tự mới sửa nhất trước.
-    // Mới tạo nhất lên trước (sửa bài không làm đổi chỗ); bài ghim luôn ở đầu.
+    // Pinned songs on top; within a group the most recently edited first.
+    // Newest created first (editing a song does not move it); pinned songs always on top.
     const byCreated = [...found].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     return [...byCreated.filter((s) => s.pinned), ...byCreated.filter((s) => !s.pinned)]
   }, [songs, texts, query, only])

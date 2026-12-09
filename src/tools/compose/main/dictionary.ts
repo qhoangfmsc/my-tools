@@ -1,9 +1,9 @@
-/** Tra vần trong từ điển có sẵn (chạy tức thì, không tốn lượt gọi AI). Hàm thuần: nhận chữ từ điển vào để test được. */
+/** Looks up rhymes in the built-in dictionary (instant, costs no AI call). Pure functions: takes the dictionary text in so it can be tested. */
 import { rhymesOf } from '../shared/rhyme'
 
 export type RhymeIndex = Map<string, string[]>
 
-/** Mỗi dòng một từ hoặc cụm, đã xếp từ thông dụng đến ít dùng. Gom theo "vần từng tiếng", ví dụ "ây|u". */
+/** One word or phrase per line, ordered from common to rare. Grouped by "syllable rhyme", e.g. "ây|u". */
 export function buildIndex(text: string): RhymeIndex {
   const index: RhymeIndex = new Map()
   for (const word of text.split('\n')) {
@@ -17,7 +17,7 @@ export function buildIndex(text: string): RhymeIndex {
   return index
 }
 
-/** Cụm cùng vần với chữ tô đen; ưu tiên cụm cùng dấu thanh ở mọi tiếng, rồi theo độ thông dụng. */
+/** Phrases rhyming with the highlighted text; prefers phrases with the same tone in every syllable, then by frequency. */
 export function lookupRhymes(index: RhymeIndex, selection: string, limit = 24): string[] {
   const own = rhymesOf(selection)
   if (!own) return []

@@ -1,8 +1,8 @@
-/** Lấy PCM một kênh từ micro (đang chạy) hoặc từ một bản ghi đã xong. */
+/** Gets single-channel PCM from the microphone (running) or from a finished recording. */
 import { SAMPLE_RATE } from '../../shared/audio'
 import workletUrl from './pcm-worklet.js?url&no-inline'
 
-/** AudioContext chạy ở 16 kHz, đã nạp sẵn bộ gom mẫu. Dùng xong nhớ `close()`. */
+/** AudioContext runs at 16 kHz with the sample collector already loaded. Remember to `close()` after use. */
 export async function createPcmContext(sampleRate = SAMPLE_RATE): Promise<AudioContext> {
   const context = new AudioContext({ sampleRate })
   await context.audioWorklet.addModule(new URL(workletUrl, document.baseURI).href)
@@ -10,18 +10,18 @@ export async function createPcmContext(sampleRate = SAMPLE_RATE): Promise<AudioC
   return context
 }
 
-/** Cứ mỗi khối 2048 mẫu của `stream` thì gọi `onBlock`. `context` lấy từ `createPcmContext`. */
+/** Calls `onBlock` for every 2048-sample block of `stream`. `context` comes from `createPcmContext`. */
 export function tapPcm(context: AudioContext, stream: MediaStream, onBlock: (samples: Float32Array) => void): void {
   const node = new AudioWorkletNode(context, 'pcm', { channelCount: 1, channelCountMode: 'explicit' })
   node.port.onmessage = (event: MessageEvent<Float32Array>) => onBlock(event.data)
   context.createMediaStreamSource(stream).connect(node)
-  // Nối ra đích qua gain 0 để worklet được chạy mà không phát lại tiếng.
+  // Connected to the destination through a gain of 0 so the worklet runs without playing the sound back.
   const mute = context.createGain()
   mute.gain.value = 0
   node.connect(mute).connect(context.destination)
 }
 
-/** Đổi bản ghi của trình duyệt (webm…) sang PCM một kênh, ví dụ để đưa cho Whisper. */
+/** Converts a browser recording (webm…) to single-channel PCM, e.g. to hand to Whisper. */
 export async function decodePcm(blob: Blob, sampleRate = SAMPLE_RATE): Promise<Float32Array> {
   const context = new AudioContext()
   try {

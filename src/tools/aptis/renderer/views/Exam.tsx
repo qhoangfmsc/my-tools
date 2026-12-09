@@ -1,4 +1,4 @@
-/** Luyện thi: chỉ có đề thi, đủ năm phần của Aptis General. */
+/** Exam practice: only exam sets, all five parts of Aptis General. */
 import { BookOpenText, Check, Headphones, ListChecks, LoaderCircle, Mic, PenLine, Plus, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { reportError } from '../../../../core/renderer/store'
@@ -29,7 +29,7 @@ export function Paper({ skill, id }: { skill: Skill4; id: string }) {
   return <Speaking key={data.id} data={data as PaperSets['speaking'][number]} />
 }
 
-// Soạn đề mất vài phút: đổi màn rồi quay lại vẫn thấy đang soạn.
+// Generating a set takes a few minutes: switching screens and returning still shows it is generating.
 const composing = new Set<Skill4>()
 
 function NewPaper({ skill }: { skill: Skill4 }) {

@@ -1,11 +1,11 @@
 import { ipcRenderer } from 'electron'
-import { call, subscribe } from '../../core/preload/bridge'
+import { subscribe, toolInvoke } from '../../core/preload/bridge'
 import { toolChannel } from '../../core/shared/tool'
 import { voiceAssistant } from './info'
 import type { VoiceApi } from './shared/api'
 
 const channel = (name: string) => toolChannel(voiceAssistant.id, name)
-const invoke = (name: string, ...args: unknown[]) => call(channel(name), ...args)
+const invoke = toolInvoke(voiceAssistant.id)
 
 export const voiceBridge: VoiceApi = {
   sessions: {

@@ -78,7 +78,7 @@ export function Screen() {
     <>
       <AppHeader title="Nhân vật" />
       {wide ? (
-        // Hình đứng yên bên trái để vừa kéo thanh vừa nhìn nhân vật.
+        // The picture stays fixed on the left so you can drag the slider and watch the character at once.
         <div className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 gap-2 text-[13px]">
           <div className="sheet scroll min-h-0">{stage}</div>
           <div className="sheet scroll min-h-0">{options}</div>

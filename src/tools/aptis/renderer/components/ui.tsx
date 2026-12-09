@@ -20,7 +20,7 @@ export function Say({ text, size = 15, label, slow }: { text: string; size?: num
   )
 }
 
-/** Chữ giữa **hai sao** được in đậm. */
+/** Text between **two asterisks** is printed bold. */
 export const Rich = ({ text }: { text: string }) => <>{text.split('**').map((part, i) => (i % 2 ? <b key={i} className="text-brand">{part}</b> : part))}</>
 
 export function Bar({ value, max, label }: { value: number; max: number; label: string }) {
@@ -39,13 +39,13 @@ export function Back({ onClick, children }: { onClick: () => void; children: Rea
   )
 }
 
-/** Nút nghĩa tiếng Việt ẩn sẵn: tự nghĩ trước rồi mới xem. */
+/** The Vietnamese meaning button is hidden by default: think of it yourself first, then look. */
 export function Reveal({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return open ? <>{children}</> : <button type="button" className="chip" onClick={() => setOpen(true)}>{label}</button>
 }
 
-/** Hình ghi nhớ cho thì: trục quá khứ – bây giờ – tương lai. */
+/** Memory diagram for tenses: a past – now – future axis. */
 export function TimeAxis({ items }: { items: Timeline[] }) {
   return (
     <div className="space-y-2 rounded-[20px] bg-petal p-3">
@@ -69,12 +69,12 @@ export function TimeAxis({ items }: { items: Timeline[] }) {
   )
 }
 
-/** Đổi số giây thì gắn lại component bằng `key`. */
+/** When the number of seconds changes, remount the component using `key`. */
 export function useCountdown(seconds: number, running: boolean, onEnd: () => void) {
   const [left, setLeft] = useState(seconds)
   useEffect(() => {
     if (!running) return
-    // Tính theo giờ thật, không đếm số lần tick, nên cửa sổ bị ẩn vẫn đúng.
+    // Computed from real time, not by counting ticks, so it stays right when the window is hidden.
     const end = Date.now() + left * 1000
     const timer = setInterval(() => setLeft(Math.max(0, Math.round((end - Date.now()) / 1000))), 250)
     return () => clearInterval(timer)

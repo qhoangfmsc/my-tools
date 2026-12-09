@@ -1,24 +1,24 @@
-/** Nhạc nền: phát lần lượt cả danh sách (hoặc lặp một bài đã chọn) khi đang ở màn vườn; ẩn cửa sổ hay sang mini app khác thì dừng. */
+/** Background music: plays the whole list in turn (or loops a chosen track) while on the garden screen; hiding the window or switching mini app stops it. */
 import { useEffect } from 'react'
 import { core } from '../../../core/renderer/api'
 import { useGarden } from './store'
 
-// Không nhúng thẳng vào mã (`no-inline`): chính sách bảo mật của trang chặn âm thanh dạng data:.
+// Not embedded straight into the code (`no-inline`): the page's security policy blocks data: audio.
 const files = import.meta.glob<string>('./assets/music/*.{mp3,m4a,ogg,wav}', { eager: true, query: '?url&no-inline', import: 'default' })
 
 export const TRACKS = Object.entries(files).map(([path, url]) => ({ name: path.split('/').at(-1)!.replace(/\.\w+$/, ''), url }))
 
 export function Music() {
-  const { music, track, volume } = useGarden((s) => s.options)
+  const { music, track } = useGarden((s) => s.options)
   useEffect(() => {
     if (!music || !TRACKS.length) return
     const chosen = TRACKS.findIndex((t) => t.name === track)
     let at = Math.max(chosen, 0)
     const audio = new Audio(TRACKS[at]!.url)
-    // Chọn một bài, hoặc chỉ có một bài, thì lặp tại chỗ; không thì hết bài này sang bài kế.
+    // Choosing one track, or having only one, loops in place; otherwise at the end of a track go to the next.
     audio.loop = chosen >= 0 || TRACKS.length === 1
     audio.volume = useGarden.getState().options.volume
-    const play = () => void audio.play().catch((error) => console.error('Không phát được nhạc nền', error))
+    const play = () => void audio.play().catch((error) => console.error('Could not play the background music', error))
     play()
     audio.onended = () => {
       at = (at + 1) % TRACKS.length
@@ -30,7 +30,7 @@ export function Music() {
       if (!event.shown) audio.pause()
       else if (audio.paused) play()
     })
-    // Kéo thanh âm lượng thì đổi ngay, không phát lại từ đầu.
+    // Dragging the volume bar changes it immediately, without replaying from the start.
     const offVolume = useGarden.subscribe((state) => (audio.volume = state.options.volume))
     return () => {
       offWindow()

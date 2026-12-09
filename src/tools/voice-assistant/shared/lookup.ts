@@ -1,7 +1,7 @@
 export const LOOKUP_MAX = { term: 200, sentence: 1000 } as const
 
 export interface LookupResult {
-  /** Mã ngôn ngữ của chữ được tra ("en", "ja"…), dùng để chọn giọng đọc. */
+  /** Language code of the looked-up text ("en", "ja"…), used to choose a reading voice. */
   language: string
   phonetic: string
   meaning: string

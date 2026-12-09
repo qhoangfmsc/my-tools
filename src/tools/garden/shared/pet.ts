@@ -1,14 +1,14 @@
-/** Thú cưng làm gì tuỳ buổi trong ngày; trời mưa hay tuyết thì ngồi ngắm. */
+/** What the pet does depends on the time of day; when it rains or snows it sits and watches. */
 import type { Period, Sky } from './weather'
 
-/** `sit` chỉ dùng để xem trước trong tiệm. */
+/** `sit` is only used for the preview in the shop. */
 export type Mood = 'sleep' | 'eat' | 'play' | 'groom' | 'watch' | 'sit'
 
 const BY_PERIOD: Record<Period, Mood> = { morning: 'play', noon: 'eat', afternoon: 'groom', night: 'sleep' }
 
 export const petMood = (period: Period, sky: Sky): Mood => (sky === 'rain' || sky === 'storm' || sky === 'snow' ? 'watch' : BY_PERIOD[period])
 
-export const MOOD_NAMES: Record<Mood, string> = {
+const MOOD_NAMES: Record<Mood, string> = {
   sleep: 'đang ngủ', eat: 'đang ăn', play: 'đang chơi bóng', groom: 'đang rửa mặt', watch: 'đang ngắm mưa', sit: 'đang ngồi'
 }
 

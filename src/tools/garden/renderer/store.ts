@@ -11,22 +11,22 @@ export type PopupName = 'checkin' | 'wheel' | 'shop' | 'album' | 'bag' | 'weathe
 interface State {
   garden: Garden
   options: Options
-  /** Đổi tuỳ chỉnh: hiện ngay rồi mới lưu. */
+  /** Changing a customisation: shows at once then saves. */
   change(patch: Partial<Options>): Promise<void>
-  /** Cửa sổ nhỏ đang mở trên màn game. */
+  /** The small window open over the game screen. */
   popup: PopupName | null
-  /** Quà đang khoe. */
+  /** The gift being shown off. */
   loot: Loot | null
   forecast: Forecast | null
   weatherError: string
   loading: boolean
   init(): Promise<void>
   open(popup: PopupName | null): void
-  /** Trả về trạng thái mới, hoặc null khi không làm được. Có quà thì khoe, trừ khi `quiet`. */
+  /** Returns the new state, or null when it cannot be done. If there is a gift show it, unless `quiet`. */
   act(action: Action, quiet?: boolean): Promise<Garden | null>
   show(loot: Loot | null): void
   loadWeather(fresh?: boolean): Promise<void>
-  /** Chọn thành phố, hoặc HERE để dò vị trí hiện tại. */
+  /** Choose a city, or HERE to detect the current location. */
   chooseCity(city: string): Promise<void>
 }
 
@@ -41,11 +41,11 @@ export const useGarden = create<State>((set, get) => ({
 
   async init() {
     const [garden, options] = await Promise.all([api.state.get(), api.options.get()])
-    // Lần đầu vào vườn thì có quà là cây đầu tiên.
+    // The first time entering the garden, the gift is the first plant.
     set({ garden, options, loot: garden.loot })
-    // Chăm cây từ widget thì màn vườn cũng đổi theo, có quà (lên cấp) thì khoe.
+    // Caring for the plant from the widget also changes the garden screen, and a gift (level-up) is shown off.
     api.onChange((next) => set({ garden: next, ...(next.loot ? { loot: next.loot } : {}) }))
-    // Không chờ: mất mạng thì vườn vẫn mở được.
+    // Do not wait: with no network the garden still opens.
     void get().loadWeather()
   },
 
@@ -77,7 +77,7 @@ export const useGarden = create<State>((set, get) => ({
     set({ loading: true, weatherError: '' })
     try {
       const forecast = await api.weather.get(fresh)
-      // Đổi thành phố giữa chừng thì bỏ kết quả cũ.
+      // Changing city midway drops the old result.
       if (forecast.city === get().garden.city) set({ forecast, loading: false })
     } catch (error) {
       if (city === get().garden.city) set({ weatherError: errorText(error), loading: false })
@@ -99,7 +99,7 @@ export const useGarden = create<State>((set, get) => ({
   }
 }))
 
-/** Giờ thật, nhảy từng giây để đếm ngược và đồng hồ chạy. */
+/** Real time, ticking every second for the countdown and the clock to run. */
 export function useNow(): number {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {

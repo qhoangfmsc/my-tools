@@ -1,6 +1,6 @@
 /**
- * Chậu là món sưu tầm thứ hai sau cây: có bậc hiếm, cấp, và từ Rare trở lên có một hiệu ứng riêng.
- * Chỉ chậu đang dùng mới cho hiệu ứng.
+ * Pots are the second collectible after plants: they have a rarity tier, a level, and from Rare up a unique effect.
+ * Only the pot in use gives its effect.
  */
 import { BASIC_ODDS, type Odds, type Rarity, rollRarity } from './catalog'
 
@@ -9,12 +9,12 @@ export type PotStat = 'gold' | 'xp' | 'seed' | 'water' | 'gems'
 export interface PotInfo {
   rarity: Rarity
   stat?: PotStat
-  /** Sức của hiệu ứng ở cấp 1 (%). */
+  /** Strength of the effect at level 1 (%). */
   base?: number
 }
 
-/** Mỗi cấp chậu cộng thêm chừng này (%). */
-export const POT_STEP = 0.1
+/** Each pot level adds this much (%). */
+const POT_STEP = 0.1
 
 export const POTS: Record<string, PotInfo> = {
   'pot-clay': { rarity: 'common' },
@@ -33,7 +33,7 @@ export const POTS: Record<string, PotInfo> = {
 
 const percent = (value: number) => `${value.toLocaleString('vi-VN')}%`
 
-export const POT_STATS: Record<PotStat, { icon: string; text: (value: number) => string }> = {
+const POT_STATS: Record<PotStat, { icon: string; text: (value: number) => string }> = {
   gold: { icon: '🪙', text: (v) => `+${percent(v)} vàng khi thu hoạch` },
   xp: { icon: '⭐', text: (v) => `+${percent(v)} kinh nghiệm` },
   seed: { icon: '🌱', text: (v) => `+${percent(v)} cơ hội rơi hạt` },
@@ -41,7 +41,7 @@ export const POT_STATS: Record<PotStat, { icon: string; text: (value: number) =>
   gems: { icon: '💎', text: (v) => `${percent(v)} được gấp đôi kim cương` }
 }
 
-/** Có chậu lần đầu là cấp 1; lên cấp 2 cần thêm 2 cái, lên cấp 3 thêm 3 cái, cứ thế. */
+/** Owning a pot the first time is level 1; level 2 needs 2 more copies, level 3 needs 3 more, and so on. */
 export function potLevel(copies: number) {
   let level = copies > 0 ? 1 : 0
   let into = Math.max(0, copies - 1)
@@ -49,10 +49,10 @@ export function potLevel(copies: number) {
   return { level, into, need: level + 1 }
 }
 
-/** Sức hiệu ứng (%) của một chậu khi có `copies` cái; 0 nếu chậu không có hiệu ứng. */
+/** Effect strength (%) of a pot when you have `copies` of it; 0 if the pot has no effect. */
 export function potPower(id: string, copies: number): number {
   const base = POTS[id]?.base
-  // Làm tròn một số lẻ để 5 + 0,1 × 2 không thành 5,200000000000001.
+  // Rounds a decimal so 5 + 0.1 × 2 does not become 5.200000000000001.
   return base ? Math.round((base + POT_STEP * Math.max(0, potLevel(copies).level - 1)) * 10) / 10 : 0
 }
 
@@ -66,7 +66,7 @@ export function pickPot(rarity: Rarity, random: () => number): string {
   return kinds[Math.floor(random() * kinds.length)]!
 }
 
-/** Chậu ngẫu nhiên: chọn bậc theo tỉ lệ, rồi chọn đều trong các chậu cùng bậc. */
+/** A random pot: pick the tier by odds, then pick evenly among pots of the same tier. */
 export function rollPot(random: () => number, odds: Odds = BASIC_ODDS): string {
   return pickPot(rollRarity(random, odds), random)
 }

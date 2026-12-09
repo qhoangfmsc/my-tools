@@ -5,12 +5,12 @@ import { useCore } from '../store'
 import { SCENES } from './effects'
 import { GlobeLogo } from './GlobeLogo'
 
-/** Đầu trang chủ: cảnh theo hiệu ứng đang chọn và Globe hỏi thăm. Bấm vào Globe để nó đáp lại và hỏi câu khác. */
-export function Scenery({ effect }: { /** Xem trước một hiệu ứng khác hiệu ứng đang dùng. */ effect?: Effect }) {
+/** Top of the home page: the scene for the chosen effect and the Globe greeting. Click the Globe and it answers and asks another question. */
+export function Scenery({ effect }: { /** Previews an effect other than the one in use. */ effect?: Effect }) {
   const selected = useCore((s) => s.settings.effect)
   const scene = SCENES[effect ?? selected]
   const [question, setQuestion] = useState(() => nextQuestion())
-  // Bấm vào: Globe nhô lên, cười tít mắt một lát rồi trở lại bình thường.
+  // On click: the Globe pops up, squeezes its eyes shut smiling for a moment, then returns to normal.
   const [happy, setHappy] = useState(false)
   const calm = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(calm.current), [])

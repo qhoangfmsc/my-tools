@@ -1,4 +1,4 @@
-/** Học từng bước: mỗi màn một việc, có dòng "việc của bạn" nói rõ phải làm gì. Không có câu chấm điểm trong lúc học. */
+/** Step-by-step study: one thing per screen, with a "your task" line saying exactly what to do. No graded questions while studying. */
 import { ArrowRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Lesson } from '../../../shared/content'
@@ -12,10 +12,10 @@ import { WordCard } from '../WordCard'
 import { Pairs, PlayAll, Pattern, Script } from './parts'
 import { posTone, Rows, Tree, WordGrid } from './Reading'
 
-// Rời bài giữa chừng rồi quay lại thì đúng thẻ đang xem.
+// Leaving the lesson midway and coming back lands on the card being viewed.
 const places = new Map<string, number>()
 
-/** `start` và `onStep`: bước đã lưu và nơi lưu bước mới, để tắt giữa chừng rồi vẫn học tiếp đúng chỗ. */
+/** `start` and `onStep`: the saved step and where to save a new step, so quitting midway still lets study resume at the same place. */
 export function Guided({ lesson, memo, onDone, doneLabel = 'Xong phần học', start, onStep }: { lesson: Lesson; memo: string; onDone: () => void; doneLabel?: string; start?: number; onStep?: (at: number) => void }) {
   const specs = useMemo(() => guidePlan(lesson), [lesson])
   const [at, setAt] = useState(() => Math.min(places.get(memo) ?? start ?? 0, specs.length - 1))
@@ -126,7 +126,7 @@ function Members({ members }: { members: Member[] }) {
   )
 }
 
-/** Tự nói trước, rồi mới xem câu mẫu để so. */
+/** Say it yourself first, then look at the model sentence to compare. */
 function Try({ prompt, listen, sample, say }: { prompt: string; listen?: string; sample: string; say: string }) {
   const [shown, setShown] = useState(false)
   return (

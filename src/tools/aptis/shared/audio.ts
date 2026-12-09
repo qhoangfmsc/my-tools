@@ -1,2 +1,2 @@
-/** Dài nhất một lần ghi âm được nhận để chép lời. */
+/** Longest single recording accepted for transcription. */
 export const MAX_SECONDS = 180

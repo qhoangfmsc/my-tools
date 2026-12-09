@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { z } from 'zod'
 import { LAN_PORT, LAN_SETTINGS_KEY, cleanName, type LanHostEvent, type LanMessage, type LanRoom, type LanShareInfo, type LanShareView, type LanStatus } from '../../shared/lan'
+import type { ShareKind } from '../../shared/share-cards'
 import { SettingsStore } from '../database/settings-store'
 import { LanHub } from './hub'
 import { clientMac, readNetworks } from './network'
@@ -8,10 +9,10 @@ import type { LanShareHandler } from './share'
 import { prismaLanStore } from './store'
 
 export { ShareDenied } from './share'
-export type { LanShareHandler, ShareContext, ShareDevice } from './share'
+export type {  ShareContext,  } from './share'
 
-export interface LanSettings {
-  /** Máy chủ tự chạy lại khi mở app, miễn là lần trước đang bật. */
+interface LanSettings {
+  /** The server restarts itself when the app opens, provided it was on last time. */
   enabled: boolean
   port: number
   hostName: string
@@ -20,10 +21,10 @@ export interface LanSettings {
 const DEFAULT_SETTINGS: LanSettings = { enabled: false, port: LAN_PORT, hostName: 'Chủ phòng' }
 const schema = z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65_000), hostName: z.string().min(1).max(60) })
 
-/** Các mạng được đọc lại chừng này một lần để biết máy đã đổi Wi‑Fi. */
+/** Networks are re-read this often to notice that the machine changed Wi‑Fi. */
 const NETWORK_REFRESH_MS = 15_000
 
-/** Phần của máy chủ phòng mà mini app được dùng (qua `ToolContext.lan`). */
+/** The part of the room server that mini apps may use (via `ToolContext.lan`). */
 export interface Lan {
   status(): LanStatus
   start(): Promise<LanStatus>
@@ -35,19 +36,19 @@ export interface Lan {
   kick(roomId: string, memberId: string): void
   block(memberId: string): Promise<void>
   unblock(memberId: string): Promise<void>
-  /** Các phòng đang kết nối, vào được ngay. */
+  /** Rooms currently connected and immediately joinable. */
   onlineRooms(): LanRoom[]
-  /** Đăng ký cách xử lý một loại chia sẻ (gọi lúc khởi động, để link cũ còn mở được). Trả về hàm huỷ. */
+  /** Registers how to handle one kind of share (call it at startup so old links keep opening). Returns an unregister function. */
   registerShare(handler: LanShareHandler): () => void
-  /** Chia sẻ vào một phòng đang kết nối và đăng thẻ mời vào chat. Chia sẻ lại thì giữ link cũ. */
-  shareTo(roomId: string, part: { kind: string; title: string; key?: string }): Promise<LanShareInfo>
+  /** Shares into a connected room and posts an invite card in the chat. Sharing again keeps the old link. */
+  shareTo(roomId: string, part: { kind: ShareKind; title: string; key?: string }): Promise<LanShareInfo>
   unshare(shareId: string): Promise<void>
   shares(kind?: string): LanShareView[]
   subscribe(listener: (event: LanHostEvent) => void): () => void
 }
 
 export interface LanHost extends Lan {
-  /** Nạp dữ liệu, đọc mạng và tự bật lại nếu lần trước đang bật. */
+  /** Loads data, reads networks and turns itself back on if it was on last time. */
   init(): Promise<void>
   dispose(): void
 }
@@ -57,7 +58,7 @@ export function createLan(): LanHost {
   const listeners = new Set<(event: LanHostEvent) => void>()
   const hub = new LanHub({
     store: prismaLanStore(),
-    // Tệp web nằm cạnh giao diện chính (out/renderer), cả khi đã đóng gói.
+    // The web files sit next to the main UI (out/renderer), also when packaged.
     webRoot: join(import.meta.dirname, '../renderer'),
     hostName: () => settings.current.hostName,
     resolveMac: clientMac,
@@ -79,7 +80,7 @@ export function createLan(): LanHost {
     try {
       await hub.start(settings.current.port)
     } catch {
-      // Lý do nằm trong status().error để giao diện hiện ra.
+      // The reason is in status().error so the UI can show it.
     }
     if (!timer) {
       timer = setInterval(() => void refreshNetworks().catch(() => {}), NETWORK_REFRESH_MS)
@@ -92,7 +93,7 @@ export function createLan(): LanHost {
   return {
     async init() {
       await Promise.all([settings.load(), hub.load()])
-      // Chưa bật máy chủ thì chưa cần đọc mạng, nên mở app không tốn thêm gì.
+      // While the server is off there is no need to read networks, so opening the app costs nothing extra.
       if (settings.current.enabled) await start()
     },
     status: () => hub.status(),

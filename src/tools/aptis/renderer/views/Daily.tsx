@@ -1,7 +1,7 @@
 /**
- * Học bài mới: học từng bước các nội dung nhỏ (xen 10 từ mới). Học xong nội dung nào là tick "đã học"
- * và vào sổ ôn ngay; dừng giữa chừng lúc nào cũng được, nội dung dở được nhớ bước để học tiếp.
- * Bài tập ở cuối buổi chỉ hỏi những nội dung đã học: mỗi chặng một lượt, cuối cùng trộn lại.
+ * Learn new material: study small pieces step by step (with 10 new words mixed in). Finishing a piece ticks "learned"
+ * and puts it into the review book at once; stopping midway is allowed any time, and a half-done piece remembers its step so you can continue.
+ * The exercises at the end of the session only ask what has been learned: one round per stage, finally mixed together.
  */
 import { ArrowRight, Check, Circle, LoaderCircle, Pause, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -21,7 +21,7 @@ import { Guided } from './lesson/Guided'
 import { Drill, QUICK, quickStep, type Run } from './lesson/steps'
 import { WordsLearn, WordsQuiz } from './Words'
 
-/** Một chặng của buổi: một chương, hoặc `null` là chặng từ mới. */
+/** One stage of the session: a chapter, or `null` is the new-words stage. */
 type Leg = string | null
 
 type Item =
@@ -32,15 +32,15 @@ type Item =
   | { kind: 'break'; key: string; leg: number }
   | { kind: 'mix'; key: string }
 
-// Rời buổi học giữa chừng rồi quay lại thì đúng chỗ cũ.
+// Leaving the session midway and coming back lands on the same spot.
 const places = new Map<string, string>()
 
 function build(chapters: string[], withWords: boolean): { legs: Leg[]; items: Item[] } {
-  // Chặng từ mới chen sau chương đầu cho đổi món.
+  // The new-words stage is slipped in after the first chapter for variety.
   const legs: Leg[] = withWords ? [chapters[0]!, null, ...chapters.slice(1)] : chapters
   const name = (id: Leg) => id ?? 'từ'
   const items: Item[] = [
-    // Học xong mỗi nội dung có một màn xác nhận đã tick, cũng là chỗ tiện để dừng.
+    // After each piece there is a confirmation screen that it was ticked, also a convenient place to stop.
     ...legs.flatMap((id, leg): Item[] => [{ kind: 'learn', key: `${name(id)}:học`, leg }, ...(leg + 1 < legs.length ? [{ kind: 'saved' as const, key: `${name(id)}:đã học`, leg }] : [])]),
     { kind: 'gate', key: 'gate' },
     ...legs.flatMap((id, leg): Item[] => [{ kind: 'drill', key: `${name(id)}:bài tập`, leg }, ...(id ? [{ kind: 'break' as const, key: `${id}:nghỉ`, leg }] : [])]),
@@ -58,7 +58,7 @@ const learnedLessons = (lessons: Lesson[]) => lessons.filter((l) => legDone(l.id
 
 export function Daily() {
   const { progress, today, open, act, composeMix } = useAptis()
-  // Danh sách chặng giữ nguyên suốt buổi, kể cả khi đã tick.
+  // The list of stages stays the same throughout the session, even after ticking.
   const [session] = useState(() => useAptis.getState().progress.session!)
   const lessons = useMemo(() => session.chapters.map((id) => lessonById.get(id)!), [session])
   const { legs, items } = useMemo(() => build(session.chapters, session.round === 1), [session])
@@ -67,14 +67,14 @@ export function Daily() {
   const [at, setAt] = useState(() => {
     const { progress: now, today: day } = useAptis.getState()
     const saved = places.get(id)
-    // Còn phần chưa xong thì mở lại đúng phần đó thay vì bảng tổng kết.
+    // If part is unfinished, reopen exactly that part instead of the summary.
     if (saved === 'end' && sessionFinished(now, day)) return items.length
     const found = items.findIndex((i) => i.key === saved)
     if (found >= 0) return found
-    // Còn nội dung chưa học: vào học nội dung đầu tiên (nội dung dở sẽ mở lại đúng bước đã lưu).
+    // There is still unlearned content: go study the first piece (a half-done piece reopens at the saved step).
     const todo = legs.findIndex((leg) => !legDone(leg))
     if (todo >= 0) return items.findIndex((i) => i.kind === 'learn' && i.leg === todo)
-    // Học hết rồi: chương nào chưa làm bài tập thì làm tiếp, không còn thì tổng kết.
+    // Everything learned: do the exercises of any chapter without them yet, or else summarise.
     const undrilled = legs.findIndex((leg) => leg !== null && !now.parts[leg]?.includes(QUICK))
     return undrilled < 0 ? items.length : items.findIndex((i) => i.kind === 'drill' && i.leg === undrilled)
   })
@@ -85,14 +85,14 @@ export function Daily() {
     setPausing(false)
     setAt(next)
   }
-  /** Bài tập chỉ hỏi nội dung đã học: bỏ qua chặng chưa học (dừng sớm) và bài trộn khi chưa có chương nào. */
+  /** Exercises only ask learned content: skip stages not yet learned (stopped early) and the mixed set when no chapter exists yet. */
   const skippable = (item: Item | undefined) => !!item && (((item.kind === 'drill' || item.kind === 'break') && !legDone(legs[item.leg]!)) || (item.kind === 'mix' && !learnedLessons(lessons).length))
   const after = (from: number) => {
     let i = from
     while (skippable(items[i])) i++
     return i
   }
-  // Soạn câu trộn ngay từ đầu buổi, tới cuối là có sẵn.
+  // Generate the mixed questions right at the start of the session so they are ready by the end.
   useEffect(() => {
     composeMix(lessons).catch(() => {})
   }, [id])
@@ -105,19 +105,19 @@ export function Daily() {
   const label = !item ? 'Tổng kết' : item.kind === 'gate' ? 'Chuẩn bị làm bài tập' : item.kind === 'mix' ? 'Bài tập cuối: trộn lại cho nhớ' : item.kind === 'saved' ? 'Đã tick “đã học”'
     : `${item.kind === 'learn' ? 'Học' : 'Bài tập'} · ${topicTitle}`
 
-  /** Xong bài tập gọn của chương thì lưu điểm (chương đã tick từ lúc học xong). */
+  /** After the chapter's short exercise, save the score (the chapter was ticked when study finished). */
   const record = async (chapter: Lesson, results: Outcome[]) => {
     const counted = results.filter((r) => r.cards.length)
     await act({ type: 'part', id: chapter.id, part: QUICK, ...(counted.length ? { correct: counted.filter((r) => r.ok).length, total: counted.length } : {}) })
   }
-  /** Học xong một nội dung: tick "đã học" và đưa vào sổ ôn ngay, không đợi tới cuối buổi. */
+  /** After finishing a piece: tick "learned" and put it into the review book at once, without waiting for the end of the session. */
   const learned = async (chapter: Lesson) => {
     await act({ type: 'lesson', id: chapter.id, done: true, cards: chapterCards(chapter), minutes: segmentMinutes(chapter) })
     go(at + 1)
   }
   const next = () => go(after(at + 1))
   const plain: Run = { next, record: () => {} }
-  // Pill của chặng dẫn tới phần học hoặc phần bài tập, tuỳ đang ở giai đoạn nào.
+  // The stage pill leads to the study part or the exercise part, depending on the current phase.
   const jump = (leg: number) => go(items.findIndex((x) => (at >= gateAt && gateAt >= 0 && legDone(legs[leg]!) ? x.kind === 'drill' : x.kind === 'learn') && 'leg' in x && x.leg === leg))
   const quick = lesson ? quickStep(lesson) : null
 
@@ -166,7 +166,7 @@ export function Daily() {
 
 const Fill = ({ children }: { children: React.ReactNode }) => <div className="flex min-h-0 flex-1 flex-col">{children}</div>
 
-/** Vừa học xong một nội dung: đã tick, Globe khen; học tiếp hoặc dừng ở đây đều được. */
+/** Just finished a piece: it is ticked, Globe praises; continuing or stopping here are both fine. */
 function Saved({ legs, at, onNext, onStop }: { legs: Leg[]; at: number; onNext: () => void; onStop: () => void }) {
   const progress = useAptis((s) => s.progress)
   const today = useAptis((s) => s.today)
@@ -186,7 +186,7 @@ function Saved({ legs, at, onNext, onStop }: { legs: Leg[]; at: number; onNext: 
   )
 }
 
-/** Dừng sớm: cho thấy nội dung nào đã tick, nội dung nào để dành, rồi chọn học tiếp, làm bài tập phần đã học hoặc nghỉ. */
+/** Stopped early: shows which pieces are ticked and which are saved for later, then choose to continue, do exercises for the learned part, or rest. */
 function Pausing({ legs, drilling, onBack, onExercises, onStop }: { legs: Leg[]; drilling: boolean; onBack: () => void; onExercises: () => void; onStop: () => void }) {
   const progress = useAptis((s) => s.progress)
   const today = useAptis((s) => s.today)
@@ -214,7 +214,7 @@ function Pausing({ legs, drilling, onBack, onExercises, onStop }: { legs: Leg[];
   )
 }
 
-/** Học xong các bước: Globe báo sắp tới bài tập cuối buổi. */
+/** Finished the steps: Globe announces the end-of-session exercises are coming. */
 function Gate({ onNext, onRest }: { onNext: () => void; onRest: () => void }) {
   const [beat] = useState(gate)
   useEffect(() => narrate(beat), [])
@@ -228,7 +228,7 @@ function Gate({ onNext, onRest }: { onNext: () => void; onRest: () => void }) {
   )
 }
 
-/** Giờ nghỉ giữa hai chặng: khen, cho thấy bài đã đầy tới đâu, mời đổi sang chủ đề kế. */
+/** Break between two stages: praise, show how full the lesson is, invite to switch to the next topic. */
 function Break({ lesson, at, after, onNext, onRest }: { lesson: Lesson; at: number; after?: string; onNext: () => void; onRest: () => void }) {
   const progress = useAptis((s) => s.progress)
   const topic = topicOf(lesson.id)
@@ -255,7 +255,7 @@ function Break({ lesson, at, after, onNext, onRest }: { lesson: Lesson; at: numb
   )
 }
 
-/** Câu trộn: ưu tiên câu AI vừa soạn; chưa kịp thì không bắt chờ. */
+/** Mixed question: prefers the AI question just generated; if not ready, do not make the user wait. */
 function Mix({ lessons, run }: { lessons: Lesson[]; run: Run }) {
   const composeMix = useAptis((s) => s.composeMix)
   const [questions, setQuestions] = useState<Question[]>()

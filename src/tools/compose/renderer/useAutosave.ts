@@ -6,8 +6,8 @@ import { useCompose } from './store'
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 
 /**
- * Tự lưu bài đang soạn: gom thay đổi, lưu sau 0,7 giây ngừng gõ, lưu tiếp khi rời cửa sổ hoặc rời bài.
- * Các lần lưu nối đuôi nhau nên không bao giờ ghi đè bản mới bằng bản cũ.
+ * Autosaves the song being composed: batches changes, saves 0.7 seconds after typing stops, saves again when leaving the window or the song.
+ * Saves queue up one after another so an old version never overwrites a new one.
  */
 export function useAutosave(id: string) {
   const [state, setState] = useState<SaveState>('idle')
@@ -25,7 +25,7 @@ export function useAutosave(id: string) {
     chain.current = chain.current.then(async () => {
       if (await useCompose.getState().save(id, patch)) setState(Object.keys(pending.current).length ? 'dirty' : 'saved')
       else {
-        // Giữ lại để lần lưu sau (hoặc nút Thử lại) gửi lại, trừ phần đã có bản sửa mới hơn.
+        // Kept so the next save (or the Retry button) sends it again, except for parts that have a newer edit.
         pending.current = { ...patch, ...pending.current }
         setState('error')
       }
@@ -40,7 +40,7 @@ export function useAutosave(id: string) {
     timer.current = setTimeout(() => void flush(), 700)
   }, [flush])
 
-  /** Bỏ phần chưa lưu, dùng khi bài sắp bị xóa. */
+  /** Drops the unsaved part, used when the song is about to be deleted. */
   const discard = useCallback(() => {
     clearTimeout(timer.current)
     pending.current = {}

@@ -5,7 +5,7 @@ import { Popup } from './bits'
 import { Hint } from './Hint'
 import { rewardParts } from './rewards'
 
-/** Số cấp sắp tới được xem trước. */
+/** Number of upcoming levels previewed. */
 const AHEAD = 12
 
 export function Skills() {
@@ -19,7 +19,7 @@ export function Skills() {
     xp: `+${perks.xp * XP_BONUS} mỗi lần thu`
   }
   const skills = skillsUpTo(level + AHEAD)
-  // Vài cấp vừa mở nằm trên, các cấp sắp tới nằm dưới.
+  // A few just-unlocked levels sit on top, upcoming levels below.
   const first = Math.max(2, level - 2)
   return (
     <Popup title="Kinh nghiệm & kỹ năng" tall>

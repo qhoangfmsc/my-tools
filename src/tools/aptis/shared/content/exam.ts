@@ -1,7 +1,7 @@
-/** Đề luyện tự soạn theo định dạng Aptis General. Đây không phải đề thi thật của Hội đồng Anh. */
+/** Hand-written practice sets in the Aptis General format. These are not real British Council exams. */
 import { choices, pairs, type Choice } from './types'
 
-/* ---------- Core: bốn dạng từ vựng ---------- */
+/* ---------- Core: four vocabulary types ---------- */
 
 export const SYNONYMS = pairs(`
   big|large
@@ -44,7 +44,7 @@ export const DEFINITIONS = pairs(`
   a very old building that is damaged|ruin
 `)
 
-/** Phương án nhiễu chọn tay: ghép ngẫu nhiên dễ ra hai đáp án đúng (make/break a promise). */
+/** Distractors chosen by hand: random pairing easily yields two correct answers (make/break a promise). */
 export const COLLOCATIONS = choices(`
   ___ a decision|make|do|work
   ___ homework|do|make|work
@@ -84,10 +84,10 @@ export interface ReadingSet {
   id: string
   title: string
   p1: Choice[]
-  /** Câu đầu là câu mở cho sẵn; các câu viết theo đúng thứ tự. */
+  /** The first sentence is the opening given; the rest are written in the right order. */
   p2: { topic: string; sentences: string[] }
   p3: { topic: string; people: [name: string, text: string][]; statements: [text: string, name: string][] }
-  /** headings[i] là tiêu đề đúng của paragraphs[i]; extra là tiêu đề thừa. */
+  /** headings[i] is the correct heading of paragraphs[i]; extra holds the spare headings. */
   p4: { title: string; headings: string[]; extra: string; paragraphs: string[] }
 }
 
@@ -216,7 +216,7 @@ export const READING: ReadingSet[] = [
   }
 ]
 
-/* ---------- Listening (đọc bằng giọng máy) ---------- */
+/* ---------- Listening (read aloud by machine voice) ---------- */
 
 export interface ListeningSet {
   id: string

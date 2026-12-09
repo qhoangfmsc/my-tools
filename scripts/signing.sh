@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# In ra mã của chứng chỉ ký cố định, tạo mới nếu chưa có.
-# Chữ ký không đổi giữa các bản build nên macOS giữ được quyền micro và âm thanh hệ thống.
+# Prints the id of the fixed signing certificate, creating it if missing.
+# The signature stays the same across builds so macOS keeps the microphone and system audio permissions.
 set -euo pipefail
 CERT="My Tools Local Signing"
 find_identity() { security find-identity -p codesigning | awk -v name="\"$CERT\"" 'index($0, name) { print $2; exit }'; }
 
 if [ -z "$(find_identity)" ]; then
-  echo "Tạo chứng chỉ ký \"$CERT\" trong Keychain đăng nhập…" >&2
+  echo "Creating signing certificate \"$CERT\" in the login Keychain…" >&2
   umask 077
   TMP="$(mktemp -d)"
   trap 'rm -rf "$TMP"' EXIT
@@ -32,5 +32,5 @@ CNF
 fi
 
 IDENTITY="$(find_identity)"
-[ -n "$IDENTITY" ] || { echo "Không tạo được chứng chỉ ký." >&2; exit 1; }
+[ -n "$IDENTITY" ] || { echo "Could not create the signing certificate." >&2; exit 1; }
 echo "$IDENTITY"

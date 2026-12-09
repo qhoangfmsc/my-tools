@@ -16,7 +16,7 @@ export const progressSchema = z.object({
     words: count.optional(), reviewed: z.boolean().optional(), daily: z.array(text).optional(),
     skills: z.partialRecord(skill, z.tuple([count, count])).optional()
   })),
-  // Bản cũ có loại "daily", "placement": đổi sang practice thay vì làm hỏng cả dữ liệu.
+  // The old data has "daily" and "placement" types: convert them to practice instead of breaking all the data.
   history: z.array(z.object({ date: text, kind: kind.catch('practice'), label: text, correct: count, total: count, level })),
   drafts: z.record(text, draft),
   parts: z.record(text, z.array(text)),

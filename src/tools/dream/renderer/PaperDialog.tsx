@@ -1,4 +1,4 @@
-/** Popup chọn màu nền trang: chọn màu, rồi chọn đoạn khung để áp dụng, giống nhạc nền. */
+/** Page background colour picker popup: choose a colour, then choose the frame range to apply it to, like background music. */
 import { Pipette } from 'lucide-react'
 import { DEFAULT_PAPER, paperName, PAPERS } from '../shared/paper'
 import { markersOf } from '../shared/ranges'

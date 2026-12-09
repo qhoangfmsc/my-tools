@@ -1,11 +1,11 @@
-/** Cách xếp kho học cho người tự chọn: sáu ngăn, mỗi bài nằm đúng một ngăn. */
+/** How the library is arranged for self-choosers: six shelves, each lesson on exactly one shelf. */
 import { CORE, COURSE, lessonById, UNITS } from './index'
 import { STAGES, type Lesson } from './types'
 
-export interface Group { title: string; lessons: Lesson[] }
+interface Group { title: string; lessons: Lesson[] }
 export interface Shelf { id: string; emoji: string; title: string; hint: string; groups: Group[] }
 
-/** Phần cơ bản nhất, theo thứ tự nên học. */
+/** The most basic part, in the recommended study order. */
 const BASIC: [title: string, ids: [id: string, emoji: string][]][] = [
   ['Chữ và phát âm', [['alphabet', '🔤'], ['c-spell-name', '📝'], ['c-spell-words', '🔡'], ['ipa', '🗣️'], ['sounds', '👂']]],
   ['Số và thời gian', [['numbers', '🔢'], ['c-age', '🎂'], ['ordinals', '🥇'], ['calendar', '📅'], ['c-date-today', '📆'], ['c-date-any', '🎉'], ['time', '🕖'], ['c-time-routine', '⏰'], ['num-life', '📞'], ['num-parts', '➗']]],

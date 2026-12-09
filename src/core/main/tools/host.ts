@@ -7,7 +7,7 @@ export interface HostDeps {
   onActivity(toolId: string, state: Activity): void
 }
 
-/** Giữ các tool đã mở. Tool sống tới khi thoát app, nên quay về Home không làm dừng việc đang chạy. */
+/** Keeps the tools that were opened. A tool lives until the app quits, so going back Home does not stop work in progress. */
 export class ToolHost {
   readonly activity: Record<string, Activity> = {}
   private readonly opened = new Map<string, Promise<ToolInstance>>()
@@ -27,13 +27,13 @@ export class ToolHost {
         }
       })
       this.opened.set(id, instance)
-      // Lỗi thì lần mở sau thử lại.
+      // On error, the next open tries again.
       instance.catch(() => this.opened.delete(id))
     }
     await instance
   }
 
-  /** Mức bận cao nhất trong tất cả tool. */
+  /** The highest busy level among all tools. */
   get busiest(): Activity {
     const states = Object.values(this.activity)
     return states.includes('recording') ? 'recording' : states.includes('processing') ? 'processing' : 'idle'

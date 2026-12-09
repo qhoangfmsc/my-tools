@@ -1,36 +1,36 @@
 /**
- * Dữ liệu cho widget macOS. Widget không biết luật chơi: ở đây tính sẵn mọi mốc trong 24 giờ tới
- * (cây qua giai đoạn mới, tưới lại được, đổi buổi, đổi thời tiết), mỗi mốc là một bộ hình để xếp chồng.
+ * Data for the macOS widget. The widget does not know the rules: here every moment in the next 24 hours is precomputed
+ * (plant reaches a new stage, can be watered again, change of time of day, change of weather), each moment being a set of pictures to stack.
  */
 import { speciesById } from './catalog'
 import { growMs, isRipe, nextSeedAt, stageOf, waterCut, waterIn, type Garden } from './game'
 import { periodOf, type Forecast, type Sky } from './weather'
 
-export interface WidgetEntry {
-  /** Từ lúc nào (ms) thì hiện mốc này. */
+interface WidgetEntry {
+  /** From when (ms) this moment shows. */
   at: number
-  /** Nền: `<buổi>-<trời>`. */
+  /** Background: `<time-of-day>-<sky>`. */
   sky: string
   night: boolean
-  /** Tên hình xếp từ dưới lên, xuất sẵn bởi widget-mac/art.tsx. */
+  /** Names of the pictures stacked from bottom up, exported ahead by widget-mac/art.tsx. */
   layers: string[]
-  /** `new`: chưa vào vườn lần nào, mời mở app. */
+  /** `new`: never entered the garden, invites opening the app. */
   state: 'growing' | 'ripe' | 'empty' | 'new'
-  /** Còn chờ tới lúc này mới tưới được; null là tưới được ngay. */
+  /** Must wait until this time to water; null means can water now. */
   waterAt: number | null
 }
 
 export interface WidgetSnapshot {
-  /** App đã thoát thì nút không làm được gì: widget đổi sang mời mở app. */
+  /** With the app quit the button can do nothing: the widget switches to inviting opening the app. */
   running: boolean
   fertilizer: number
-  /** Tên hạt sẽ gieo kế tiếp; null là túi trống (gieo thì nhặt được hạt thường). */
+  /** Name of the seed to be sown next; null means an empty bag (sowing gets a common seed). */
   next: string | null
   entries: WidgetEntry[]
 }
 
 const HOUR = 3_600_000
-/** Tỉ lệ lớn bắt đầu mỗi giai đoạn, khớp `stageOf`. */
+/** Growth ratio at which each stage begins, matching `stageOf`. */
 const STAGES = [0.1, 0.34, 0.67, 1]
 
 const effects = (name: string, side: 'back' | 'front') => `fx-${name}-${side}`
@@ -38,7 +38,7 @@ const effects = (name: string, side: 'back' | 'front') => `fx-${name}-${side}`
 function entryAt(state: Garden, forecast: Forecast | null, at: number): WidgetEntry {
   const date = new Date(at)
   const period = periodOf(date.getHours())
-  // Dự báo theo giờ; không có thì lấy trời hiện tại.
+  // Hourly forecast; if absent use the current sky.
   const hour = forecast?.hours.findLast((h) => new Date(h.time).getTime() <= at)
   const sky: Sky = hour?.sky ?? forecast?.now.sky ?? 'clear'
   const { plant } = state
@@ -51,7 +51,7 @@ function entryAt(state: Garden, forecast: Forecast | null, at: number): WidgetEn
     at,
     sky: `${period}-${sky}`,
     night: period === 'night',
-    // Tên hình nào không được xuất (chậu không có hiệu ứng) thì widget tự bỏ qua.
+    // A picture name that is not exported (a pot with no effect) is skipped by the widget itself.
     layers: [
       effects(pot, 'back'), ...(rare ? [effects(rare, 'back')] : []), 'soil',
       ...(species ? [`${species.id}-${stage}`] : []), pot,

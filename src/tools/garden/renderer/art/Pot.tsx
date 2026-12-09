@@ -1,4 +1,4 @@
-/** Chậu và cây ở từng giai đoạn, vẽ bằng SVG. Gốc cây nằm ở (100, 150). */
+/** The pot and the plant at each stage, drawn in SVG. The plant's base sits at (100, 150). */
 import { memo, useMemo } from 'react'
 import type { View } from '../../../../core/renderer/motion/canvas'
 import { MotionCanvas } from '../../../../core/renderer/motion/MotionCanvas'
@@ -145,7 +145,7 @@ function Tree({ species, stage }: { species: Species; stage: Stage }) {
   )
   const fruit = species.id === 'apple'
   const coins = species.id === 'money'
-  // Mai, anh đào, phượng nở thì hoa phủ kín tán.
+  // Apricot, cherry and flame trees in bloom have flowers covering the whole canopy.
   const blossom = !fruit && !coins
   const canopy = stage === 4 && blossom ? species.core : coins && stage === 4 ? LEAF_DARK : LEAF
   return (
@@ -179,7 +179,7 @@ export function Greenery({ species, stage }: { species: Species; stage: Stage })
   return <Shape species={species} stage={stage} />
 }
 
-/** Cây càng hiếm càng lấp lánh: Epic có sao, Legend và Mythic thêm hào quang. */
+/** The rarer the plant the more it sparkles: Epic has stars, Legend and Mythic add a halo. */
 
 interface Skin { body: string; rim: string }
 
@@ -214,7 +214,7 @@ function Trim({ skin }: { skin: string }) {
   return null
 }
 
-/** Bóng đổ và đất, nằm dưới cây. */
+/** Shadow and soil, lying under the plant. */
 export const Soil = () => (
   <>
     <ellipse cx="100" cy="220" rx="62" ry="8" fill="#000" opacity="0.15" />
@@ -222,7 +222,7 @@ export const Soil = () => (
   </>
 )
 
-/** Thân chậu, nằm trước cây. */
+/** The pot body, lying in front of the plant. */
 export function PotFront({ skin }: { skin: string }) {
   const { body, rim } = SKINS[skin] ?? SKINS['pot-clay']!
   return (
@@ -239,9 +239,9 @@ const WHOLE: View = [0, 0, 200, 230]
 const POT_ONLY: View = [10, 114, 180, 118]
 
 /**
- * `species` bỏ trống là chậu chưa gieo gì. `bare`: chỉ ngắm cái chậu, cắt bỏ khoảng dành cho cây.
- * `className` phải cho đủ chiều rộng và chiều cao: hình tự co vừa khung đó.
- * Xếp lớp từ dưới lên: hiệu ứng khuất, đất, cây, thân chậu, hiệu ứng phía trước.
+ * An empty `species` is a pot with nothing sown. `bare`: just admire the pot, cutting out the room for the plant.
+ * `className` must give both width and height: the picture shrinks to fit that frame.
+ * Layers from bottom to top: hidden effects, soil, plant, pot body, effects in front.
  */
 export const Pot = memo(function Pot({ species, stage = 0, skin = 'pot-clay', bare, className = '' }: { species?: Species; stage?: Stage; skin?: string; bare?: boolean; className?: string }) {
   const view = bare ? POT_ONLY : WHOLE
@@ -258,7 +258,7 @@ export const Pot = memo(function Pot({ species, stage = 0, skin = 'pot-clay', ba
           <Soil />
         </svg>
         {species && (
-          // Lớp riêng cho cây: đung đưa và "vươn vai" mà không phải vẽ lại hình.
+          // A separate layer for the plant: sways and "stretches" without redrawing the shape.
           <span className="pot-grow">
             <span className="pot-sway">
               <svg {...svg} aria-hidden><Greenery species={species} stage={stage} /></svg>

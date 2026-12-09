@@ -3,7 +3,7 @@ import type { PermissionPane } from '../../shared/permissions'
 import { core } from '../api'
 import { useCore } from '../store'
 
-/** Lỗi nào nhắc tới mục quyền nào của macOS thì kèm nút mở thẳng mục đó. */
+/** When an error mentions a macOS permission pane, attach a button that opens that pane directly. */
 const PANES: [PermissionPane, string, string][] = [
   ['system-audio', 'Screen & System Audio Recording', 'Mở cài đặt âm thanh hệ thống'],
   ['microphone', 'Privacy & Security → Microphone', 'Mở cài đặt micro']

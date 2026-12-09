@@ -5,9 +5,9 @@ import { parsePortrait, PORTRAIT_SYSTEM, SYSTEM } from '../shared/story'
 import type { Cost, Part, Portrait, Settings } from '../shared/types'
 import { images } from './repository'
 
-/** Gọi một câu rất ngắn bằng model nhỏ chỉ để máy chủ báo mức dùng hiện tại. */
+/** Makes a very short call with the small model just so the server reports current usage. */
 async function sessionPercentNow(): Promise<number | null> {
-  const ai = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model: 'haiku', systemPrompt: 'Trả lời đúng một chữ: ok', persist: false, timeoutMs: 30_000 }))
+  const ai = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model: 'haiku', systemPrompt: 'Reply with exactly one word: ok', persist: false, timeoutMs: 30_000 }))
   try {
     return (await ai.send({ appSessionId: randomUUID(), claudeSessionId: null, prompt: 'ok', onDelta: () => {} })).sessionPercent
   } catch {
@@ -17,13 +17,13 @@ async function sessionPercentNow(): Promise<number | null> {
   }
 }
 
-/** Mỗi lúc chỉ vẽ một thứ, mỗi lần một tiến trình Claude riêng. */
+/** Only one thing is drawn at a time, each in its own Claude process. */
 export function createArtist() {
   let current: ClaudeProvider | null = null
   let cancelled = false
   let busy = false
 
-  /** Giữ chỗ cho một lượt vẽ, dọn tiến trình khi xong. */
+  /** Reserves a spot for one drawing run, cleaning up the process when done. */
   async function turn<T>(work: (ask: (systemPrompt: string, model: Settings['model'], prompt: string, images: string[], onDelta?: (delta: string) => void) => ReturnType<ClaudeProvider['send']>) => Promise<T>): Promise<T> {
     if (busy) throw new Error('Đang vẽ thứ khác, chờ xong đã')
     busy = true
@@ -42,7 +42,7 @@ export function createArtist() {
   }
 
   return {
-    /** `prompt` quyết định vẽ cả phần hay vài khung, `parse` đọc kết quả tương ứng. */
+    /** `prompt` decides whether to draw the whole part or just a few frames, `parse` reads the matching result. */
     draw<T>(part: Part, prompt: string, parse: (text: string) => T, model: Settings['model'], onPanels: (count: number) => void): Promise<{ result: T; cost: Cost }> {
       return turn(async (ask) => {
         const attached = await Promise.all(part.images.map((i) => images.read(i.id)))
@@ -60,9 +60,9 @@ export function createArtist() {
         return { result, cost: { ...reply.usage, session } }
       })
     },
-    /** Vẽ một nhân vật theo ảnh (`image` là JPEG dạng base64). */
+    /** Draws a character from an image (`image` is a base64 JPEG). */
     portrait(image: string, note: string, model: Settings['model']): Promise<Portrait> {
-      return turn(async (ask) => parsePortrait((await ask(PORTRAIT_SYSTEM, model, JSON.stringify({ ghiChu: note }), [image])).text))
+      return turn(async (ask) => parsePortrait((await ask(PORTRAIT_SYSTEM, model, JSON.stringify({ note: note }), [image])).text))
     },
     cancel() {
       cancelled = true

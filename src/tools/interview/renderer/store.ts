@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS, LEVELS, type Cv, type Group, type InterviewSettings, 
 import { api } from './api'
 
 export type View = 'analysis' | 'practice' | 'notes'
-/** Mục đặc biệt trong tab Ôn tập: gom mọi câu đã star. */
+/** A special entry in the Review tab: gathers every starred question. */
 export const STARRED = 'starred'
 
 interface State {
@@ -16,11 +16,11 @@ interface State {
   topics: Topic[]
   questions: Question[]
   notes: Note[]
-  /** null: đang ở màn nhập CV + JD. */
+  /** null: on the CV + JD entry screen. */
   jobId: string | null
   topicId: string
   level: Level
-  /** Việc đang chạy, theo khóa; vẫn còn khi đổi tab rồi quay lại. */
+  /** Work in progress, by key; still there after switching tabs and coming back. */
   pending: Record<string, boolean>
   jd: string
 
@@ -35,7 +35,7 @@ interface State {
   analyze(): Promise<void>
   reanalyze(id: string): Promise<void>
   deleteJob(id: string): Promise<void>
-  /** Mở chủ đề; chủ đề chưa có câu nào thì soạn luôn cả ba level. */
+  /** Opens a topic; a topic with no questions yet gets all three levels written at once. */
   openTopic(name: string): void
   addTopic(name: string, group: Group): Promise<boolean>
   deleteTopic(id: string): Promise<void>
@@ -50,7 +50,7 @@ interface State {
 }
 
 export const useInterview = create<State>((set, get) => {
-  /** Chạy một việc: chặn bấm trùng, hiện vòng xoay, báo lỗi. */
+  /** Runs one job: blocks duplicate clicks, shows a spinner, reports errors. */
   const run = async (key: string, work: () => Promise<void>) => {
     if (get().pending[key]) return false
     set((s) => ({ pending: { ...s.pending, [key]: true } }))

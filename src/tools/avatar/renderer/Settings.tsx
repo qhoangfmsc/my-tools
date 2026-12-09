@@ -7,12 +7,12 @@ import { limits, meterPosition } from './mouth'
 import { Fold } from './Fold'
 import { useAvatar } from './store'
 
-/** Ô caro: ký hiệu quen thuộc của nền trong suốt. */
+/** Checkerboard: the familiar symbol of a transparent background. */
 export const CHECKER = 'repeating-conic-gradient(#d4d4d8 0 25%, #fff 0 50%) 0 0 / 14px 14px'
 const TALK = '#479fd8'
 const COLORS = ['#d97706', '#2563eb', '#9333ea', '#0d9488', '#65a30d', '#475569']
 
-/** Thanh âm lượng với các mốc: vượt vạch nào thì nhân vật phản ứng theo vạch đó. */
+/** Volume bar with marks: crossing a mark makes the character react to that mark. */
 function Meter({ level, marks }: { level: { current: number }; marks: { at: number; color: string; label: string }[] }) {
   const [value, setValue] = useState(0)
   useEffect(() => {
@@ -76,7 +76,7 @@ export function MicPanel({ level }: { level: { current: number } }) {
 
 export function ReactionPanel() {
   const { settings, update } = useAvatar()
-  // Thứ tự hiển thị giữ nguyên trong lúc kéo; màu đi theo thứ hạng của mốc.
+  // Display order stays unchanged while dragging; the colour follows the mark's rank.
   const rank = ordered(settings.rules).map((r) => r.id)
   const change = (id: string, patch: Partial<Rule>) => update({ rules: settings.rules.map((r) => (r.id === id ? { ...r, ...patch } : r)) })
   const add = () => {

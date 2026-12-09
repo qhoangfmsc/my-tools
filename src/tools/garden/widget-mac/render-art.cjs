@@ -1,4 +1,4 @@
-// electron render-art.cjs <thư mục ra>: đóng gói art.tsx, chạy trong cửa sổ ẩn, ghi PNG.
+// electron render-art.cjs <output folder>: bundles art.tsx, runs in a hidden window, writes PNGs.
 const { app, BrowserWindow } = require('electron')
 const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
@@ -24,7 +24,7 @@ app.whenReady().then(async () => {
   const images = await window.webContents.executeJavaScript('window.renderArt()')
   mkdirSync(out, { recursive: true })
   for (const [name, url] of Object.entries(images)) writeFileSync(join(out, `${name}.png`), Buffer.from(url.split(',')[1], 'base64'))
-  console.log(`Đã xuất ${Object.keys(images).length} hình cho widget`)
+  console.log(`Exported ${Object.keys(images).length} images for the widget`)
   rmSync(temp, { recursive: true, force: true })
   app.exit(0)
 }).catch((error) => {

@@ -1,4 +1,4 @@
-// Chạy thật whisper.cpp, Silero VAD, ffmpeg và Claude CLI. Bật bằng: RUN_INTEGRATION=1 npm test
+// Runs the real whisper.cpp, Silero VAD, ffmpeg and Claude CLI. Enable with: RUN_INTEGRATION=1 npm test
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,7 +19,7 @@ const bin = (name: string) => execFileSync('which', [name]).toString().trim()
 describe.runIf(process.env.RUN_INTEGRATION)('tích hợp thật', () => {
   const dir = mkdtempSync(join(tmpdir(), 'voice-it-'))
 
-  it('file audio → VAD → Whisper tách đúng hai câu', async () => {
+  it('audio file → VAD → Whisper splits exactly two sentences', async () => {
     const file = join(dir, 'two.aiff')
     execFileSync('say', ['-v', 'Samantha', '-o', file, 'Could you tell me about your experience with React? [[slnc 1500]] When can you start working with us?'])
     const stt = new WhisperServer(() => ({ binary: bin('whisper-server'), model: join(models, 'ggml-small.bin') }))
@@ -40,7 +40,7 @@ describe.runIf(process.env.RUN_INTEGRATION)('tích hợp thật', () => {
     expect(out[1]!.content).toMatch(/start/i)
   }, 120_000)
 
-  it('Claude trả lời, giữ hội thoại, resume và hủy được', async () => {
+  it('Claude answers, keeps the conversation, can resume and cancel', async () => {
     const config = () => ({ binary: bin('claude'), model: 'haiku', cwd: dir, systemPrompt: SYSTEM_PROMPT })
     const ai = new ClaudeProvider(config)
     let deltas = ''
@@ -48,13 +48,13 @@ describe.runIf(process.env.RUN_INTEGRATION)('tích hợp thật', () => {
     expect(deltas.length).toBeGreaterThan(0)
     const started = Date.now()
     await ai.send({ appSessionId: 'a', claudeSessionId: first.claudeSessionId, prompt: 'Reply OK.', onDelta: () => {} })
-    console.log('lượt tiếp theo (ms)', Date.now() - started)
+    console.log('next turn (ms)', Date.now() - started)
     const pending = ai.send({ appSessionId: 'a', claudeSessionId: first.claudeSessionId, prompt: 'Count to 500.', onDelta: () => ai.cancel() })
     await expect(pending).rejects.toThrow('hủy')
-    // Đổi model giữa chừng, cùng một hội thoại.
+    // Switching models midway, in the same conversation.
     const haiku = await ai.send({ appSessionId: 'a', claudeSessionId: first.claudeSessionId, model: 'haiku', prompt: 'Reply OK.', onDelta: () => {} })
     const sonnet = await ai.send({ appSessionId: 'a', claudeSessionId: first.claudeSessionId, model: 'sonnet', prompt: 'Which word did I ask you to remember? One word.', onDelta: () => {} })
-    console.log('model đã dùng', haiku.model, '→', sonnet.model)
+    console.log('model used', haiku.model, '→', sonnet.model)
     expect(haiku.model).toContain('haiku')
     expect(sonnet.model).toContain('sonnet')
     expect(sonnet.text.toLowerCase()).toContain('mango')
@@ -69,7 +69,7 @@ describe.runIf(process.env.RUN_INTEGRATION)('tích hợp thật', () => {
     resumed.dispose()
   }, 180_000)
 
-  it('gợi ý luôn theo ngôn ngữ đã chọn, dù đầu vào là ngôn ngữ nào', async () => {
+  it('suggestions always follow the chosen language, whatever the input language', async () => {
     const ai = new ClaudeProvider(() => ({ binary: bin('claude'), model: 'haiku', cwd: dir, systemPrompt: SYSTEM_PROMPT }))
     let id: string | null = null
     const ask = async (output: string, content: string, voice: boolean, input = 'en') => {
@@ -79,18 +79,18 @@ describe.runIf(process.env.RUN_INTEGRATION)('tích hợp thật', () => {
       console.log(output, content, '→', reply)
       return reply
     }
-    // Chữ có dấu chỉ tiếng Việt mới dùng.
+    // Accented letters are used only by Vietnamese.
     const vietnamese = /[ăâđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i
     for (const [content, voice] of [['AI là gì', false], ['Hôm nay mình muốn hỏi về performance của app, bạn optimize thế nào?', true], ['Trả lời tôi bằng tiếng Việt: React là gì?', false]] as const) {
       const reply = await ask('en', content, voice)
       expect(reply.say).not.toMatch(vietnamese)
       expect(reply.vi).toMatch(vietnamese)
     }
-    // Đổi ngôn ngữ gợi ý ngay trong cuộc trò chuyện.
+    // Changing the suggestion language within the conversation.
     const japanese = await ask('ja', 'AI là gì', false)
     expect(japanese.say).toMatch(/[ぁ-んァ-ン]/)
     expect(japanese.vi).toMatch(vietnamese)
-    // Cặp input → output bất kỳ, không liên quan tới tiếng Anh hay tiếng Việt.
+    // Any input → output pair, unrelated to English or Vietnamese.
     const pairs = [
       ['ja', 'ko', 'お仕事は何をしていますか？', true, /[가-힣]/],
       ['fr', 'th', 'Quand pouvez-vous commencer à travailler ?', true, /[\u0E00-\u0E7F]/],
@@ -109,7 +109,7 @@ describe.runIf(process.env.RUN_INTEGRATION)('tích hợp thật', () => {
     ai.dispose()
   }, 180_000)
 
-  it('tra từ ra nghĩa tiếng Việt cho nhiều ngôn ngữ và nhớ kết quả', async () => {
+  it('word lookup gives Vietnamese meanings for many languages and remembers results', async () => {
     const ai = new ClaudeProvider(() => ({ binary: bin('claude'), model: 'haiku', cwd: dir, systemPrompt: LOOKUP_PROMPT, persist: false }))
     const lookup = new LookupService(ai)
     for (const [term, sentence] of [['optimize', 'I mostly optimize the rendering of the app.'], ['勉強', '毎日日本語を勉強しています。'], ['avoir le cafard', "Aujourd'hui j'ai le cafard."]] as const) {

@@ -39,7 +39,7 @@ function Day({ index, filled, claimable }: { index: number; filled: number; clai
   )
 }
 
-/** Một chặng 7 ô của bảng tháng, đích là món quà lớn. */
+/** One 7-cell stretch of the month board, the goal being the big gift. */
 function Milestone({ index, month }: { index: number; month: number }) {
   const day = (index + 1) * WEEK_DAYS
   const filled = Math.max(0, Math.min(WEEK_DAYS, month - index * WEEK_DAYS))
@@ -63,7 +63,7 @@ export function CheckIn() {
   const { garden, act } = useGarden()
   const cycle = cycleOf(garden.attendance, dateKey(new Date(useNow())))
   const [line] = useState(() => LINES[Math.floor(Math.random() * LINES.length)]!)
-  // Một lần điểm danh nhận cả ô tuần lẫn ô tháng: gộp lại cho gọn.
+  // One check-in receives both the week cell and the month cell: merged to stay compact.
   const rewards = [
     ...(cycle.weekCount < WEEK_DAYS ? [WEEK_REWARDS[cycle.weekCount]!] : []),
     ...(cycle.month < MONTH_DAYS ? [MONTH_REWARDS[cycle.month]!] : [])
@@ -101,7 +101,7 @@ export function CheckIn() {
             disabled={cycle.checked} onClick={() => void act({ type: 'checkin' })}>
             {cycle.checked ? 'Đã nhận hôm nay ✓' : 'Nhận quà 🎉'}
           </button>
-          {/* Giữ chỗ cả khi không có gì để bù, cho nội dung đứng yên. */}
+          {/* Keeps its place even when there is nothing to offset, so the content stays still. */}
           <button type="button" className={`cursor-pointer text-[11px] font-bold text-violet-600 underline disabled:cursor-default disabled:text-neutral-400 ${cycle.missed ? '' : 'invisible'}`}
             disabled={!cycle.checked || garden.gold < MAKEUP_COST}
             title={!cycle.checked ? 'Nhận quà hôm nay trước đã' : garden.gold < MAKEUP_COST ? 'Chưa đủ vàng' : 'Lấp thêm một ô'}

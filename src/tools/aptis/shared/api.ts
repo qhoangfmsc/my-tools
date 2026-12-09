@@ -1,41 +1,41 @@
 import type { ListeningSet, ReadingSet, SpeakingSet, WritingSet } from './content'
 import type { Action, Progress } from './progress'
 
-export interface GradeInput {
+interface GradeInput {
   mode: 'writing' | 'speaking'
   task: string
   target: string
-  /** Bài viết, hoặc lời máy chép lại từ bài nói. */
+  /** An essay, or the machine's transcript of a spoken answer. */
   text: string
-  /** Thời gian nói, để nhận xét độ trôi chảy. */
+  /** Speaking time, used to judge fluency. */
   seconds?: number
 }
 
 export interface Grade {
   level: string
   summary: string
-  /** Điểm luyện tập 0–5 theo từng tiêu chí. */
+  /** Practice score 0–5 per criterion. */
   scores: { name: string; score: number }[]
   fixes: { from: string; to: string; why: string }[]
   improved: string
 }
 
-/** Kiến thức đã học gửi cho AI soạn đề ôn; `card` để câu sai quay lại lịch ôn. */
+/** What has been learned, sent to the AI to write a review set; `card` lets wrong answers return to the review schedule. */
 export interface Material { card: string; en: string; vi: string }
 
 export interface ReviewInput {
   material: Material[]
-  /** Số câu cần soạn. */
+  /** Number of questions to write. */
   count: number
-  /** Mô tả độ khó theo tiến độ. */
+  /** Difficulty description based on progress. */
   level: string
 }
 
-export interface PracticeInput extends ReviewInput {
-  /** Chương vừa học xong. */
+interface PracticeInput extends ReviewInput {
+  /** The chapter just finished. */
   chapter: string
   title: string
-  /** Những điều đã học trước đó, AI được phép trộn vào câu mới. */
+  /** Things learned earlier that the AI may mix into the new questions. */
   known: string[]
 }
 
@@ -49,10 +49,10 @@ export type ReviewItem = { card: string; why: string; hint?: string } & (
 
 export interface Turn { who: 'globe' | 'me'; text: string }
 
-export interface ChatInput {
+interface ChatInput {
   conversation: string
   topic: string
-  /** Câu mẫu của chủ đề, để Globe hỏi đúng tầm. */
+  /** The topic's model sentences, so Globe asks at the right level. */
   hints: string[]
   turns: Turn[]
 }
@@ -74,17 +74,17 @@ export interface AptisApi {
   }
   ai: {
     grade(input: GradeInput): Promise<Grade>
-    /** Đề ôn hôm nay; đã soạn rồi thì trả bản đã lưu. */
+    /** Today's review set; if already generated, returns the saved one. */
     review(input: ReviewInput): Promise<ReviewItem[]>
-    /** Câu mới tương tự chương vừa học. */
+    /** New questions similar to the chapter just studied. */
     practice(input: PracticeInput): Promise<ReviewItem[]>
     chat(input: ChatInput): Promise<ChatReply>
-    /** Soạn thêm một đề luyện. */
+    /** Generates one more practice set. */
     paper(skill: Skill4): Promise<PaperSets>
     papers(): Promise<PaperSets>
   }
   speech: {
-    /** PCM 16 kHz một kênh → lời tiếng Anh, chạy Whisper trên máy. */
+    /** 16 kHz single-channel PCM → English text, running Whisper on the machine. */
     transcribe(samples: Float32Array): Promise<string>
   }
 }

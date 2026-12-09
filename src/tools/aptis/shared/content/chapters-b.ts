@@ -1,4 +1,4 @@
-/** Chương thực hành tự soạn, phần 2: trường học, mô tả người và cảnh, chỉ đường, các bài part 1. */
+/** Hand-written practice chapters, part 2: school, describing people and scenes, directions, the part 1 lessons. */
 import { chapter } from './types'
 
 export const CHAPTERS_B = [

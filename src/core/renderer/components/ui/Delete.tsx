@@ -1,12 +1,12 @@
 import { Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-/** Nút xóa chung của mọi mini app. Xóa hai bước: bấm lần đầu hỏi "Xóa?", bấm lần hai mới xóa. */
+/** The delete button shared by every mini app. Two-step delete: the first click asks "Delete?", the second click deletes. */
 export function Delete({ label = 'Xóa', onConfirm, disabled, compact }: {
   label?: string
   onConfirm: () => void
   disabled?: boolean
-  /** Nằm trong thẻ danh sách: không chừa lề quanh icon. */
+  /** Sits inside a list card: leaves no margin around the icon. */
   compact?: boolean
 }) {
   const [armed, setArmed] = useState(false)

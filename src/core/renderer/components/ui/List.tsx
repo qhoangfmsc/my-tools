@@ -1,7 +1,7 @@
 /**
- * Danh sách chuẩn của mọi mini app (bài hát, cuộc trò chuyện, bản phân tích…).
- * ListPanel: tiêu đề, nút tạo mới, ô tìm, trạng thái trống. ListItem: một thẻ với tên, xem trước, ngày giờ,
- * và các thao tác ghim, đổi tên, xóa đặt cùng một chỗ. Mini app mới có danh sách thì dùng lại hai cái này.
+ * The standard list of every mini app (songs, conversations, analyses…).
+ * ListPanel: title, create button, search box, empty state. ListItem: a card with name, preview, date and time,
+ * and the pin, rename, delete actions in one place. A new mini app with a list should reuse these two.
  */
 import { LoaderCircle, Pencil, Pin, Plus, Search, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -13,13 +13,13 @@ import { Tooltip, type Tip } from './Tooltip'
 export function ListPanel({ title, create, header, search, filters, total, shown, empty, children }: {
   title: string
   create: { tip: Tip; onClick: () => void; busy?: boolean }
-  /** Nút phụ cạnh nút tạo mới. */
+  /** Secondary button beside the create button. */
   header?: ReactNode
-  /** Ô tìm, chỉ hiện khi đã có mục. */
+  /** Search box, only shown once there are items. */
   search: { label: string; placeholder: string; value: string; onChange: (value: string) => void }
-  /** Nút lọc cạnh ô tìm. */
+  /** Filter button beside the search box. */
   filters?: ReactNode
-  /** Số mục đang có và số mục đang hiện sau khi tìm, lọc. */
+  /** Number of items present and number shown after search and filter. */
   total: number
   shown: number
   empty: { icon: LucideIcon; text: ReactNode }
@@ -60,9 +60,9 @@ export function ListItem({ title, preview, date, active, onOpen, thumb, badges, 
   date: string
   active?: boolean
   onOpen: () => void
-  /** Ảnh nhỏ đứng đầu mục (ảnh bìa…). */
+  /** Small image at the head of an item (cover art…). */
   thumb?: ReactNode
-  /** Icon nhỏ nói thêm về mục này, đứng trước các nút. */
+  /** Small icon saying more about this item, before the buttons. */
   badges?: ReactNode
   pin?: { pinned: boolean; onToggle: () => void }
   onRename?: (title: string) => void
@@ -89,7 +89,10 @@ export function ListItem({ title, preview, date, active, onOpen, thumb, badges, 
             onClick={(e) => e.stopPropagation()} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.nativeEvent.isComposing) commit()
-              if (e.key === 'Escape') (e.stopPropagation(), setDraft(null))
+              if (e.key === 'Escape') {
+                e.stopPropagation()
+                setDraft(null)
+              }
             }} />
         )}
         {badges}

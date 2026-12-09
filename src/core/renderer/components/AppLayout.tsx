@@ -8,7 +8,7 @@ import { Section } from './settings'
 
 const MAX_FOLDERS = 20
 
-/** Các khung ("Tất cả" rồi tới thư mục) và chỗ của từng mini app. */
+/** The folders ("All" then folders) and the place of each mini app. */
 export function useAppLayout() {
   const { folders, appPlaces } = useCore((s) => s.settings)
   const apps = rendererTools
@@ -31,7 +31,7 @@ function FolderName({ folder, rename }: { folder: Folder; rename: (name: string)
   )
 }
 
-/** Đổi thứ tự mini app, chuyển thư mục, đánh sao, đặt khoá. */
+/** Reorder mini apps, move to a folder, star, set a lock. */
 export function AppLayout() {
   const { settings, updateSettings } = useCore()
   const lock = useCore((s) => s.lock)
@@ -46,7 +46,7 @@ export function AppLayout() {
   const star = (id: string) => void updateSettings({
     starredTools: starredTools.includes(id) ? starredTools.filter((other) => other !== id) : [...starredTools, id]
   })
-  /** Nơi nhận thả: lên một app thì chèn vào chỗ đó, ra khoảng trống của khung thì đứng cuối. */
+  /** Drop target: onto an app inserts at that spot, onto empty space of a folder puts it last. */
   const dropZone = (key: string, folder: string, index: number) => ({
     onDragOver: (e: DragEvent) => dragging && (e.preventDefault(), e.stopPropagation(), setOver(key)),
     onDragLeave: (e: DragEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver((current) => (current === key ? null : current)),

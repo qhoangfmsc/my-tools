@@ -2,7 +2,7 @@ import { Clove } from './Clove'
 import { Globe } from './Globe'
 import type { CharacterProps } from './useAnimation'
 
-/** Nhân vật đang được chọn trong cài đặt. */
+/** The character currently chosen in settings. */
 export function Character(props: CharacterProps) {
   return props.settings.character === 'clove' ? <Clove {...props} /> : <Globe {...props} />
 }

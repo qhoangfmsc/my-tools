@@ -2,18 +2,18 @@ import type { ComponentType } from 'react'
 import type { ToolInfo } from '../shared/tool'
 
 export interface ToolModule {
-  /** Toàn bộ màn hình của tool; tự đặt <AppHeader> ở trên cùng. */
+  /** The tool's whole screen; it places <AppHeader> at the top itself. */
   Screen: ComponentType
-  /** Chạy một lần khi mở tool lần đầu, sau khi phần nền đã sẵn sàng. */
+  /** Runs once the first time the tool opens, after the background part is ready. */
   start(): Promise<void>
-  /** Phím Esc: trả về true nếu tool đã tự xử lý (ví dụ quay lại màn trước). */
+  /** Esc key: returns true if the tool handled it itself (e.g. going back to the previous screen). */
   escape?(): boolean
 }
 
 export interface RendererTool {
   info: ToolInfo
-  /** URL ảnh icon hiện ở Home. */
+  /** URL of the icon image shown on Home. */
   icon: string
-  /** Nạp giao diện khi cần. */
+  /** Loads the UI on demand. */
   load(): Promise<ToolModule>
 }

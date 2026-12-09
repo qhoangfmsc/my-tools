@@ -1,6 +1,6 @@
 /**
- * Lục địa của Globe, dùng chung cho màn khởi động và nhân vật. Vẽ trên quả cầu tâm (110, 100) bán kính 68;
- * một vòng rộng 200, đặt hai bản nối nhau rồi trượt đúng 200 là quay lặp không thấy mối nối.
+ * The Globe's continents, shared by the splash screen and the character. Drawn on a sphere centred at (110, 100) with radius 68;
+ * one loop is 200 wide, place two copies side by side and slide exactly 200 for a seamless looping rotation.
  */
 export const LAND_PATHS = [
   'M38 62c14-12 36-8 40 4s-10 14-8 24-12 20-22 12-4-14-14-22-6-12 4-18z',

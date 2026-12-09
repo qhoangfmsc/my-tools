@@ -1,4 +1,4 @@
-/** Icon chăm cây. */
+/** Plant-care icons. */
 export const CanIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 100 80" aria-hidden>
     <path d="M44 34L12 14 6 22 40 52Z" fill="#8accf2" />

@@ -1,4 +1,4 @@
-/** Buổi ôn với cô Globe: dặn dò, đếm 3-2-1, hỏi từng câu có gợi ý, rồi nhận xét. */
+/** Review with Teacher Globe: instructions, a 3-2-1 countdown, each question with hints, then feedback. */
 import { Check, LoaderCircle, Play, SkipForward, Timer, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '../../../../core/renderer/store'
@@ -58,7 +58,7 @@ export function Review() {
   return <End plan={stage.plan} results={stage.results} onClose={leave} />
 }
 
-/** Globe và bong bóng lời thoại. */
+/** Globe and the speech bubble. */
 function Teacher({ beat, mood, size = 'w-[190px]' }: { beat: Beat; mood?: Beat['face']; size?: string }) {
   return (
     <div className="flex items-end gap-3 rounded-[24px] bg-gradient-to-b from-blush to-petal px-3 pt-2">
@@ -119,7 +119,7 @@ function Countdown({ onDone }: { onDone: () => void }) {
     const timer = setTimeout(() => (at === COUNTDOWN.length - 1 ? onDone() : setAt(at + 1)), 1100)
     return () => {
       clearTimeout(timer)
-      // Câu cuối để đọc nốt, câu hỏi đầu tiên sẽ tự ngắt.
+      // The last line is left to be read to the end, the first question will interrupt it by itself.
       if (at < COUNTDOWN.length - 1) cancel()
     }
   }, [at])
@@ -140,10 +140,10 @@ function Lesson({ plan, onExit, onDone }: { plan: ReviewPlan; onExit: () => void
   const ended = useRef(false)
   const first = plan.questions.length
   const [resting, setResting] = useState<{ done: number; beat: Beat } | null>(null)
-  // Các mốc mở vòng mới, cộng mốc bắt đầu hỏi lại câu sai.
+  // The marks that open a new round, plus the mark where re-asking wrong questions begins.
   const marks = [...plan.rounds, first]
 
-  // Điểm tính trên lượt đầu; lượt hỏi lại câu sai là để nhớ.
+  // Score counted on the first round; the round re-asking wrong questions is for remembering.
   const log = () => {
     if (ended.current) return
     ended.current = true
@@ -151,7 +151,7 @@ function Lesson({ plan, onExit, onDone }: { plan: ReviewPlan; onExit: () => void
     if (counted.length) void act({ type: 'finish', kind: 'review', label: 'Ôn với cô Globe', correct: counted.filter((r) => r.ok).length, total: counted.length })
   }
   const leave = () => {
-    // Đã làm quá nửa thì vẫn tính là hôm nay có ôn.
+    // Having done more than half still counts as having reviewed today.
     if (results.current.length * 2 >= first) log()
     onExit()
   }
@@ -197,7 +197,7 @@ function Lesson({ plan, onExit, onDone }: { plan: ReviewPlan; onExit: () => void
   )
 }
 
-/** Nghỉ giữa hai vòng: tự đi tiếp sau vài giây, muốn nghỉ lâu hơn thì bấm giữ lại. */
+/** Break between two rounds: continues by itself after a few seconds, press hold to rest longer. */
 function Rest({ beat, done, total, counted, onNext, onStop }: { beat: Beat; done: number; total: number; counted: boolean; onNext: () => void; onStop: () => void }) {
   const [held, setHeld] = useState(false)
   const left = useCountdown(REST_SECONDS, !held, onNext)
@@ -217,7 +217,7 @@ function Rest({ beat, done, total, counted, onNext, onStop }: { beat: Beat; done
   )
 }
 
-/** Thời gian đã ngồi học, tính cả lúc suy nghĩ. */
+/** Time spent studying, including thinking time. */
 function Elapsed() {
   const [start] = useState(() => Date.now())
   const [seconds, setSeconds] = useState(0)
@@ -239,20 +239,20 @@ function Turn({ questions, index, part, first, onAnswer, onNext }: { questions: 
     return index === first ? { ...opening, text: `Giờ cô hỏi lại những câu lúc nãy chưa đúng nha. ${opening.text}` } : opening
   })
   const [spoken, setSpoken] = useState(false)
-  // Đang xem lại lời giải thì đừng tự sang câu.
+  // While looking at an explanation do not move to the next question by yourself.
   const [held, setHeld] = useState(false)
   const [help] = useState(() => hint(question))
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [busy, setBusy] = useState(false)
   const usedHint = useRef(false)
 
-  // Mỗi pha có lời thoại thì đọc; đọc xong mới tính giờ.
+  // Every phase that has lines reads them; the clock starts only after reading ends.
   useEffect(() => {
     if (phase === 'think' || phase === 'extra') return
     return narrate(beat, () => (phase === 'done' ? setSpoken(true) : setPhase((p) => (p === 'cue' ? 'think' : p === 'hint' ? 'extra' : p))))
   }, [beat])
 
-  // Buổi ôn chạy một mạch: Globe nhận xét xong thì tự sang câu.
+  // The review runs in one go: when Globe finishes giving feedback it moves to the next question.
   const advance = useRef(onNext)
   advance.current = onNext
   useEffect(() => {
@@ -287,7 +287,7 @@ function Turn({ questions, index, part, first, onAnswer, onNext }: { questions: 
   })
 
   const waiting = phase === 'think' || phase === 'extra'
-  // Trong lúc chờ trả lời, cô giáo ngủ gật; những giây cuối thì tỉnh hẳn.
+  // While waiting for the answer the teacher dozes; in the last seconds she wakes fully.
   const mood = phase === 'think' ? 'sleepy' : phase === 'extra' ? 'surprised' : undefined
   const shown: Beat = waiting && phase === 'think' ? { ...beat, text: busy ? 'Cô đang nghe đây…' : 'Zzz… Bạn cứ suy nghĩ đi, cô chợp mắt một chút.' } : beat
   const skipped = outcome && !outcome.cards.length

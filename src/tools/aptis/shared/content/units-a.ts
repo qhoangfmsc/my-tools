@@ -1,4 +1,4 @@
-/** Bài thực hành theo tình huống thật, phần 1: bản thân, nhà, chỗ làm, một ngày. Tự soạn; `voa` là bài giáo trình cùng chủ đề. */
+/** Practice lessons for real situations, part 1: oneself, home, workplace, a day. Hand-written; `voa` is the course lesson on the same topic. */
 import { unit } from './types'
 
 export const UNITS_A = [

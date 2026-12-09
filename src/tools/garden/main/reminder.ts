@@ -1,6 +1,6 @@
 /**
- * Thông báo của vườn cây: đất khô, ghé thăm sáng và chiều tối, chưa điểm danh.
- * Mỗi lần chỉ gửi một cái và cách nhau ít nhất 10 phút, ban đêm im lặng.
+ * Garden notifications: dry soil, a morning and an evening visit, not checked in yet.
+ * Only one is sent at a time and at least 10 minutes apart, silent at night.
  */
 import { z } from 'zod'
 import { SettingsStore } from '../../../core/main/database/settings-store'
@@ -14,20 +14,20 @@ import { createOptions } from './options'
 import { gardenSchema } from './schema'
 
 const MINUTE = 60_000
-/** Đất khô chừng này rồi mới nhắc: đang chơi thì đã tự tưới. */
+/** Only remind once the soil has been dry this long: while playing it has already been watered. */
 const DRY_FOR = 10 * MINUTE
 const WATER_EVERY = 45 * MINUTE
 const GAP = 10 * MINUTE
-/** Khung giờ (từ, tới) của từng lời nhắc. */
-export const HOURS = { morning: [7, 10], evening: [18, 21], checkin: [12, 22], water: [7, 22] } as const
+/** Time window (from, to) of each reminder. */
+const HOURS = { morning: [7, 10], evening: [18, 21], checkin: [12, 22], water: [7, 22] } as const
 
 export interface Sent {
   morning: string
   evening: string
   checkin: string
-  /** Lần khô đã nhắc: lúc gieo và lúc tưới gần nhất. */
+  /** The dry spell already reminded: the latest sowing and watering. */
   dry: string
-  /** Lúc gửi lời nhắc tưới gần nhất, và lời nhắc bất kỳ gần nhất (ms). */
+  /** The time of the latest watering reminder, and of the latest reminder of any kind (ms). */
   water: number
   last: number
 }
@@ -43,7 +43,7 @@ const LINES = {
 }
 export type Kind = keyof typeof LINES
 
-/** Lời nhắc cần gửi ngay lúc này, kèm sổ đã gửi mới; `null` là chưa có gì. */
+/** The reminder to send right now, with the new sent-ledger; `null` means nothing. */
 export function dueNotice(state: Garden, sent: Sent, now: number): { kind: Kind; sent: Sent } | null {
   if (!state.started || now - sent.last < GAP) return null
   const today = dateKey(new Date(now))
@@ -66,7 +66,7 @@ export function dueNotice(state: Garden, sent: Sent, now: number): { kind: Kind;
 }
 
 export function startReminder(context: BackgroundContext): ToolInstance {
-  // Chỉ đọc vườn; sổ đã gửi nằm ở khoá riêng.
+  // Only reads the garden; the sent-ledger lives under its own key.
   const store = new SettingsStore<Garden>(garden.id, gardenSchema, EMPTY)
   const options = createOptions()
   return start<Sent>(context, {
@@ -78,7 +78,7 @@ export function startReminder(context: BackgroundContext): ToolInstance {
       if (!(await options.load()).notify) return null
       const state = await store.load()
       const notice = dueNotice(state, sent, now.getTime())
-      // Thú cưng là đứa lên tiếng.
+      // The pet is the one that speaks up.
       return notice && { title: `${decorById.get(state.decor.pet)?.name ?? garden.name} ở Vườn cây`, body: LINES[notice.kind], sent: notice.sent }
     }
   })

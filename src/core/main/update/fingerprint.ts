@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** Những thứ mà thay đổi thì bản app đã đóng gói trở thành cũ. */
+/** Things that, when changed, make the packaged app stale. */
 const INPUTS = [
   'src', 'prisma', 'build/icon.png', 'resources/icons',
   'package.json', 'package-lock.json', 'electron.vite.config.ts', 'electron-builder.yml', 'tsconfig.json'
 ]
 
-/** Dấu vân tay mã nguồn: so được cả thay đổi chưa commit. */
+/** Source fingerprint: also detects uncommitted changes. */
 export function fingerprint(root: string): string {
   const hash = createHash('sha256')
   const visit = (relative: string) => {

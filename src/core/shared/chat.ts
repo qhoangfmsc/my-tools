@@ -1,10 +1,10 @@
-/** Cách xếp tin nhắn của phòng chat cho dễ nhìn: gom tin liền nhau của một người, chèn ngày, màu ảnh đại diện. Hàm thuần. */
-import type { LanMessage } from './lan'
+/** How the chat room's messages are laid out for readability: group consecutive messages of one person, insert dates, avatar colours. Pure functions. */
+import { LAN_LIMITS, type LanMessage } from './lan'
 
-/** Hai tin của cùng một người cách nhau chừng này thì nối liền thành một cụm. */
+/** Two messages from the same person this far apart are joined into one cluster. */
 export const GROUP_GAP_MS = 5 * 60_000
 
-export interface ChatGroup {
+interface ChatGroup {
   key: string
   from: string
   name: string
@@ -20,7 +20,7 @@ const startOfDay = (at: number) => {
   return d.getTime()
 }
 
-/** "Hôm nay", "Hôm qua", hoặc ngày/tháng (thêm năm nếu khác năm nay). */
+/** "Today", "Yesterday", or day/month (with the year added if not this year). */
 export function dayLabel(at: number, now: number): string {
   const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000)
   if (days === 0) return 'Hôm nay'
@@ -30,10 +30,10 @@ export function dayLabel(at: number, now: number): string {
   return d.getFullYear() === new Date(now).getFullYear() ? base : `${base}/${d.getFullYear()}`
 }
 
-/** Giờ:phút của một tin. */
+/** Hour:minute of a message. */
 export const timeLabel = (at: number): string => new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 
-/** Dãy dòng để vẽ: nhãn ngày khi sang ngày mới, và các cụm tin của cùng một người liền nhau (tin chia sẻ luôn đứng riêng). */
+/** Rows to draw: a date label when a new day starts, and clusters of consecutive messages from one person (shared messages always stand alone). */
 export function chatRows(messages: LanMessage[]): ChatRow[] {
   const rows: ChatRow[] = []
   let day = ''
@@ -57,7 +57,7 @@ export function chatRows(messages: LanMessage[]): ChatRow[] {
   return rows
 }
 
-/** Màu pastel cố định theo tên, để mỗi người luôn một màu. */
+/** Pastel colour fixed by name, so each person always has one colour. */
 export function avatarColor(name: string): { background: string; color: string } {
   let hash = 0
   for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0
@@ -65,5 +65,12 @@ export function avatarColor(name: string): { background: string; color: string }
   return { background: `hsl(${hue} 70% 88%)`, color: `hsl(${hue} 45% 32%)` }
 }
 
-/** Chữ cái đầu của tên (đủ cho tên có dấu và emoji). */
+/** First letter of the name (works for accented names and emoji). */
 export const initialOf = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? '?'
+
+/** Merges two message lists by id, keeping order; keeps only the newest part. */
+export function mergeMessages(a: LanMessage[], b: LanMessage[]): LanMessage[] {
+  const byId = new Map<number, LanMessage>()
+  for (const message of [...a, ...b]) byId.set(message.id, message)
+  return [...byId.values()].sort((x, y) => x.id - y.id).slice(-LAN_LIMITS.history)
+}

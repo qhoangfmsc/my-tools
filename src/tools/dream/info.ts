@@ -4,6 +4,6 @@ export const dream: ToolInfo = {
   id: 'dream',
   name: 'Nhật ký giấc mơ',
   description: 'Kể lại giấc mơ, AI dựng thành truyện tranh động',
-  // Soạn lời kể và đọc trang truyện cần nhiều chỗ.
+  // Writing the narration and reading story pages needs plenty of room.
   windowSize: { width: 1240, height: 860 }
 }

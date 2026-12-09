@@ -8,7 +8,7 @@ export const module: ToolModule = {
   start: () => useDream.getState().init(),
   escape() {
     const { reading, picking, viewing, tab, dreamId, read, setPicking, setViewing, openTab, select } = useDream.getState()
-    // Đang trình chiếu thì Esc chỉ thoát toàn màn hình.
+    // While presenting, Esc only leaves fullscreen.
     if (document.fullscreenElement) return (void document.exitFullscreen(), true)
     const { portrait, closePortrait } = useDream.getState()
     if (portrait) return (closePortrait(), true)

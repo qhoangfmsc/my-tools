@@ -15,14 +15,14 @@ export interface HeaderTab {
 }
 
 type Props =
-  /** Màn của tool: menu nội bộ của tool đó; để trống nếu tool chỉ có một màn. */
+  /** Tool screens: the tool's own inner menu; leave empty if the tool has a single screen. */
   | { tabs: HeaderTab[]; current: string; onSelect: (id: string) => void; title?: never }
-  /** Màn của app (Dashboard, cài đặt chung): chỉ có tiêu đề. */
+  /** Screen of the app itself (Dashboard, general settings): just a title. */
   | { title: string; tabs?: never; current?: never; onSelect?: never }
 
 /**
- * Thanh trên cùng. Phần của app (logo Dashboard bên trái, chế độ và ẩn bên phải) tách hẳn khỏi
- * menu nội bộ của tool ở giữa.
+ * The top bar. The app's part (Dashboard logo on the left, mode and hide on the right) is kept entirely apart from
+ * the tool's own inner menu in the middle.
  */
 export function AppHeader({ tabs, current, onSelect, title }: Props) {
   const { screen, settings, updateSettings, go, lock } = useCore()
@@ -31,7 +31,7 @@ export function AppHeader({ tabs, current, onSelect, title }: Props) {
   return (
     <>
       <header className="drag relative z-30 grid grid-cols-[1fr_auto_1fr] items-center">
-        {/* Bên trái cửa sổ lớn chừa chỗ cho ba nút của macOS. */}
+        {/* The left of a large window leaves room for the three macOS buttons. */}
         <div className={`flex ${wide ? 'pl-[72px]' : ''}`}>
           <Tooltip side="bottom" align="left" tip={{ title: 'Về nhà', hint: 'Chọn app muốn bay tới' }}>
             <button type="button" aria-label="Về nhà" onClick={() => go({ name: 'home' })}

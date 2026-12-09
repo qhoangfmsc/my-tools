@@ -1,4 +1,4 @@
-/** Popup chọn nhạc nền: chọn bản nhạc, nghe thử, rồi chọn đoạn khung để áp dụng. */
+/** Background music picker popup: choose a track, preview it, then choose the frame range to apply it to. */
 import { Pause, Play, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { core } from '../../../core/renderer/api'
@@ -14,14 +14,14 @@ import { Soundscape } from './soundscape'
 import { useDream } from './store'
 
 export const saveMusic = (dreamId: string, frames: Frame[], choices: string[]) =>
-  api.audio.music(dreamId, markersOf(choices, 'tu-dong').map(([at, music]) => {
+  api.audio.music(dreamId, markersOf(choices, 'auto').map(([at, music]) => {
     const { partId, page, index } = frames[at]!
     return { partId, page, index, music }
   }))
 
 /**
- * Phát thử bản nhạc đang chọn trong popup. Dùng bộ phát riêng nên nghe được cả khi truyện đang tắt tiếng,
- * và tắt theo popup.
+ * Previews the track chosen in the popup. Uses its own player so it is audible even when the story is muted,
+ * and stops with the popup.
  */
 function usePreview(ref: string) {
   const player = useRef<Soundscape | null>(null)
@@ -42,9 +42,9 @@ export function MusicDialog({ dream, pages, frames, choices, moods }: { dream: D
   const { picking, setPicking, change, addSound, settings } = useDream()
   const input = useRef<HTMLInputElement>(null)
   const [on, setOn] = useState(true)
-  // "Tự đổi theo cảnh" thì nghe thử nhạc của khung bắt đầu.
-  const heard = !picking ? 'tat' : picking.value === 'tu-dong' ? moods[Math.min(picking.from, moods.length - 1)]! : picking.value
-  usePreview(on ? heard : 'tat')
+  // "Change with the scene" previews the music of the frame where the segment starts.
+  const heard = !picking ? 'off' : picking.value === 'auto' ? moods[Math.min(picking.from, moods.length - 1)]! : picking.value
+  usePreview(on ? heard : 'off')
   if (!picking) return null
   const { files } = settings
   const option = (ref: string) => (
@@ -56,15 +56,15 @@ export function MusicDialog({ dream, pages, frames, choices, moods }: { dream: D
   )
   return (
     <RangeDialog title="Nhạc nền" step="Phát ở đoạn nào" hint="kéo hai nút tròn; nhạc hết sớm thì tự lặp" pages={pages} frames={frames} choices={choices}
-      fallback="tu-dong" name={(ref) => musicName(ref, files)} color={(ref) => musicColor(ref, files)} accent={musicColor(picking.value, files)}
+      fallback="auto" name={(ref) => musicName(ref, files)} color={(ref) => musicColor(ref, files)} accent={musicColor(picking.value, files)}
       onApply={(result) => void change(() => saveMusic(dream.id, frames, result))}>
       <section className="space-y-1.5">
         <b>1. Chọn nhạc</b> <span className="text-[11px] text-neutral-500">bấm vào bản nào là nghe thử bản đó</span>
         <div className="flex flex-wrap gap-1.5">
           {MOODS.map(option)}
           {files.map((f) => option(fileRef(f.id)))}
-          {option('tat')}
-          {option('tu-dong')}
+          {option('off')}
+          {option('auto')}
           <button type="button" className="chip flex items-center gap-1.5 border-dashed !text-[12px]" onClick={() => input.current?.click()}><Upload size={12} />Tải nhạc của tôi</button>
           <input ref={input} type="file" accept="audio/*" hidden onChange={async (e) => {
             const file = e.target.files?.[0]
@@ -77,13 +77,13 @@ export function MusicDialog({ dream, pages, frames, choices, moods }: { dream: D
           }} />
         </div>
         <div className="flex items-center gap-2 rounded-xl bg-petal p-1.5">
-          <IconButton icon={on && heard !== 'tat' ? Pause : Play} className="ib-mini" disabled={heard === 'tat'}
+          <IconButton icon={on && heard !== 'off' ? Pause : Play} className="ib-mini" disabled={heard === 'off'}
             tip={{ title: on ? 'Dừng nghe thử' : 'Nghe thử' }} onClick={() => setOn(!on)} />
           <span className="min-w-0 flex-1 truncate">
-            {heard === 'tat' ? 'Đoạn này sẽ không có nhạc' : (
+            {heard === 'off' ? 'Đoạn này sẽ không có nhạc' : (
               <>
                 {on ? 'Đang nghe thử: ' : 'Nghe thử: '}<b>{musicName(heard, files)}</b>
-                {picking.value === 'tu-dong' && ' (nhạc của khung bắt đầu)'}
+                {picking.value === 'auto' && ' (nhạc của khung bắt đầu)'}
               </>
             )}
           </span>

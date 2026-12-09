@@ -1,4 +1,4 @@
-/** Thời tiết và buổi trong ngày. */
+/** Weather and time of day. */
 
 export interface City { id: string; name: string; lat: number; lon: number }
 
@@ -28,13 +28,13 @@ export const CITIES: readonly City[] = [
 ]
 
 export const DEFAULT_CITY = 'hcm'
-/** Mã của lựa chọn "vị trí hiện tại". */
+/** The id of the "current location" choice. */
 export const HERE = 'here'
-/** Vị trí dò được theo mạng. */
+/** Location detected from the network. */
 export interface Spot { name: string; lat: number; lon: number }
 export const cityById = new Map(CITIES.map((c) => [c.id, c]))
 
-/** Nơi đang xem thời tiết. */
+/** The place whose weather is being viewed. */
 export function placeOf(city: string, spot: Spot | null): City {
   if (city === HERE && spot) return { id: HERE, ...spot }
   return cityById.get(city) ?? cityById.get(DEFAULT_CITY)!
@@ -51,7 +51,7 @@ export const SKY_NAMES: Record<Sky, string> = {
   storm: 'Mưa dông'
 }
 
-/** Mã thời tiết WMO mà Open-Meteo trả về. */
+/** The WMO weather code that Open-Meteo returns. */
 export function skyOf(code: number): Sky {
   if (code >= 95) return 'storm'
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow'
@@ -62,11 +62,11 @@ export function skyOf(code: number): Sky {
 
 export interface Forecast {
   city: string
-  /** Lúc lấy dữ liệu (ms). */
+  /** When the data was fetched (ms). */
   at: number
   now: { temp: number; feels: number; humidity: number; sky: Sky }
   hours: { time: string; temp: number; sky: Sky; rain: number }[]
-  /** Hôm nay và ngày mai. */
+  /** Today and tomorrow. */
   days: { date: string; min: number; max: number; sky: Sky; rain: number }[]
 }
 
@@ -78,4 +78,3 @@ export function periodOf(hour: number): Period {
   return hour >= 15 && hour < 18 ? 'afternoon' : 'night'
 }
 
-export const PERIOD_NAMES: Record<Period, string> = { morning: 'Buổi sáng', noon: 'Buổi trưa', afternoon: 'Buổi chiều', night: 'Buổi tối' }

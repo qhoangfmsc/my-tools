@@ -43,7 +43,7 @@ let hub: LanHub
 let base: string
 let root: string
 let events: LanHostEvent[]
-/** MAC mà máy chủ "đọc được" cho thiết bị đang vào. */
+/** The MAC the server "can read" for the device that is joining. */
 let mac: string | null = null
 const aborts: AbortController[] = []
 const A = 'device-aaaaaaaaaaaaaaaa'
@@ -52,7 +52,7 @@ const B = 'device-bbbbbbbbbbbbbbbb'
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
 
-/** Mở dòng chat và gom các sự kiện nhận được. */
+/** Opens the chat stream and collects the events received. */
 async function listen(device: string, lastId?: number) {
   const abort = new AbortController()
   aborts.push(abort)
@@ -89,7 +89,7 @@ beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'lan-'))
   await mkdir(join(root, 'assets'))
   await writeFile(join(root, 'web.html'), '<html><head><meta property="og:title" content="__OG_TITLE__" /><meta property="og:image" content="__OG_IMAGE__" /><meta property="og:url" content="__OG_URL__" /><meta property="og:description" content="__OG_DESCRIPTION__" /></head>trang web</html>')
-  await writeFile(join(root, 'og-card.jpg'), 'anh-thiep')
+  for (const kind of ['room', 'garden', 'dream']) await writeFile(join(root, `og-${kind}.jpg`), `anh-${kind}`)
   await writeFile(join(root, 'assets', 'app.js'), 'console.log(1)')
   events = []
   mac = null
@@ -105,13 +105,13 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
 
-describe('máy chủ phòng nội bộ', () => {
-  it('cho biết phòng của mạng đang kết nối', async () => {
+describe('internal room server', () => {
+  it('reports the room of the connected network', async () => {
     const info = await (await fetch(`${base}/api/info`)).json()
     expect(info).toEqual({ room: { id: 'r-abc', name: 'Nhà mình' }, hostName: 'Chủ phòng' })
   })
 
-  it('vào phòng không cần duyệt: có tên là vào, nhận lịch sử và danh sách người trong phòng', async () => {
+  it('joining a room needs no approval: a name is enough, receives history and the list of people in the room', async () => {
     const { status, body } = await enter(A, '  Lan  ')
     expect(status).toBe(200)
     expect(body.me.name).toBe('Lan')
@@ -123,13 +123,13 @@ describe('máy chủ phòng nội bộ', () => {
     expect(hello.members[0].id).toBe(HOST_ID)
   })
 
-  it('tên trống thì thành "Khách", mã bí mật của thiết bị không lộ ra ngoài', async () => {
+  it("an empty name becomes \"Guest\", the device's secret id never leaks out", async () => {
     const { body } = await enter(A, '   ')
     expect(body.me.name).toBe('Khách')
     expect(JSON.stringify(body)).not.toContain(A)
   })
 
-  it('chat qua lại giữa hai thiết bị và host', async () => {
+  it('chat back and forth between two devices and the host', async () => {
     await enter(A, 'Lan')
     await enter(B, 'Bình')
     const a = await listen(A)
@@ -144,7 +144,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect(events.filter((e) => e.type === 'message')).toHaveLength(2)
   })
 
-  it('đổi tên giữa chừng thì mọi người thấy tên mới', async () => {
+  it('renaming midway makes everyone see the new name', async () => {
     await enter(A, 'Lan')
     await enter(B, 'Bình')
     const b = await listen(B)
@@ -153,7 +153,7 @@ describe('máy chủ phòng nội bộ', () => {
     await vi.waitFor(() => expect(b.has('members').at(-1)?.data.map((m: { name: string }) => m.name)).toContain('Lan Anh'))
   })
 
-  it('nối lại sau khi mất kết nối chỉ nhận bù phần tin còn thiếu', async () => {
+  it('reconnecting after a disconnect receives only the missing messages', async () => {
     await enter(A, 'Lan')
     const first = await listen(A)
     await vi.waitFor(() => expect(first.has('hello')).toHaveLength(1))
@@ -167,7 +167,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect(again.has('hello')[0]!.data.messages.map((m: LanMessage) => m.text)).toEqual(['hai', 'ba'])
   })
 
-  it('chập chờn ngắn không bị tính là rời phòng, mất hẳn thì rời', async () => {
+  it('a short flicker does not count as leaving the room, a full loss does', async () => {
     await enter(A, 'Lan')
     const first = await listen(A)
     await vi.waitFor(() => expect(first.has('hello')).toHaveLength(1))
@@ -180,13 +180,13 @@ describe('máy chủ phòng nội bộ', () => {
     await vi.waitFor(() => expect(hub.status().rooms[0]!.members).toHaveLength(0))
   })
 
-  it('chưa vào phòng (chưa mở dòng chat) thì không nhắn được', async () => {
+  it('cannot post before joining the room (before opening the chat stream)', async () => {
     await enter(A, 'Lan')
     expect((await post('/api/say', { device: A, text: 'xin chào' })).status).toBe(409)
     expect((await post('/api/say', { device: 'device-chuaquajoin0000', text: 'xin chào' })).status).toBe(401)
   })
 
-  it('chặn nhắn dồn dập', async () => {
+  it('blocks rapid-fire posting', async () => {
     await enter(A, 'Lan')
     await listen(A)
     await vi.waitFor(() => expect(hub.status().rooms[0]!.members).toHaveLength(1))
@@ -196,7 +196,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect(statuses.slice(LAN_LIMITS.burst)).toEqual([429, 429])
   })
 
-  it('mời ra thì thiết bị nhận thông báo và bị ngắt, vào lại được', async () => {
+  it('kicking makes the device receive a notice and be disconnected, it can rejoin', async () => {
     const { body } = await enter(A, 'Lan')
     const a = await listen(A)
     await vi.waitFor(() => expect(a.has('hello')).toHaveLength(1))
@@ -206,7 +206,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect((await enter(A, 'Lan')).status).toBe(200)
   })
 
-  it('chặn thiết bị thì không vào lại được cho tới khi bỏ chặn', async () => {
+  it('blocking a device keeps it out until unblocked', async () => {
     const { body } = await enter(A, 'Lan')
     const a = await listen(A)
     await vi.waitFor(() => expect(a.has('hello')).toHaveLength(1))
@@ -219,26 +219,26 @@ describe('máy chủ phòng nội bộ', () => {
     expect((await enter(A, 'Lan')).status).toBe(200)
   })
 
-  it('từ chối yêu cầu từ trang web khác hoặc không phải JSON', async () => {
+  it('rejects requests from another web page or not JSON', async () => {
     expect((await post('/api/join', { device: A, name: 'x' }, { Origin: 'http://evil.example' })).status).toBe(403)
     const plain = await fetch(`${base}/api/join`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ device: A, name: 'x' }) })
     expect(plain.status).toBe(415)
     expect((await post('/api/join', { device: 'ngan', name: 'x' })).status).toBe(400)
   })
 
-  it('phục vụ trang web ở mọi địa chỉ, tài nguyên tìm theo assets/, không cho đọc ra ngoài thư mục', async () => {
+  it('serves the web page at every address, finds resources under assets/, never reads outside the folder', async () => {
     for (const path of ['/', '/s/abc123']) expect(await (await fetch(`${base}${path}`)).text()).toContain('trang web')
     expect(await (await fetch(`${base}/s/abc123/assets/app.js`)).text()).toBe('console.log(1)')
     expect((await fetch(`${base}/assets/khong-co.js`)).status).toBe(404)
-    // %2f giữ nguyên qua bộ đọc địa chỉ, tới tận lúc giải mã: đây mới là đường thử thoát khỏi thư mục.
+    // %2f survives the address parser until decoding: this is the real path-escape attempt.
     expect((await fetch(`${base}/assets/..%2f..%2fetc%2fpasswd`)).status).toBe(403)
     expect((await fetch(`${base}/assets/..%2fweb.html`)).status).toBe(200)
   })
 
-  it('thiệp mời: trang mang tên phòng, ảnh và địa chỉ đúng của máy chủ, tên lạ được thoát ký tự', async () => {
+  it("invite card: the page carries the room name, the image and the server's real address, odd names are escaped", async () => {
     const html = await (await fetch(`${base}/s/abc`)).text()
-    expect(html).toContain('og:title" content="Vào phòng “Nhà mình” trên Our Globe"')
-    expect(html).toContain(`og:image" content="${base}/og-card.jpg"`)
+    expect(html).toContain('og:title" content="Phòng chat: Vào phòng “Nhà mình” trên Our Globe"')
+    expect(html).toContain(`og:image" content="${base}/og-room.jpg"`)
     expect(html).toContain(`og:url" content="${base}/s/abc"`)
     expect(html).not.toContain('__OG_')
     await hub.renameRoom('r-abc', '"><script>x</script>')
@@ -247,14 +247,17 @@ describe('máy chủ phòng nội bộ', () => {
     expect(risky).toContain('&quot;&gt;&lt;script&gt;')
   })
 
-  it('phục vụ ảnh thiệp, không phục vụ tệp lạ ở thư mục gốc', async () => {
-    const card = await fetch(`${base}/og-card.jpg`)
-    expect(card.status).toBe(200)
-    expect(card.headers.get('content-type')).toBe('image/jpeg')
-    expect(await card.text()).toBe('anh-thiep')
+  it("serves each mini app's card image, never serves stray files at the root folder", async () => {
+    for (const kind of ['room', 'garden', 'dream']) {
+      const card = await fetch(`${base}/og-${kind}.jpg`)
+      expect(card.status).toBe(200)
+      expect(card.headers.get('content-type')).toBe('image/jpeg')
+      expect(await card.text()).toBe(`anh-${kind}`)
+    }
+    expect((await fetch(`${base}/og-other.jpg`)).headers.get('content-type')).toContain('text/html')
   })
 
-  it('đọc MAC của thiết bị khi vào phòng và cho host thấy', async () => {
+  it("reads the device's MAC when joining the room and shows it to the host", async () => {
     mac = 'aabbccddeeff'
     await enter(A, 'Lan')
     await listen(A)
@@ -262,23 +265,23 @@ describe('máy chủ phòng nội bộ', () => {
     expect(hub.status().rooms[0]!.members[0]).toMatchObject({ name: 'Lan', address: '127.0.0.1', mac: 'aabbccddeeff' })
   })
 
-  it('chặn theo MAC: xoá dữ liệu trình duyệt để lấy mã mới cũng không vào lại được', async () => {
+  it('blocking by MAC: clearing browser data to get a new id still cannot get back in', async () => {
     mac = 'aabbccddeeff'
     const { body } = await enter(A, 'Lan')
     await hub.block(body.me.id)
-    // Cùng máy (cùng MAC) nhưng mã trình duyệt mới.
+    // The same machine (same MAC) but a new browser id.
     expect((await enter(B, 'Lan mới')).status).toBe(403)
-    // Máy khác thì vẫn vào được.
+    // A different machine can still join.
     mac = '112233445566'
     expect((await enter(B, 'Bình')).status).toBe(200)
-    // Bỏ chặn một mã thì cả máy được vào lại.
+    // Unblocking one id lets the whole machine back in.
     mac = 'aabbccddeeff'
     await hub.unblock(body.me.id)
     expect((await enter(A, 'Lan')).status).toBe(200)
   })
 
-  it('nén gzip bản web khi trình duyệt chấp nhận, không nén thì trả nguyên bản', async () => {
-    // fetch của Node tự giải nén nên so nội dung; tiêu đề cho biết đã nén thật.
+  it('gzips the web build when the browser accepts it, otherwise returns it as is', async () => {
+    // Node's fetch decompresses by itself so compare the content; the header shows it was really compressed.
     const zipped = await fetch(`${base}/assets/app.js`, { headers: { 'Accept-Encoding': 'gzip' } })
     expect(zipped.headers.get('content-encoding')).toBe('gzip')
     expect(await zipped.text()).toBe('console.log(1)')
@@ -287,7 +290,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect(await plain.text()).toBe('console.log(1)')
   })
 
-  it('mỗi mạng một phòng: mạng không còn kết nối thì phòng tắt nhưng vẫn giữ', async () => {
+  it('one room per network: a network no longer connected turns the room off but keeps it', async () => {
     await hub.setNetworks([{ id: 'r-abc', name: 'Nhà mình', address: '127.0.0.1' }, { id: 'r-xyz', name: 'Quán cà phê', address: '10.0.0.5' }])
     expect(hub.status().rooms.map((r) => [r.name, r.online, r.url?.replace(/:\d+/, ':P')])).toEqual([
       ['Nhà mình', true, 'http://127.0.0.1:P/'],
@@ -298,7 +301,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect(hub.onlineRooms().map((r) => r.id)).toEqual(['r-xyz'])
   })
 
-  it('host đổi tên phòng thì phòng và người trong phòng đều biết', async () => {
+  it('when the host renames the room the room and the people in it all know', async () => {
     await enter(A, 'Lan')
     const a = await listen(A)
     await vi.waitFor(() => expect(a.has('hello')).toHaveLength(1))
@@ -307,7 +310,7 @@ describe('máy chủ phòng nội bộ', () => {
     expect(hub.status().rooms[0]!.name).toBe('Nhà bà ngoại')
   })
 
-  it('tắt máy chủ thì mọi kết nối đóng và trang không còn trả lời', async () => {
+  it('turning off the server closes every connection and the page stops answering', async () => {
     await enter(A, 'Lan')
     await listen(A)
     hub.stop()
@@ -315,7 +318,7 @@ describe('máy chủ phòng nội bộ', () => {
     await expect(fetch(`${base}/api/info`)).rejects.toThrow()
   })
 
-  it('địa chỉ lạ vẫn trả trang web nhưng mã 404; trang chính và mục chia sẻ thì 200', async () => {
+  it('an unknown address still returns the web page but with 404; the main page and shared items return 200', async () => {
     expect((await fetch(`${base}/`)).status).toBe(200)
     expect((await fetch(`${base}/s/abcdef123456`)).status).toBe(200)
     const lost = await fetch(`${base}/khong-co-trang-nay`)
@@ -324,11 +327,11 @@ describe('máy chủ phòng nội bộ', () => {
     expect((await fetch(`${base}/s/ngan`)).status).toBe(404)
   })
 
-  describe('chia sẻ của mini app', () => {
+  describe('mini app sharing', () => {
     const seen: { kind: 'view' | 'act'; context: ShareContext; action?: unknown }[] = []
     let fail: Error | null = null
     const handler: LanShareHandler = {
-      kind: 'vuon',
+      kind: 'garden',
       view: async (context) => {
         seen.push({ kind: 'view', context })
         return { hello: context.device.name }
@@ -347,52 +350,71 @@ describe('máy chủ phòng nội bộ', () => {
       fail = null
     })
 
-    it('chia sẻ vào phòng thì đăng thẻ mời vào chat và dùng lại link khi chia sẻ lần nữa', async () => {
+    it('sharing into a room posts an invite card in the chat and reuses the link when shared again', async () => {
       hub.registerShare(handler)
       await enter(A, 'Lan')
       const a = await listen(A)
       await vi.waitFor(() => expect(a.has('hello')).toHaveLength(1))
-      const first = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn cây của mình' })
+      const first = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn cây của mình' })
       await vi.waitFor(() => expect(a.has('message')).toHaveLength(1))
-      expect(a.has('message')[0]!.data).toMatchObject({ host: true, text: 'Vườn cây của mình', share: first })
+      expect(a.has('message')[0]!.data).toMatchObject({ host: true, text: 'Vườn cây: Vườn cây của mình', share: first })
       expect(first.id).toMatch(/^[A-Za-z0-9_-]{12}$/)
-      const again = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn cây (đổi tên)' })
+      const again = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn cây (đổi tên)' })
       expect(again.id).toBe(first.id)
       expect(a.has('message')).toHaveLength(1)
-      expect(hub.status().shares).toMatchObject([{ id: first.id, kind: 'vuon', roomId: 'r-abc', roomName: 'Nhà mình', title: 'Vườn cây (đổi tên)' }])
+      expect(hub.status().shares).toMatchObject([{ id: first.id, kind: 'garden', roomId: 'r-abc', roomName: 'Nhà mình', title: 'Vườn cây: Vườn cây (đổi tên)' }])
     })
 
-    it('cùng loại nhưng khác khoá thì là mục khác, bộ xử lý nhận đúng khoá', async () => {
+    it("a share link uses the mini app's card: the app name leads the message, the image and description follow the app", async () => {
+      const dream = { ...handler, kind: 'dream' as const }
       hub.registerShare(handler)
-      const one = await hub.shareTo('r-abc', { kind: 'vuon', key: 'mot', title: 'Một' })
-      const two = await hub.shareTo('r-abc', { kind: 'vuon', key: 'hai', title: 'Hai' })
+      hub.registerShare(dream)
+      const garden = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vào tưới giúp mình nhé!' })
+      const story = await hub.shareTo('r-abc', { kind: 'dream', key: 'd1', title: 'Con mèo biết bay' })
+      const gardenPage = await (await fetch(`${base}/s/${garden.id}`)).text()
+      expect(gardenPage).toContain('og:title" content="Vườn cây: Vào tưới giúp mình nhé!"')
+      expect(gardenPage).toContain(`og:image" content="${base}/og-garden.jpg"`)
+      const dreamPage = await (await fetch(`${base}/s/${story.id}`)).text()
+      expect(dreamPage).toContain('og:title" content="Nhật ký giấc mơ: Con mèo biết bay"')
+      expect(dreamPage).toContain(`og:image" content="${base}/og-dream.jpg"`)
+      expect(dreamPage).toContain('og:description" content="Đọc truyện tranh')
+    })
+
+    it('rejects a share kind with no card', () => {
+      expect(() => hub.registerShare({ ...handler, kind: 'lạ' as never })).toThrow('Chưa có thiệp')
+    })
+
+    it('same kind but a different key is a different item, the handler receives the right key', async () => {
+      hub.registerShare(handler)
+      const one = await hub.shareTo('r-abc', { kind: 'garden', key: 'one', title: 'Một' })
+      const two = await hub.shareTo('r-abc', { kind: 'garden', key: 'two', title: 'Hai' })
       expect(two.id).not.toBe(one.id)
-      expect((await hub.shareTo('r-abc', { kind: 'vuon', key: 'mot', title: 'Một' })).id).toBe(one.id)
+      expect((await hub.shareTo('r-abc', { kind: 'garden', key: 'one', title: 'Một' })).id).toBe(one.id)
       await enter(A, 'Lan')
       await get(`/api/share/${two.id}?device=${A}`)
-      expect(seen.at(-1)!.context.key).toBe('hai')
-      expect(hub.shareList('vuon').map((s) => s.key).sort()).toEqual(['hai', 'mot'])
+      expect(seen.at(-1)!.context.key).toBe('two')
+      expect(hub.shareList('garden').map((s) => s.key).sort()).toEqual(['one', 'two'])
     })
 
-    it('thẻ mời còn trong lịch sử chat cho người vào sau', async () => {
+    it('the invite card stays in the chat history for people who join later', async () => {
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       await enter(B, 'Bình')
       const b = await listen(B)
       await vi.waitFor(() => expect(b.has('hello')).toHaveLength(1))
       expect(b.has('hello')[0]!.data.messages[0].share).toEqual(info)
     })
 
-    it('không chia sẻ được vào phòng không có hoặc khi mini app chưa đăng ký', async () => {
-      await expect(hub.shareTo('r-abc', { kind: 'vuon', title: 'x' })).rejects.toThrow('chưa sẵn sàng')
+    it('cannot share into a room that does not exist or when the mini app has not registered', async () => {
+      await expect(hub.shareTo('r-abc', { kind: 'garden', title: 'x' })).rejects.toThrow('chưa sẵn sàng')
       hub.registerShare(handler)
-      await expect(hub.shareTo('r-khong-co', { kind: 'vuon', title: 'x' })).rejects.toThrow('Không có phòng')
+      await expect(hub.shareTo('r-missing', { kind: 'garden', title: 'x' })).rejects.toThrow('Không có phòng')
     })
 
-    it('khách xem: bộ xử lý nhận đúng thiết bị, kèm các dấu hiệu nhận ra máy', async () => {
+    it('guest viewing: the handler receives the right device, with the signs identifying the machine', async () => {
       mac = 'aabbccddeeff'
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       await enter(A, 'Lan')
       const res = await get(`/api/share/${info.id}?device=${A}`)
       expect(res.status).toBe(200)
@@ -403,9 +425,9 @@ describe('máy chủ phòng nội bộ', () => {
       expect(JSON.stringify(device)).not.toContain(`"${A}"`)
     })
 
-    it('khách làm việc: dữ liệu gửi lên chuyển nguyên cho bộ xử lý, kết quả trả về là dữ liệu xem mới', async () => {
+    it('guest acting: the data sent up passes unchanged to the handler, the result is the new view data', async () => {
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       await enter(A, 'Lan')
       const res = await post(`/api/share/${info.id}/act`, { device: A, action: { type: 'water' } })
       expect(res.status).toBe(200)
@@ -413,9 +435,9 @@ describe('máy chủ phòng nội bộ', () => {
       expect(seen.at(-1)).toMatchObject({ kind: 'act', action: { type: 'water' } })
     })
 
-    it('bộ xử lý từ chối thì khách nhận lời nhắn gốc (409), lỗi bất ngờ thì không lộ chi tiết (500)', async () => {
+    it('the handler refusing gives the guest the original message (409), an unexpected error leaks no detail (500)', async () => {
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       await enter(A, 'Lan')
       fail = new ShareDenied('Bạn vừa tưới rồi, 10 phút nữa nhé')
       const denied = await post(`/api/share/${info.id}/act`, { device: A, action: {} })
@@ -427,9 +449,9 @@ describe('máy chủ phòng nội bộ', () => {
       expect(JSON.stringify(await broken.json())).not.toContain('secret')
     })
 
-    it('chặn người lạ: chưa vào phòng, bị chặn, sai mã hoặc sai cách gọi', async () => {
+    it('blocks strangers: not in the room, blocked, wrong id or wrong way of calling', async () => {
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       expect((await get(`/api/share/${info.id}?device=${A}`)).status).toBe(401)
       expect((await get(`/api/share/khongcoid123?device=${A}`)).status).toBe(404)
       const { body } = await enter(A, 'Lan')
@@ -441,9 +463,9 @@ describe('máy chủ phòng nội bộ', () => {
       expect(seen.filter((s) => s.kind === 'act')).toHaveLength(0)
     })
 
-    it('tải file đi kèm: đúng mã thì trả nội dung, mã lạ hoặc chưa vào phòng thì không', async () => {
+    it('downloading an attached file: the right id returns the content, an unknown id or not in the room does not', async () => {
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       expect((await get(`/api/share/${info.id}/file/abcd-1234?device=${A}`)).status).toBe(401)
       await enter(A, 'Lan')
       const ok = await get(`/api/share/${info.id}/file/abcd-1234?device=${A}`)
@@ -453,18 +475,18 @@ describe('máy chủ phòng nội bộ', () => {
       expect((await get(`/api/share/${info.id}/file/..%2f..%2fsecret?device=${A}`)).status).toBeGreaterThanOrEqual(400)
     })
 
-    it('hỏi mục còn không: khỏi cần vào phòng; mã lạ hoặc đã dừng thì 404', async () => {
+    it('asking whether an item still exists: no need to join the room; an unknown or stopped id gives 404', async () => {
       hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       expect((await get(`/api/share/${info.id}/exists`)).status).toBe(200)
       expect((await get(`/api/share/khongcoid123/exists`)).status).toBe(404)
       await hub.unshare(info.id)
       expect((await get(`/api/share/${info.id}/exists`)).status).toBe(404)
     })
 
-    it('dừng chia sẻ thì link không mở được nữa; mini app chưa đăng ký thì báo chưa sẵn sàng', async () => {
+    it('stopping sharing makes the link stop opening; a mini app not registered reports not ready', async () => {
       const off = hub.registerShare(handler)
-      const info = await hub.shareTo('r-abc', { kind: 'vuon', title: 'Vườn' })
+      const info = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn' })
       await enter(A, 'Lan')
       off()
       expect((await get(`/api/share/${info.id}?device=${A}`)).status).toBe(503)

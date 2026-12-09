@@ -7,7 +7,7 @@ export interface ShortcutBinding {
   run: () => void
 }
 
-/** Phím tắt toàn hệ thống, gom theo nhóm (khung app và từng tool). Nhóm đăng ký trước được ưu tiên. */
+/** System-wide shortcuts, grouped (app shell and each tool). Groups registered earlier take priority. */
 export class ShortcutManager {
   status: ShortcutStatus[] = []
   private readonly groups = new Map<string, ShortcutBinding[]>()

@@ -1,4 +1,4 @@
-/** Thú cưng ở góc phòng: giống nào cũng vẽ từ chung một khuôn, khác tai, đuôi, bộ lông. Khung 120×100, chân chạm đáy. */
+/** A pet in the room corner: every breed is drawn from one common mould, differing in ears, tail, coat. 120×100 frame, feet touching the bottom. */
 import type { Mood } from '../../shared/pet'
 import { CRITTERS } from './Critters'
 
@@ -9,16 +9,16 @@ export interface Look {
   ears: 'point' | 'round' | 'fold' | 'prick' | 'floppy' | 'curly' | 'pug' | 'long'
   tail: 'long' | 'fluffy' | 'short' | 'stub' | 'curl' | 'brush' | 'pom' | 'puff'
   coat?: 'stripes' | 'patches' | 'points' | 'tux' | 'blaze' | 'husky' | 'pug'
-  /** Mèo có ria. */
+  /** Cat whiskers. */
   cat?: boolean
-  /** Mũi màu đen (chó). */
+  /** Black nose (dog). */
   dog?: boolean
-  /** Lông xù. */
+  /** Fluffy fur. */
   fluff?: boolean
-  /** Lông sáng màu cần viền cho nổi trên tường sáng. */
+  /** Light-coloured fur needs an outline to stand out against a light wall. */
   edge?: boolean
   eye?: string
-  /** Màu nét mắt nhắm và miệng khi nền lông tối. */
+  /** Colour of the closed-eye and mouth strokes when the fur is dark. */
   eyeLine?: string
   mouthLine?: string
   muzzle?: string
@@ -50,7 +50,7 @@ const SOOT = '#4b414a'
 
 const both = (path: string, fill: string) => <><path d={path} fill={fill} /><path d={path} fill={fill} transform="scale(-1 1)" /></>
 
-/** Tai nằm sau đầu; `back` là nhìn từ sau lưng nên không thấy lòng tai. */
+/** Ears sit behind the head; `back` is the view from behind so the inner ear is not seen. */
 function EarsBehind({ look, back }: { look: Look; back?: boolean }) {
   const fill = look.coat === 'points' ? look.dark : look.body
   const inner = back ? 'none' : PINK
@@ -77,7 +77,7 @@ function EarsBehind({ look, back }: { look: Look; back?: boolean }) {
   }
 }
 
-/** Tai cụp, tai xù nằm đè lên đầu. */
+/** Drooping and fluffy ears lie over the head. */
 function EarsFront({ look }: { look: Look }) {
   switch (look.ears) {
     case 'floppy':
@@ -98,7 +98,7 @@ function EarsFront({ look }: { look: Look }) {
   }
 }
 
-/** Viền lông xù quanh một hình bầu dục. */
+/** A fluffy fur outline around an oval. */
 function Fluff({ look, cx = 0, cy = 0, rx, ry }: { look: Look; cx?: number; cy?: number; rx: number; ry: number }) {
   if (!look.fluff) return null
   return (
@@ -110,7 +110,7 @@ function Fluff({ look, cx = 0, cy = 0, rx, ry }: { look: Look; cx?: number; cy?:
 
 const forehead = (look: Look) => <path d="M-6-22q1 6 0 9M0-23v10M6-22q-1 6 0 9" stroke={look.dark} strokeWidth="2.5" strokeLinecap="round" fill="none" />
 
-/** Mảng màu trên mặt. */
+/** Patches of colour on the face. */
 function Mask({ look }: { look: Look }) {
   switch (look.coat) {
     case 'stripes':
@@ -167,7 +167,7 @@ function Head({ look, eyes }: { look: Look; eyes: 'open' | 'shut' | 'happy' }) {
   )
 }
 
-/** Đuôi mọc từ hông phải (0,0). */
+/** The tail grows from the right hip (0,0). */
 function Tail({ look }: { look: Look }) {
   const color = look.coat === 'points' ? look.dark : look.body
   const edge = look.edge ? look.dark : 'none'

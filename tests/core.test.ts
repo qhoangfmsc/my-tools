@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ToolHost } from '../src/core/main/tools/host'
 import type { MainTool, ToolContext } from '../src/core/main/tools/types'
 
-// Đường dẫn có khoảng trắng, giống "Application Support" trên máy thật.
+// A path with spaces, like "Application Support" on a real machine.
 const dir = mkdtempSync(join(tmpdir(), 'my tools '))
 vi.mock('electron', () => ({ app: { getPath: () => dir }, dialog: {} }))
 
@@ -17,7 +17,7 @@ const deps = (seen: string[] = []) => ({
 const info = (id: string) => ({ id, name: id, description: '' })
 
 describe('ToolHost', () => {
-  it('chỉ khởi động tool khi được mở, và đúng một lần', async () => {
+  it('only starts a tool when opened, and exactly once', async () => {
     const activate = vi.fn(async () => ({ dispose: () => {} }))
     const host = new ToolHost([{ info: info('a'), activate }], deps())
     expect(activate).not.toHaveBeenCalled()
@@ -25,7 +25,7 @@ describe('ToolHost', () => {
     expect(activate).toHaveBeenCalledTimes(1)
     await expect(host.open('x')).rejects.toThrow('Không có mini app')
   })
-  it('mở lỗi thì lần sau thử lại', async () => {
+  it('if opening fails the next time retries', async () => {
     let calls = 0
     const host = new ToolHost([{ info: info('a'), activate: async () => {
       if (++calls === 1) throw new Error('hỏng')
@@ -35,7 +35,7 @@ describe('ToolHost', () => {
     await host.open('a')
     expect(calls).toBe(2)
   })
-  it('gộp trạng thái bận của nhiều tool', async () => {
+  it('merges the busy state of many tools', async () => {
     const contexts: ToolContext[] = []
     const tool = (id: string): MainTool => ({ info: info(id), activate: async (c) => (contexts.push(c), { dispose: () => {} }) })
     const host = new ToolHost([tool('a'), tool('b')], deps())
@@ -58,7 +58,7 @@ describe('SQLite', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('lưu cài đặt, từ chối khóa lạ', async () => {
+  it('saves settings, rejects unknown keys', async () => {
     const { createCoreSettings } = await import('../src/core/main/settings')
     const settings = createCoreSettings()
     await settings.load()
@@ -68,7 +68,7 @@ describe('SQLite', () => {
     await expect(settings.update({ other: 1 })).rejects.toThrow()
   })
 
-  it('một lượt trò chuyện: lời nghe được gắn vào tin nhắn, xóa phiên thì xóa sạch', async () => {
+  it('one chat round: heard speech attaches to the message, deleting the session deletes everything', async () => {
     const { sessions, segments, messages } = await import('../src/tools/voice-assistant/main/repositories')
     const { db } = await import('../src/core/main/database/client')
     const { id } = await sessions.create('thử')

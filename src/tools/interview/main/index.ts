@@ -34,7 +34,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     () => settings.current.language
   )
 
-  // Báo cho khung app biết đang bận, để Home hiện nhãn và không cập nhật giữa chừng.
+  // Tells the app shell it is busy, so Home shows a label and no update happens midway.
   let running = 0
   const busy = async <T>(work: () => Promise<T>) => {
     tool.assertNotUpdating()
@@ -64,7 +64,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('cvs:select', [id, z.boolean()], (cvId, selected) => cvs.select(cvId, selected))
   handle('cvs:preview', [id], async (cvId) => {
     const cv = await cvs.file(cvId)
-    // Quick Look của macOS: bật khung xem PDF, DOCX, MD ngay trên app.
+    // macOS Quick Look: opens a viewer for PDF, DOCX, MD right in the app.
     tool.window().previewFile(cvPath(cv.file), cv.name)
   })
   handle('cvs:delete', [id], (cvId) => removeCv(cvId))

@@ -1,9 +1,9 @@
-import { call, subscribe } from '../../core/preload/bridge'
+import { subscribe, toolInvoke } from '../../core/preload/bridge'
 import { toolChannel } from '../../core/shared/tool'
 import { dream } from './info'
 import type { DreamApi } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(dream.id, name), ...args)
+const invoke = toolInvoke(dream.id)
 
 export const dreamBridge: DreamApi = {
   dreams: {

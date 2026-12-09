@@ -2,17 +2,17 @@ import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /**
- * Cửa sổ nhỏ nổi giữa màn của mini app (khung cha phải `relative`). Bấm ra ngoài hoặc nút X thì đóng;
- * phím Esc do `escape()` trong module của tool lo.
+ * A small window floating in the middle of a mini app's screen (the parent frame must be `relative`). Clicking outside or the X button closes it;
+ * the Esc key is handled by `escape()` in the tool's module.
  */
 export function Popup({ title, onClose, tall, className = 'bg-white', width = 'max-w-[360px]', children }: {
   title: string
   onClose: () => void
-  /** Giữ chiều cao cố định cho cửa sổ có nội dung đổi qua lại, để nó không nhảy. */
+  /** Keeps a fixed height for a window whose content swaps back and forth, so it does not jump. */
   tall?: boolean
-  /** Màu nền của cửa sổ. */
+  /** Window background colour. */
   className?: string
-  /** Bề ngang tối đa, cho cửa sổ cần rộng hơn bình thường. */
+  /** Maximum width, for windows that need to be wider than usual. */
   width?: string
   children: ReactNode
 }) {

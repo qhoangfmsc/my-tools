@@ -3,10 +3,10 @@ export interface Reply {
   vi: string
 }
 
-/** Đọc <say>/<vi> kể cả khi đang stream dở. Tin nhắn không có thẻ thì giữ nguyên. */
+/** Reads <say>/<vi> even while still streaming. A message without tags is kept as is. */
 export function parseReply(content: string): Reply {
   if (!content.includes('<say>')) {
-    // Đang stream dở thẻ mở đầu tiên.
+    // Still streaming, in the middle of the first opening tag.
     return { say: '<say>'.startsWith(content.trim()) ? '' : content.trim(), vi: '' }
   }
   const part = (tag: string) => {

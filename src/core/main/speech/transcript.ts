@@ -1,4 +1,4 @@
-// Câu Whisper hay "bịa" ra khi gặp tiếng ồn hoặc im lặng.
+// Sentences Whisper tends to "invent" when it hears noise or silence.
 const HALLUCINATIONS = [
   /subscribe cho kênh/i,
   /không bỏ lỡ những video/i,
@@ -6,7 +6,7 @@ const HALLUCINATIONS = [
   /amara\.org/i
 ]
 
-/** Bỏ chú thích kiểu [nhạc], (cười) và các câu bịa; rỗng là không có lời nào. */
+/** Strips annotations like [music], (laughs) and the invented sentences; empty means no speech at all. */
 export function cleanTranscript(raw: string): string {
   const text = raw
     .replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ')

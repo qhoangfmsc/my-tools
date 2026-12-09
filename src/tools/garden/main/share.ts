@@ -1,4 +1,4 @@
-/** Chia sẻ Vườn cây cho thiết bị khác trong phòng: khách xem cây và tưới hộ, có thời gian chờ riêng từng thiết bị. */
+/** Shares the Garden with other devices in the room: guests view the plant and water on the owner's behalf, with a cooldown per device. */
 import { z } from 'zod'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { ShareDenied, type Lan, type ShareContext } from '../../../core/main/lan'
@@ -7,9 +7,10 @@ import { growMs, isRipe, progress, remaining, stageOf, waterCooldown, waterCut }
 import { EMPTY_SHARE, helpWait, LOG_LIMIT, recordHelp, waitText, type GardenShareView, type HelpLog, type ShareState } from '../shared/help'
 import { gardenService } from './service'
 
-/** Khoá lưu: bắt đầu bằng mã mini app nên được tính vào dung lượng của Vườn cây. */
-export const SHARE_KEY = `${garden.id}-share`
-export const SHARE_TITLE = 'Vườn cây của mình, vào tưới giúp nhé!'
+/** Storage key: starts with the mini app id so it counts toward Garden's storage. */
+const SHARE_KEY = `${garden.id}-share`
+/** Message in the invite card; the server adds the app name at the front: "<App name>: Come water for me!". */
+export const SHARE_TITLE = 'Vào tưới giúp mình nhé!'
 
 const count = z.number().min(0)
 const text = z.string().max(80)
@@ -27,8 +28,8 @@ export interface GardenShare {
 let instance: GardenShare | null = null
 
 /**
- * Đăng ký bộ xử lý chia sẻ Vườn cây vào máy chủ phòng. Gọi lúc mở app (để link cũ còn dùng được) và khi mở
- * mini app; gọi lại thì dùng bản đang có.
+ * Registers the Garden share handler with the room server. Called at app launch (so old links keep working) and when opening the
+ * mini app; calling again reuses the existing one.
  */
 export function gardenShare(lan: Lan): GardenShare {
   if (instance) return instance
@@ -38,7 +39,7 @@ export function gardenShare(lan: Lan): GardenShare {
     await opened.load()
     return opened
   })())
-  // Các lần tưới xếp hàng: hai lần bấm sát nhau của một thiết bị không được cùng lọt qua phần kiểm tra thời gian chờ.
+  // Waterings are queued: two close clicks from one device must not both slip past the cooldown check.
   let queue: Promise<unknown> = Promise.resolve()
 
   const view = async (context: ShareContext): Promise<GardenShareView> => {

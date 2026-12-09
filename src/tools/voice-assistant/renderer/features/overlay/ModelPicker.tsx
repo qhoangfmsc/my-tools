@@ -4,7 +4,7 @@ import { CLAUDE_MODELS, DEFAULT_MODEL, modelLabel } from '../../../../../core/sh
 import { Tooltip } from '../../../../../core/renderer/components/ui/Tooltip'
 import { useVoice } from '../../store'
 
-/** Chọn model ngay cạnh ô nhập; áp dụng cho câu trả lời tiếp theo. */
+/** Choose the model right beside the input box; applies to the next reply. */
 export function ModelPicker() {
   const { sessions, currentId, selectModel } = useVoice()
   const selected = sessions.find((s) => s.id === currentId)?.model ?? DEFAULT_MODEL

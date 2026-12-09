@@ -30,13 +30,13 @@ function Eyes({ expression, blink }: { expression: Expression; blink: boolean })
   return <><image href={eyeL} x={343} y={483} width={100} height={80} /><image href={eyeR} x={573} y={483} width={109} height={80} /></>
 }
 
-/** Góc và độ cao lông mày theo biểu cảm: [lệch dọc, góc nghiêng bên trái]. */
+/** Eyebrow angle and height by expression: [vertical offset, left tilt angle]. */
 const BROWS: Record<Expression, [number, number]> = {
   normal: [0, 0], happy: [-9, -7], angry: [5, 13], surprised: [-17, -13],
   sad: [-6, -27], wink: [-4, -3], love: [-12, -10], sleepy: [4, -8]
 }
 
-/** Chi tiết phụ đi kèm biểu cảm. */
+/** Extra details that go with the expression. */
 function Extras({ expression, now }: { expression: Expression; now: number }) {
   if (expression === 'angry') return stroke('M718 262 Q735 280 718 298 M762 262 Q745 280 762 298 M722 258 Q740 275 758 258 M722 302 Q740 285 758 302', '#e0475b', 9)
   if (expression === 'sad') return <path d="M368 566 q-17 26 0 35 q17 -9 0 -35Z" transform={`translate(0 ${(now / 40) % 26})`} fill="#8fd0f5" stroke={LINE} strokeWidth={5} />
@@ -83,7 +83,7 @@ export function Clove(props: CharacterProps) {
   return (
     <svg data-face={face} viewBox="-178 130 1380 776" preserveAspectRatio="xMidYMax slice" width="100%" height="100%"
       style={{ display: 'block', background: BACKGROUNDS.find((b) => b.id === background)!.color }}>
-      {/* Phóng quanh đáy khung để thân luôn chạm mép dưới như người ngồi trước webcam. */}
+      {/* Scale around the bottom of the frame so the body always touches the bottom edge like someone sitting before a webcam. */}
       <g transform={`translate(512 906) scale(${size}) translate(-512 -906)`}>
         <g transform={`translate(${x} ${breathe + y + 12}) rotate(${tilt} 512 906)`}>
           <image href={base} x={0} y={0} width={1024} height={1024} />

@@ -10,50 +10,50 @@ import { Character } from './Character'
 import { useDream } from './store'
 
 const NAMES = {
-  gender: { nam: 'Nam', nu: 'Nữ' },
-  height: { thap: 'Thấp', vua: 'Vừa', cao: 'Cao' },
-  build: { manh: 'Mảnh', vua: 'Vừa', dam: 'Đậm' },
+  gender: { male: 'Nam', female: 'Nữ' },
+  height: { short: 'Thấp', medium: 'Vừa', tall: 'Cao' },
+  build: { slim: 'Mảnh', medium: 'Vừa', stocky: 'Đậm' },
   hair: {
-    'ivy-league': 'Ivy League', 'side-part': 'Side part', 'two-block': 'Two block', undercut: 'Undercut', mullet: 'Mullet', xoan: 'Uốn xoăn', ngan: 'Ngắn rối', dung: 'Vuốt dựng', troc: 'Đầu trọc',
-    layer: 'Layer mái bay', hime: 'Hime', wolf: 'Wolf cut', 'uon-song': 'Uốn sóng', dai: 'Dài rẽ ngôi', bob: 'Bob', pixie: 'Pixie', 'duoi-ngua': 'Đuôi ngựa', 'hai-bim': 'Hai bím', bui: 'Búi cao'
+    'ivy-league': 'Ivy League', 'side-part': 'Side part', 'two-block': 'Two block', undercut: 'Undercut', mullet: 'Mullet', curly: 'Uốn xoăn', messy: 'Ngắn rối', quiff: 'Vuốt dựng', bald: 'Đầu trọc',
+    layer: 'Layer mái bay', hime: 'Hime', wolf: 'Wolf cut', 'wavy': 'Uốn sóng', long: 'Dài rẽ ngôi', bob: 'Bob', pixie: 'Pixie', 'ponytail': 'Đuôi ngựa', 'pigtails': 'Hai bím', bun: 'Búi cao'
   },
   top: {
-    'ao-thun': 'Cơ bản', 'so-mi': 'Sơ mi', khoac: 'Áo khoác', hoodie: 'Hoodie', hiphop: 'Hiphop', 'han-quoc': 'Hàn Quốc', vest: 'Vest lịch lãm', 'the-thao': 'Thể thao',
-    vay: 'Váy liền', 'chan-vay': 'Chân váy', cardigan: 'Nữ tính', croptop: 'Croptop', 'ao-choang': 'Áo choàng'
+    'tshirt': 'Cơ bản', 'shirt': 'Sơ mi', jacket: 'Áo khoác', hoodie: 'Hoodie', hiphop: 'Hiphop', 'korean': 'Hàn Quốc', vest: 'Vest lịch lãm', 'sporty': 'Thể thao',
+    dress: 'Váy liền', 'skirt': 'Chân váy', cardigan: 'Nữ tính', croptop: 'Croptop', 'cloak': 'Áo choàng'
   },
-  eyeShape: { tron: 'Tròn', 'hanh-nhan': 'Hạnh nhân', 'mot-mi': 'Một mí', xech: 'Xếch', cup: 'Cụp hiền' },
-  nose: { nho: 'Nhỏ', cao: 'Cao', tron: 'Tròn' },
-  mouth: { nho: 'Nhỏ', rong: 'Cười rộng', day: 'Môi dày', meo: 'Môi mèo' },
-  beard: { khong: 'Không', 'lun-phun': 'Lún phún', ria: 'Ria mép', de: 'Râu dê', 'quai-non': 'Quai nón', dai: 'Râu dài' },
-  glasses: { khong: 'Không', 'bo-goc': 'Bo góc', tron: 'Tròn', vuong: 'Vuông', 'mat-meo': 'Mắt mèo', ram: 'Kính râm' }
+  eyeShape: { round: 'Tròn', 'almond': 'Hạnh nhân', 'monolid': 'Một mí', upturned: 'Xếch', droopy: 'Cụp hiền' },
+  nose: { small: 'Nhỏ', high: 'Cao', round: 'Tròn' },
+  mouth: { small: 'Nhỏ', wide: 'Cười rộng', full: 'Môi dày', cat: 'Môi mèo' },
+  beard: { none: 'Không', 'stubble': 'Lún phún', mustache: 'Ria mép', goatee: 'Râu dê', 'chinstrap': 'Quai nón', long: 'Râu dài' },
+  glasses: { none: 'Không', 'rounded': 'Bo góc', round: 'Tròn', square: 'Vuông', 'cat-eye': 'Mắt mèo', sunglasses: 'Kính râm' }
 } as const
 const COLORS = [['hairColor', 'Tóc', Scissors], ['skin', 'Da', Hand], ['eyes', 'Mắt', Eye], ['topColor', 'Áo', Shirt], ['bottomColor', 'Quần/váy', Footprints]] as const
 
 export const Figure = ({ role, className, viewBox }: { role: Pick<Role, 'look' | 'art'>; className: string; viewBox?: string }) => (
   <svg viewBox={viewBox ?? (role.art ? '-105 -215 210 225' : '-80 -235 160 245')} className={className} aria-hidden>
-    <Character actor={{ who: ME, x: 0, y: 0, h: 200, pose: 'dung', face: 'binh-thuong', flip: false }} role={role} />
+    <Character actor={{ who: ME, x: 0, y: 0, h: 200, pose: 'stand', face: 'normal', flip: false }} role={role} />
   </svg>
 )
 
-/** Áp lựa chọn mới; đổi giới thì tóc và áo không hợp được thay bằng kiểu đầu tiên của giới mới. */
+/** Applies a new choice; changing gender replaces hair and outfit that no longer fit with the first style of the new gender. */
 function withPatch(look: Look, patch: Partial<Look>): Look {
   const next = { ...look, ...patch }
   if (patch.gender) {
     if (!(HAIR_BY_GENDER[next.gender] as readonly string[]).includes(next.hair)) next.hair = HAIR_BY_GENDER[next.gender][0]
     if (!(TOPS_BY_GENDER[next.gender] as readonly string[]).includes(next.top)) next.top = TOPS_BY_GENDER[next.gender][0]
   }
-  if (patch.gender === 'nu') next.beard = 'khong'
+  if (patch.gender === 'female') next.beard = 'none'
   return next
 }
 
-/** Khung cắt cho hình xem trước của từng lựa chọn: cả người, nửa trên, hay cận một chỗ trên mặt. */
+/** Crop for the preview of each choice: whole body, upper half, or close-up on one spot of the face. */
 const BODY = '-70 -235 140 245'
 const CROP: Record<keyof typeof NAMES, string> = {
   gender: BODY, height: BODY, build: BODY, top: BODY,
   hair: '-55 -208 110 125', eyeShape: '-36 -162 72 50', nose: '-18 -142 36 30', mouth: '-19 -128 38 28', beard: '-40 -145 80 72', glasses: '-46 -164 92 60'
 }
 
-/** Mỗi lựa chọn là một hình nhỏ của chính nhân vật đang chỉnh, để thấy trước khi bấm. */
+/** Each choice is a small picture of the very character being edited, to see before clicking. */
 function Choice<K extends keyof typeof CROP>({ title, field, options, look, change }: { title: string; field: K; options: readonly Look[K][]; look: Look; change: (patch: Partial<Look>) => void }) {
   const names = NAMES[field] as Record<string, string>
   return (
@@ -62,8 +62,8 @@ function Choice<K extends keyof typeof CROP>({ title, field, options, look, chan
       <div className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5">
         {options.map((option) => {
           const on = look[field] === option
-          // Xem trước ở chiều cao vừa để khung cắt mặt không lệch (riêng mục chiều cao thì theo lựa chọn).
-          const preview = withPatch({ ...look, height: 'vua' }, { [field]: option })
+          // Preview at a height that keeps the face crop aligned (the height section alone follows the choice).
+          const preview = withPatch({ ...look, height: 'medium' }, { [field]: option })
           return (
             <button key={option} type="button" aria-pressed={on} onClick={() => change({ [field]: option })}
               className={`dm-still grid cursor-pointer justify-items-center gap-0.5 rounded-xl border p-1 ${on ? 'border-brand bg-blush text-brand' : 'border-black/10 bg-white text-neutral-500 hover:border-brand/40'}`}>
@@ -84,7 +84,7 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
   const [name, setName] = useState(role.name)
   const { look } = role
   const change = (patch: Partial<Look>) => save({ ...role, look: withPatch(look, patch) })
-  const colors = [...COLORS, ...(look.beard !== 'khong' ? [['beardColor', 'Râu', Smile] as const] : []), ...(look.glasses !== 'khong' ? [['glassesColor', 'Gọng kính', Glasses] as const] : [])]
+  const colors = [...COLORS, ...(look.beard !== 'none' ? [['beardColor', 'Râu', Smile] as const] : []), ...(look.glasses !== 'none' ? [['glassesColor', 'Gọng kính', Glasses] as const] : [])]
   return (
     <div className="@container">
       <div className="flex flex-col gap-3 @[560px]:flex-row">
@@ -130,16 +130,16 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
             )}
             {section === 'face' && (
               <>
-                {/* Râu rậm che má nên không có gì để bật. */}
-                {look.beard !== 'quai-non' && look.beard !== 'dai' && (
+                {/* A thick beard covers the cheeks so there is nothing to toggle. */}
+                {look.beard !== 'chinstrap' && look.beard !== 'long' && (
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-neutral-500">
-                    Má hồng<Switch checked={look.blush === 'co'} onChange={(on) => change({ blush: on ? 'co' : 'khong' })} />
+                    Má hồng<Switch checked={look.blush === 'on'} onChange={(on) => change({ blush: on ? 'on' : 'off' })} />
                   </label>
                 )}
                 <Choice title="Mắt" field="eyeShape" options={EYE_SHAPES} look={look} change={change} />
                 <Choice title="Mũi" field="nose" options={NOSES} look={look} change={change} />
                 <Choice title="Miệng" field="mouth" options={LIPS} look={look} change={change} />
-                {look.gender === 'nam' && <Choice title="Râu" field="beard" options={BEARDS} look={look} change={change} />}
+                {look.gender === 'male' && <Choice title="Râu" field="beard" options={BEARDS} look={look} change={change} />}
               </>
             )}
             {section === 'color' && (
@@ -159,7 +159,7 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
   )
 }
 
-/** Tab Nhân vật: "Tôi" luôn có, thêm ai tuỳ ý. Thay đổi chỉ áp dụng cho truyện vẽ từ giờ. */
+/** Characters tab: "Me" always exists, add anyone you like. Changes only apply to stories drawn from now on. */
 export function People() {
   const { settings, saveSettings } = useDream()
   const picked = useDream((s) => s.person)
@@ -171,7 +171,7 @@ export function People() {
   const role = roles.find((r) => r.id === picked) ?? roles[0]!
   const save = (next: Role) => void saveSettings(next.id === ME ? { me: next.look } : { others: settings.others.map((r) => (r.id === next.id ? next : r)) })
   const add = () => {
-    const next: Role = { id: `nv-${crypto.randomUUID().slice(0, 8)}`, name: `Nhân vật ${settings.others.length + 1}`, look: { ...DEFAULT_LOOK, gender: 'nu', hair: 'layer', top: 'cardigan', topColor: '#e58fa8' } }
+    const next: Role = { id: `role-${crypto.randomUUID().slice(0, 8)}`, name: `Nhân vật ${settings.others.length + 1}`, look: { ...DEFAULT_LOOK, gender: 'female', hair: 'layer', top: 'cardigan', topColor: '#e58fa8' } }
     void saveSettings({ others: [...settings.others, next] })
     setPicked(next.id)
   }

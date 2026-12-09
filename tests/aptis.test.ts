@@ -16,7 +16,7 @@ import { ROUND_SIZE, buildReview, estimateMinutes, experience, groupOf, MAX_MINU
 import { briefing, closing, cue, hint, listing, plain, reaction, segments } from '../src/tools/aptis/shared/teacher'
 import { LEARNABLE, nextWords, wordCard, wordProgress, WORDS, wordsExhausted } from '../src/tools/aptis/shared/words'
 
-/** Ngẫu nhiên lặp lại được, để lỗi nếu có thì tái hiện được. */
+/** Repeatable randomness, so a failure, if any, can be reproduced. */
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const countWords = (text: string) => text.trim().split(/\s+/).length
 const unique = (list: string[]) => new Set(list).size === list.length
@@ -43,15 +43,15 @@ function sound(q: Question) {
 
 const allDue = (cards: string[]): Progress => ({ ...EMPTY, cards: Object.fromEntries(cards.map((c) => [c, { box: 3, due: '2000-01-01' }])) })
 
-describe('nội dung', () => {
-  it('mã bài không trùng, thẻ không trùng, lộ trình xen kẽ đủ ba loại', () => {
+describe('content', () => {
+  it('lesson ids are unique, cards are unique, the path interleaves all three kinds', () => {
     expect(unique(LESSONS.map((l) => l.id))).toBe(true)
     expect(unique(LESSONS.flatMap(cardsOf))).toBe(true)
     expect(LESSONS).toHaveLength(UNITS.length + COURSE.length + CORE.length)
     expect(LESSONS.slice(0, 3).map((l) => l.id)).toEqual([UNITS[0]!.id, 'voa-01', CORE[0]!.id])
     for (const s of STAGES) expect(LESSONS.some((l) => l.stage === s.id)).toBe(true)
   })
-  it('kho học: mỗi bài nằm đúng một ngăn, phần cơ bản đủ chữ cái, số, giờ', () => {
+  it('library: each lesson sits on exactly one shelf, the basics cover letters, numbers, times', () => {
     const placed = SHELVES.flatMap((s) => s.groups.flatMap((g) => g.lessons))
     expect(placed.every(Boolean)).toBe(true)
     expect(unique(placed.map((l) => l.id))).toBe(true)
@@ -60,7 +60,7 @@ describe('nội dung', () => {
     expect(basic).toEqual(expect.arrayContaining(['alphabet', 'numbers', 'ordinals', 'num-life', 'time', 'calendar', 'ipa']))
     expect(placed.every((l) => lessonEmoji(l))).toBe(true)
   })
-  it('hàng nghe chọn không trùng nghĩa, số lẻ không bị chấm lầm', () => {
+  it('listen-and-pick rows have no duplicate meanings, decimal numbers are not graded wrongly', () => {
     for (const lesson of CORE.filter((l) => l.rowQuiz === 'pairs')) {
       expect(unique(lesson.rows!.map((r) => r.note).filter(Boolean)), lesson.id).toBe(true)
       expect(unique(lesson.rows!.map((r) => r.label)), lesson.id).toBe(true)
@@ -73,7 +73,7 @@ describe('nội dung', () => {
       }
     }
   })
-  it('mọi bài đều sinh được câu hỏi hợp lệ, cả dạng dễ lẫn khó', () => {
+  it('every lesson yields valid questions, both easy and hard types', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const rng = seeded(seed * 97)
       for (const lesson of LESSONS) {
@@ -81,7 +81,7 @@ describe('nội dung', () => {
       }
     }
   }, 60_000)
-  it('bài thực hành đủ câu, đủ bài tập, bài mẫu đúng độ dài', () => {
+  it('practice lessons have enough sentences, exercises and model essays of the right length', () => {
     expect(UNITS.length).toBeGreaterThanOrEqual(16)
     const voa = new Set(VOA.map((v) => v.n))
     for (const lesson of UNITS) {
@@ -100,7 +100,7 @@ describe('nội dung', () => {
       for (const [stem, answer] of lesson.fills!) expect(stem.includes('___') && !!answer, stem).toBe(true)
     }
   })
-  it('giáo trình VOA đủ 52 bài, có lời thoại, âm thanh và bài tập', () => {
+  it('the VOA course has all 52 lessons, with dialogue, audio and exercises', () => {
     expect(VOA).toHaveLength(52)
     for (const lesson of COURSE) {
       const v = lesson.voa!
@@ -110,25 +110,25 @@ describe('nội dung', () => {
       expect(cardsOf(lesson).length, lesson.id).toBeGreaterThanOrEqual(4)
     }
   })
-  it('kho 3000 từ không trùng, phần lớn có nghĩa và phiên âm', () => {
+  it('the 3000-word store has no duplicates, most words have a meaning and pronunciation', () => {
     expect(WORDS).toHaveLength(3000)
     expect(unique(WORDS.map((w) => w.w))).toBe(true)
     expect(WORDS.filter((w) => w.v && w.i).length).toBeGreaterThan(2900)
     expect(LEARNABLE.length).toBeGreaterThan(2800)
     for (let at = 0; at < LEARNABLE.length; at += 10) wordPractice(LEARNABLE.slice(at, at + 10), seeded(at + 7)).forEach(sound)
   }, 60_000)
-  it('từ vựng, câu điền và họ từ soạn tay đủ dữ liệu', () => {
+  it('hand-written vocabulary, fill-in sentences and word families have complete data', () => {
     for (const lesson of CORE) {
       for (const w of lesson.words ?? []) expect([w.emoji, w.en, w.vi, w.ex].every(Boolean), w.en).toBe(true)
       for (const [stem, answer] of lesson.fills ?? []) expect(stem && answer, stem).toBeTruthy()
-      for (const c of lesson.choices ?? []) expect(unique([c[1]!, c[2]!, c[3]!]) && !!c[3], c[0]).toBe(true)
+      for (const c of lesson.choices ?? []) expect(unique([c[1], c[2], c[3]]) && !!c[3], c[0]).toBe(true)
       for (const f of lesson.families ?? []) {
         expect(f.gap.sentence, f.base).toContain('___')
         expect(f.forms.flatMap((x) => x.word.split(', ')), f.base).toContain(f.gap.answer)
       }
     }
   })
-  it('đề đọc, nghe nhất quán', () => {
+  it('reading and listening sets are consistent', () => {
     for (const r of READING) {
       expect(r.p3.statements).toHaveLength(7)
       expect(r.p4.headings).toHaveLength(r.p4.paragraphs.length)
@@ -141,7 +141,7 @@ describe('nội dung', () => {
       for (const [, , a, b, c] of l.p1) expect(unique([a, b, c])).toBe(true)
     }
   })
-  it('bài viết mẫu đúng độ dài đề yêu cầu', () => {
+  it('model essays match the length the prompt asks for', () => {
     const within = (text: string, min: number, max: number) => {
       expect(countWords(text), text).toBeGreaterThanOrEqual(min)
       expect(countWords(text), text).toBeLessThanOrEqual(max)
@@ -157,11 +157,11 @@ describe('nội dung', () => {
   })
 })
 
-describe('ôn tập và quiz', () => {
+describe('review and quiz', () => {
   const unitLesson = UNITS[1]!
   const learned = reduce(EMPTY, { type: 'lesson', id: unitLesson.id, done: true, cards: cardsOf(unitLesson), minutes: 30 }, '2026-01-01')
 
-  it('ôn sau một bài đã đủ câu và nhiều dạng', () => {
+  it('a review after one lesson has enough questions and many types', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const quiz = reviewQuiz(learned, '2026-01-02', seeded(seed * 53))
       expect(quiz).toHaveLength(18)
@@ -170,7 +170,7 @@ describe('ôn tập và quiz', () => {
     }
     expect(reviewQuiz(EMPTY, '2026-01-02')).toHaveLength(0)
   })
-  it('chỉ ôn thứ đã học, và gửi đúng thứ đó cho AI', () => {
+  it('reviews only what was learned, and sends exactly that to the AI', () => {
     const own = new Set(cardsOf(unitLesson))
     expect(reviewQuiz(learned, '2026-01-02', seeded(3)).every((q) => q.kind !== 'match' && own.has(q.card))).toBe(true)
     const material = reviewMaterial(learned, '2026-01-02', seeded(3))
@@ -178,13 +178,13 @@ describe('ôn tập và quiz', () => {
     expect(material.every((m) => own.has(m.card) && m.en && m.vi)).toBe(true)
     expect(reviewMaterial(EMPTY, '2026-01-02')).toHaveLength(0)
   })
-  it('mọi thẻ đều mô tả được và dựng lại được', () => {
+  it('every card can be described and rebuilt', () => {
     for (const card of [...LESSONS.flatMap(cardsOf), wordCard('book')]) {
       expect(hasCard(card), card).toBe(true)
       expect(about(card)?.en, card).toBeTruthy()
     }
   })
-  it('phân loại kỹ năng', () => {
+  it('skill classification', () => {
     const questions = reviewQuiz(learned, '2026-01-02', seeded(11))
     for (const q of questions) {
       if (q.say) expect(skillOf(q)).toBe('listening')
@@ -192,13 +192,13 @@ describe('ôn tập và quiz', () => {
     }
     expect(skillOf(wordPractice(nextWords({}, 1), () => 0.01)[0]!)).toBe('vocab')
   })
-  it('từ mới đi theo độ thông dụng và không lặp từ đã học', () => {
+  it('new words follow frequency and never repeat learned words', () => {
     const first = nextWords({})
     expect(first).toHaveLength(10)
     const next = nextWords(Object.fromEntries(first.map((w) => [wordCard(w.w), 1])))
     expect(next.some((w) => first.includes(w))).toBe(false)
   })
-  it('Core 50 câu không lặp, thử sức 24 câu', () => {
+  it('Core has 50 non-repeating questions, the try-out has 24', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const exam = coreExam(seeded(seed * 71))
       expect(exam).toHaveLength(50)
@@ -211,11 +211,11 @@ describe('ôn tập và quiz', () => {
     expect(levelFrom({ a1: 1 })).toBe('start')
     expect(levelFrom({ a1: 6, a2: 5, b1: 2 })).toBe('b1')
   })
-  it('chấm chữ gõ bỏ qua hoa thường, nháy cong, dấu chấm', () => {
+  it('typed answers are graded ignoring case, curly quotes and trailing period', () => {
     expect(isRight('  Don’t  Work. ', ["don't work"])).toBe(true)
     expect(isRight('dont work', ["don't work"])).toBe(false)
   })
-  it('so lời nói: bỏ qua viết tắt, số, dấu câu; chỉ ra từ không nghe được', () => {
+  it('speech comparison: ignores abbreviations, numbers, punctuation; points out unheard words', () => {
     expect(compare("I'm twenty-five years old.", 'I am 25 years old').score).toBe(1)
     const missed = compare('I come from Vietnam.', 'I from Vietnam')
     expect(missed.words.filter((w) => !w.ok).map((w) => w.text)).toEqual(['come'])
@@ -224,10 +224,10 @@ describe('ôn tập và quiz', () => {
   })
 })
 
-describe('buổi ôn với cô Globe', () => {
+describe('review session with Teacher Globe', () => {
   const learn = (n: number) => LESSONS.slice(0, n).reduce((state, l) => reduce(state, { type: 'lesson', id: l.id, done: true, cards: cardsOf(l), minutes: l.minutes }, '2026-01-01'), EMPTY)
 
-  it('học càng nhiều thì đề càng dài, càng khó, không quá 15 phút', () => {
+  it('the more learned the longer and harder the set, never over 15 minutes', () => {
     expect(tierOf(learn(1)).level).toBe(1)
     expect(tierOf(learn(40)).level).toBe(5)
     expect(experience(learn(8))).toBe(8)
@@ -240,7 +240,7 @@ describe('buổi ôn với cô Globe', () => {
       expect(t.ai).toBeLessThanOrEqual(20)
     }
   })
-  it('đề đủ số câu, chỉ lấy bài được chọn, chia vòng theo từng kiểu, mỗi câu 30 giây', () => {
+  it('the set has enough questions, takes only the chosen lessons, splits rounds by type, 30 seconds per question', () => {
     for (const n of [1, 5, 12, 25, 40]) {
       for (let seed = 1; seed <= 8; seed++) {
         const state = learn(n)
@@ -260,7 +260,7 @@ describe('buổi ôn với cô Globe', () => {
     expect(reviewFocus(EMPTY, '2026-01-02')).toEqual([])
     expect(reviewRequest(EMPTY, '2026-01-02')).toBeNull()
   })
-  it('câu AI soạn quyết định bài được kiểm', () => {
+  it('the AI-written questions decide which lessons are checked', () => {
     const state = learn(12)
     const card = cardsOf(LESSONS[0]!)[0]!
     const plan = buildReview(state, '2026-01-02', [{ type: 'speak', card, why: '', hint: 'gợi ý', prompt: 'Chào đi', target: 'Hello there.' }], seeded(2))
@@ -269,7 +269,7 @@ describe('buổi ôn với cô Globe', () => {
     const fromFocus = plan.questions.filter((q) => q.kind !== 'match' && groupOf(q.card) === groupOf(card))
     expect(fromFocus.length).toBeGreaterThan(1)
   })
-  it('Globe dặn dò đủ: bài đã học, bài kiểm hôm nay, thời gian, độ khó, các phần', () => {
+  it("Globe's instructions are complete: lessons learned, today's check, time, difficulty, parts", () => {
     const plan = buildReview(learn(12), '2026-01-02', [], seeded(8))
     const speech = briefing(plan, 3).map((b) => plain(b.text)).join(' ')
     for (const title of plan.focus.slice(0, 3)) expect(speech).toContain(title)
@@ -280,7 +280,7 @@ describe('buổi ôn với cô Globe', () => {
     expect(listing(['A', 'B', 'C'])).toBe('A, B và C')
     expect(listing(['A', 'B', 'C', 'D', 'E', 'F'])).toBe('A, B, C, D và 2 phần khác')
   })
-  it('gợi ý không lộ đáp án và giữ lại đáp án đúng', () => {
+  it('hints do not reveal the answer and keep the correct answer', () => {
     for (let seed = 1; seed <= 30; seed++) {
       for (const q of buildReview(learn(20), '2026-01-02', [], seeded(seed * 29)).questions) {
         const { beat, removed } = hint(q, seeded(seed))
@@ -290,7 +290,7 @@ describe('buổi ôn với cô Globe', () => {
         }
         if (q.kind === 'speak') expect(plain(beat.text)).not.toContain(q.target)
         if (q.kind === 'order' && q.words.length > 2) expect(plain(beat.text)).not.toContain(q.answer)
-        // Đề nghe được đọc lại chậm nhưng không hiện chữ.
+        // A listening exercise is read again slowly but the text is not shown.
         if (q.say) {
           expect(beat.listen).toEqual({ text: q.say, slow: true })
           expect(cue(q, 'listen', 0, 10, true).listen?.text).toBe(q.say)
@@ -298,7 +298,7 @@ describe('buổi ôn với cô Globe', () => {
       }
     }
   })
-  it('lời phản ứng đổi theo kết quả, tiếng Anh được đánh dấu để đọc đúng giọng', () => {
+  it('reaction lines change with the result, English is marked to be read in the right voice', () => {
     expect(reaction({ ok: true, combo: 1, answer: 'x' }).face).toBe('happy')
     expect(reaction({ ok: true, combo: 3, answer: 'x' }).face).toBe('love')
     expect(reaction({ ok: false, combo: 0, answer: 'I am fine.' }).text).toContain('[[I am fine.]]')
@@ -310,13 +310,13 @@ describe('buổi ôn với cô Globe', () => {
   })
 })
 
-describe('tiến độ', () => {
+describe('progress', () => {
   const lesson = LESSONS[0]!
   const tick = (state: Progress, done: boolean, day: string) =>
     reduce(state, { type: 'lesson', id: lesson.id, done, cards: cardsOf(lesson), minutes: lesson.minutes }, day)
   const answer = (s: Progress, card: string, correct: boolean, day: string) => reduce(s, { type: 'answer', results: [{ card, correct, skill: 'talk' }] }, day)
 
-  it('đánh dấu đã học: điểm danh, hẹn ôn ngày mai; bỏ đánh dấu thì gỡ hết', () => {
+  it('marking learned: check-in, schedules a review tomorrow; unmarking removes it all', () => {
     const learned = tick(EMPTY, true, '2026-03-01')
     expect(learned.days['2026-03-01']?.minutes).toBe(lesson.minutes)
     expect(dueCards(learned, '2026-03-01')).toHaveLength(0)
@@ -324,7 +324,7 @@ describe('tiến độ', () => {
     expect(tick(learned, true, '2026-03-01')).toBe(learned)
     expect(tick(learned, false, '2026-03-02')).toMatchObject({ learned: {}, cards: {}, days: {} })
   })
-  it('nhớ đúng thì giãn lịch, sai thì về đầu và được ghi nhớ là hay sai', () => {
+  it('a correct answer spaces the schedule, a wrong one goes back to the start and is remembered as often wrong', () => {
     const card = cardsOf(lesson)[0]!
     let state = answer(tick(EMPTY, true, '2026-03-01'), card, true, '2026-03-02')
     expect(state.cards[card]).toEqual({ box: 1, due: '2026-03-03' })
@@ -335,13 +335,13 @@ describe('tiến độ', () => {
     expect(state.cards[card]).toEqual({ box: 0, due: '2026-03-04', wrong: 1 })
     expect(weakCards(state)).toEqual([card])
   })
-  it('thống kê theo kỹ năng trong khoảng ngày', () => {
+  it('per-skill statistics over a date range', () => {
     let state = answer(EMPTY, 'a', true, '2026-03-01')
     state = answer(state, 'b', false, '2026-03-09')
     expect(skillStats(state.days, '2026-03-09', 7).talk).toEqual([1, 0])
     expect(skillStats(state.days, '2026-03-09', 30).talk).toEqual([2, 1])
   })
-  it('từ mới và ôn bài được tính vào ba việc hôm nay', () => {
+  it("new words and lesson reviews count toward today's three jobs", () => {
     expect(plan(EMPTY, '2026-03-01')).toMatchObject({ reviewable: false, reviewed: false, words: 0, started: false, lessonDone: false })
     let state = reduce(EMPTY, { type: 'words', cards: ['v|book', 'v|work'] }, '2026-03-01')
     expect(reduce(state, { type: 'words', cards: ['v|book'] }, '2026-03-01')).toBe(state)
@@ -350,23 +350,23 @@ describe('tiến độ', () => {
     const first = reduce(state, { type: 'lesson', id: PATH[0]!.id, done: true, cards: [], minutes: 20 }, '2026-03-01')
     expect(plan(first, '2026-03-01').upcoming.map((l) => l.id)).not.toContain(PATH[0]!.id)
   })
-  it('buổi luyện viết, nói vẫn điểm danh mà không làm lệch tỉ lệ đúng', () => {
+  it('writing and speaking sessions still check in without skewing the correct rate', () => {
     const state = reduce(EMPTY, { type: 'finish', kind: 'talk', label: 'Nói', correct: 0, total: 0, level: 'A2' }, '2026-03-01')
     expect(state.days['2026-03-01']).toMatchObject({ answers: 0 })
   })
-  it('chuỗi ngày', () => {
+  it('day streak', () => {
     const days = Object.fromEntries(['2026-02-27', '2026-02-28', '2026-03-01', '2026-02-01'].map((d) => [d, { lessons: [], minutes: 0, answers: 1, correct: 1 }]))
     expect(streak(days, '2026-03-02')).toEqual({ current: 3, best: 3, checkedIn: false })
     expect(streak(days, '2026-03-03').current).toBe(0)
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
   })
-  it('xoá dữ liệu, và dữ liệu lưu qua được kiểm tra', () => {
+  it('deleting data, and data saved passes validation', () => {
     const used = answer(tick(EMPTY, true, '2026-03-01'), 'x', false, '2026-03-01')
     expect(progressSchema.parse(used)).toEqual(used)
     expect(reduce(used, { type: 'reset' }, '2026-03-02')).toEqual(EMPTY)
     expect(() => actionSchema.parse({ type: 'prefs', patch: {} })).toThrow()
   })
-  it('dữ liệu của bản trước vẫn đọc được, không bị mất', () => {
+  it('data from the previous version is still readable, nothing is lost', () => {
     const old = { ...EMPTY, learned: { alphabet: '2026-01-01' }, history: [{ date: '2026-01-01', kind: 'daily', label: 'q', correct: 1, total: 2 }], minutesPerDay: 40, startStage: 'start', voiceRate: 0.9 }
     const read = progressSchema.parse(old)
     expect(read.learned).toEqual(old.learned)
@@ -375,7 +375,7 @@ describe('tiến độ', () => {
   })
 })
 
-describe('AI và nhắc học', () => {
+describe('AI and study reminders', () => {
   const items = [{ card: 's|u-intro|I come from Vietnam.', en: 'I come from Vietnam.', vi: 'Tôi đến từ Việt Nam.' }]
   const good = [
     { ref: 0, type: 'choice', prompt: 'I come ___ Hue.', options: ['from', 'at', 'on'] },
@@ -385,7 +385,7 @@ describe('AI và nhắc học', () => {
     { ref: 0, type: 'speak', prompt: 'Nói quê bạn', target: 'I come from Hue.', hint: 'Động từ chỉ nguồn gốc' }
   ]
 
-  it('đề ôn AI: bỏ câu hỏng, gắn lại đúng thẻ, dựng thành câu hỏi hợp lệ', () => {
+  it('AI review set: drops bad questions, reattaches the right card, builds valid questions', () => {
     const bad = [{ ref: 0, type: 'choice', prompt: 'x', options: ['a', 'a', 'b'] }, { ref: 0, type: 'type', prompt: 'không có chỗ trống', accept: ['a'] }, { type: 'nope' }]
     const parsed = parseReview(JSON.stringify({ questions: [...good, ...bad] }), items)
     expect(parsed).toHaveLength(5)
@@ -397,18 +397,18 @@ describe('AI và nhắc học', () => {
     parsed.map((p) => aiQuestion(p, seeded(4))).forEach(sound)
     expect(() => parseReview(JSON.stringify({ questions: bad }), items)).toThrow('chưa đạt')
   })
-  it('đọc kết quả chấm bài và lời Globe', () => {
+  it("reads grading results and Globe's lines", () => {
     expect(parseGrade('```json\n{"level":"B1","summary":"ok","fixes":[],"improved":"x"}\n```')).toMatchObject({ level: 'B1', scores: [] })
     expect(() => parseGrade('xin lỗi')).toThrow('sai định dạng')
     expect(parseChat('{"reply":"Hi!","vi":"Chào!","correction":"không","mood":"lạ"}')).toEqual({ reply: 'Hi!', vi: 'Chào!', correction: null, mood: 'normal' })
   })
-  it('đề soạn sẵn khớp khuôn dùng để kiểm đề AI soạn', () => {
+  it('the prepared sets match the template used to validate AI-written sets', () => {
     for (const [skill, sets] of [['reading', READING], ['listening', LISTENING], ['writing', WRITING_SETS], ['speaking', SPEAKING]] as const) {
       for (const set of sets) expect(paperSchema[skill].safeParse(set).error?.issues, set.id).toBeUndefined()
       expect(parsePaper(skill, JSON.stringify(sets[0]), 'ai-1')).toMatchObject({ id: 'ai-1', title: expect.stringContaining('AI soạn') })
     }
   })
-  it('chỉ nhắc đúng mốc giờ, khi chưa học, mỗi mốc một lần', () => {
+  it('only reminds at the right times, when nothing was studied, once per slot', () => {
     const at = (h: number, m: number) => new Date(2026, 2, 1, h, m)
     expect(dueReminder(at(9, 0), false, '')).toBeNull()
     const noon = dueReminder(at(12, 35), false, '')!
@@ -420,10 +420,10 @@ describe('AI và nhắc học', () => {
   })
 })
 
-describe('lộ trình và chương', () => {
+describe('path and chapters', () => {
   const chapters = LESSONS.filter((l) => l.frames)
 
-  it('mọi bài ngoài VOA nằm đúng một chỗ trên lộ trình, đi từ chữ cái lên', () => {
+  it('every lesson outside VOA sits in exactly one place on the path, going up from the letters', () => {
     expect(PATH.every(Boolean)).toBe(true)
     expect(unique(PATH.map((l) => l.id))).toBe(true)
     expect([...PATH.map((l) => l.id)].sort()).toEqual(LESSONS.filter((l) => !l.voa).map((l) => l.id).sort())
@@ -436,7 +436,7 @@ describe('lộ trình và chương', () => {
     expect(topicOf('c-class')?.id).toBe('school')
   })
 
-  it('chương mới đủ từ, khung câu, ví dụ, nghe, đọc, nói, viết và không trùng thẻ', () => {
+  it('a new chapter has enough words, frames, examples, listening, reading, speaking, writing and no duplicate cards', () => {
     expect(chapters.length).toBeGreaterThanOrEqual(20)
     for (const c of chapters) {
       expect(c.words!.length, c.id).toBeGreaterThanOrEqual(8)
@@ -461,7 +461,7 @@ describe('lộ trình và chương', () => {
     }
   })
 
-  it('mỗi chương luyện đủ nhiều: từ và câu được lặp lại bằng nhiều cách', () => {
+  it('each chapter has enough practice: words and sentences are repeated in many ways', () => {
     for (const c of chapters) {
       const rng = seeded(c.id.length * 131)
       const drill = lessonDrill(c, rng, '2026-12-06')
@@ -478,7 +478,7 @@ describe('lộ trình và chương', () => {
     }
   })
 
-  it('mọi bài trên lộ trình đều dựng được phần luyện và vật liệu cho AI', () => {
+  it('every lesson on the path can build its practice part and the material for the AI', () => {
     for (const lesson of LESSONS) {
       const drill = lessonDrill(lesson, seeded(77), '2026-12-06')
       for (const q of [...drill.words, ...drill.sentences, ...drill.mixed]) sound(q)
@@ -488,7 +488,7 @@ describe('lộ trình và chương', () => {
     }
   })
 
-  it('họ từ và từ rút từ bài: có thành viên khác nghĩa, nhiều cách hỏi', () => {
+  it('word families and words drawn from lessons: members with different meanings, many ways to ask', () => {
     const intro = LESSONS.find((l) => l.id === 'c-personality')!
     const families = familiesOf(intro)
     expect(families.length).toBeGreaterThan(0)
@@ -500,7 +500,7 @@ describe('lộ trình và chương', () => {
     expect(lessonWords(intro)).toEqual([])
   })
 
-  it('ngày thật: thứ, tháng, cách viết', () => {
+  it('real dates: weekday, month, spelling', () => {
     const [weekday, , month, whole, speak] = dateDrill('2026-12-06', seeded(2))
     expect(weekday).toMatchObject({ kind: 'choice', answer: 'Sunday' })
     expect(month).toMatchObject({ accept: ['December'] })
@@ -512,11 +512,11 @@ describe('lộ trình và chương', () => {
     for (let seed = 1; seed <= 60; seed++) dateDrill('2026-02-28', seeded(seed * 37)).forEach(sound)
   })
 
-  it('cờ chưa học, đang học, đã học và chương học tiếp', () => {
+  it('the not-learned, learning and learned flags and the continue-studying chapter', () => {
     const [first, second] = PATH
     let state = reduce(EMPTY, { type: 'part', id: second!.id, part: 'Luyện từ', correct: 3, total: 10 }, '2026-03-01')
     expect([statusOf(state, first!.id), statusOf(state, second!.id)]).toEqual(['new', 'doing'])
-    // Tự học một chương phía sau không kéo bài mỗi ngày lệch đi.
+    // Self-studying a later chapter does not shift the daily lesson.
     expect(dailyPicks(state)[0]?.id).toBe(first!.id)
     expect(chapterScore(state, second!.id)).toBeCloseTo(0.3)
     expect(shakyChapter(state)).toBeNull()
@@ -524,7 +524,7 @@ describe('lộ trình và chương', () => {
     expect(statusOf(state, second!.id)).toBe('done')
     expect(shakyChapter(state)?.id).toBe(second!.id)
     expect(dailyPicks(state)[0]?.id).toBe(first!.id)
-    // Làm lại phần đó tốt hơn thì điểm thay theo lần mới nhất.
+    // Redoing that part better changes the score to the latest attempt.
     state = reduce(state, { type: 'part', id: second!.id, part: 'Luyện từ', correct: 9, total: 10 }, '2026-03-02')
     expect(state.parts[second!.id]).toEqual(['Luyện từ'])
     expect(shakyChapter(state)).toBeNull()
@@ -532,7 +532,7 @@ describe('lộ trình và chương', () => {
     expect(progressSchema.safeParse(state).success).toBe(true)
   })
 
-  it('học bài mới: hai chương nhỏ từ hai bài cùng mười từ mới, tick từng phần, xong thì mới học thêm', () => {
+  it('learn new material: two small chapters from two lessons plus ten new words, tick each part, study more only when done', () => {
     const day = '2026-03-01'
     const mark = (state: Progress, id: string, done = true) => reduce(state, { type: 'lesson', id, done, cards: [], minutes: 8 }, day)
     let state = reduce(EMPTY, { type: 'session' }, day)
@@ -541,51 +541,51 @@ describe('lộ trình và chương', () => {
     expect(state.days).toEqual({})
     expect(plan(state, day)).toMatchObject({ started: true, ticked: 0, finished: false, lessonDone: false, withWords: true, wordsDone: false })
     state = mark(state, first[0]!)
-    // Đang dở thì mở lại vẫn đúng ba chương đó.
+    // If left half-done, reopening still gives exactly those three chapters.
     expect(reduce(state, { type: 'session' }, day)).toBe(state)
     expect(plan(state, day)).toMatchObject({ ticked: 1, finished: false })
     expect(plan(state, day).chapters.map((l) => l.id)).toEqual(first)
     state = mark(state, first[1]!)
-    // Chưa học từ mới thì buổi chưa xong, chưa được xếp chương khác.
+    // If new words are not learned yet the session is not done, and no other chapter is arranged.
     expect(plan(state, day)).toMatchObject({ ticked: 2, finished: false })
     expect(reduce(state, { type: 'session' }, day)).toBe(state)
     state = reduce(state, { type: 'words', cards: nextWords(state.cards).map((w) => wordCard(w.w)) }, day)
     expect(plan(state, day)).toMatchObject({ wordsDone: true, finished: true, lessonDone: true, bonus: false })
     expect(state.days[day]!.daily).toEqual(first)
-    // Học thêm: chương kế của từng bài; bài hôm nay vẫn tính là xong.
+    // Study more: the next chapter of each lesson; today's lesson still counts as done.
     state = reduce(state, { type: 'session' }, day)
     expect(state.session).toMatchObject({ round: 2, chapters: TOPICS.slice(0, 2).map((t) => t.chapters[1]!.id) })
     expect(plan(state, day)).toMatchObject({ bonus: true, withWords: false, finished: false, lessonDone: true })
     expect(progressSchema.parse(state).session).toEqual(state.session)
     expect(actionSchema.safeParse({ type: 'session' }).success).toBe(true)
-    // Hôm sau xếp lại từ những chương còn thiếu.
+    // The next day it is rearranged from the chapters still missing.
     expect(plan(state, '2026-03-02')).toMatchObject({ started: false, lessonDone: false })
     expect(reduce(state, { type: 'session' }, '2026-03-02').session).toMatchObject({ date: '2026-03-02', round: 1 })
     expect(reduce(state, { type: 'reset' }, day).session).toBeNull()
-    // Tự học chương ngoài buổi không tính là bài hằng ngày, và lộ trình bỏ qua nó.
+    // Self-studying a chapter outside a session does not count as a daily lesson, and the path skips it.
     const own = mark(EMPTY, TOPICS[0]!.chapters[0]!.id)
     expect(own.days[day]!.daily).toBeUndefined()
     expect(dailyPicks(own)[0]!.id).toBe(TOPICS[0]!.chapters[1]!.id)
   })
 
-  it('dừng sớm: nội dung đã học giữ tick, nội dung dở nhớ bước và được học đầu tiên lần sau', () => {
+  it('early stop: learned content keeps its tick, half-done content remembers its step and is studied first next time', () => {
     const day = '2026-03-01'
     let state = reduce(EMPTY, { type: 'session' }, day)
     const [a, b] = state.session!.chapters
-    // Học xong nội dung đầu: tick ngay và vào lịch ôn; nội dung hai mới học tới bước 4.
+    // After finishing the first piece: ticked at once and in the review schedule; the second piece has only reached step 4.
     state = reduce(state, { type: 'lesson', id: a!, done: true, cards: ['c|a1', 'c|a2'], minutes: 9 }, day)
     expect(state.cards['c|a1']).toMatchObject({ box: 0, due: addDays(day, 1) })
     state = reduce(state, { type: 'step', id: b!, at: 4 }, day)
     expect(state.steps).toEqual({ [b!]: 4 })
     expect(plan(state, day)).toMatchObject({ ticked: 1, finished: false })
-    // Hôm sau (không học tiếp): nội dung dở đứng đầu, rồi tới chương kế của bài vừa học.
+    // The next day (without studying on): the half-done piece comes first, then the next chapter of the lesson just studied.
     const picks = dailyPicks(state).map((l) => l.id)
     expect(picks[0]).toBe(b)
     expect(picks).toHaveLength(2)
     expect(picks).not.toContain(a)
     const next = reduce(state, { type: 'session' }, '2026-03-02')
     expect(next.session).toMatchObject({ date: '2026-03-02', round: 1, chapters: picks })
-    // Học xong nội dung dở thì bước được xoá; bước của từ mới chỉ giữ trong ngày.
+    // Finishing a half-done piece clears its step; the new-words step is only kept within the day.
     let done = reduce(next, { type: 'lesson', id: b!, done: true, cards: [], minutes: 9 }, '2026-03-02')
     expect(done.steps).toEqual({})
     done = reduce(reduce(done, { type: 'step', id: 'words:2026-03-02', at: 3 }, '2026-03-02'), { type: 'step', id: b!, at: 2 }, '2026-03-03')
@@ -596,17 +596,17 @@ describe('lộ trình và chương', () => {
     expect(actionSchema.safeParse({ type: 'step', id: b, at: 4 }).success).toBe(true)
   })
 
-  it('sổ từ vựng và hết kho: tiến độ trên tổng số, rồi mỗi ngày mười từ bất kỳ', () => {
+  it('word book and end of store: progress out of the total, then ten arbitrary words each day', () => {
     const day = '2026-03-01'
     expect(wordProgress({})).toMatchObject({ learned: 0, total: LEARNABLE.length, left: LEARNABLE.length })
     expect(wordProgress({}).academic.total).toBeGreaterThan(150)
     expect(wordProgress({}).common.total + wordProgress({}).academic.total).toBe(LEARNABLE.length)
-    let state = reduce(EMPTY, { type: 'words', cards: nextWords({}).map((w) => wordCard(w.w)) }, day)
+    const state = reduce(EMPTY, { type: 'words', cards: nextWords({}).map((w) => wordCard(w.w)) }, day)
     expect(wordProgress(state.cards)).toMatchObject({ learned: 10, left: LEARNABLE.length - 10, strong: 0 })
     expect(wordsExhausted(state.cards)).toBe(false)
-    // Còn từ mới thì luôn là những từ chưa học đầu danh sách.
+    // While new words remain it is always the unlearned words at the head of the list.
     expect(nextWords(state.cards).every((w) => !(wordCard(w.w) in state.cards))).toBe(true)
-    // Học hết kho: mười từ bất kỳ, giống nhau trong cùng một buổi, khác nhau giữa các buổi, tính là đã học trong ngày.
+    // Whole store learned: ten arbitrary words, identical within one session, different between sessions, counted as learned for the day.
     const all = { ...state, cards: Object.fromEntries(LEARNABLE.map((w) => [wordCard(w.w), { box: 1, due: '2026-03-09' }])) }
     expect(wordsExhausted(all.cards)).toBe(true)
     const a = nextWords(all.cards, 10, '2026-03-02:1:0').map((w) => w.w)
@@ -619,17 +619,17 @@ describe('lộ trình và chương', () => {
     const again = reduce(all, { type: 'words', cards: a.map(wordCard), review: true }, day2)
     expect(plan(again, day2).wordsDone).toBe(true)
     expect(again.days[day2]!.words).toBe(10)
-    // Bấm lại cùng lượt không tính hai lần; từ đã học không bị đặt lại lịch ôn.
+    // Pressing the same round again does not count twice; learned words do not get their review schedule reset.
     expect(reduce(again, { type: 'words', cards: a.map(wordCard), review: true }, day2)).toBe(again)
     expect(again.cards[wordCard(a[0]!)]).toEqual(all.cards[wordCard(a[0]!)])
-    // Còn lẻ vài từ mới thì lấy hết rồi bù bằng từ bất kỳ cho đủ mười.
+    // If only a few new words remain, take them all then top up with arbitrary words to make ten.
     const nearly = { ...all, cards: Object.fromEntries(Object.entries(all.cards).filter(([id]) => id !== wordCard(LEARNABLE[5]!.w) && id !== wordCard(LEARNABLE[9]!.w))) }
     const mix = nextWords(nearly.cards, 10, 'x')
     expect(mix.slice(0, 2).map((w) => w.w)).toEqual([LEARNABLE[5]!.w, LEARNABLE[9]!.w])
     expect(mix).toHaveLength(10)
   })
 
-  it('đi hết lộ trình: mỗi buổi đổi qua nhiều bài, chương theo thứ tự, vừa sức', () => {
+  it('going through the whole path: each session changes across many lessons, chapters in order, at the right level', () => {
     let state = EMPTY
     const minutes: number[] = []
     const seen: string[] = []
@@ -648,7 +648,7 @@ describe('lộ trình và chương', () => {
     expect(Math.max(...minutes)).toBeLessThanOrEqual(30)
   })
 
-  it('phần luyện gọn của mỗi chương: ngắn, đổi kiểu câu, kết bằng ghép cặp', () => {
+  it('the short practice part of each chapter: short, changes question type, ends with matching', () => {
     for (const lesson of PATH) {
       const questions = quickDrill(lesson, seeded(lesson.id.length * 97), '2026-12-06')
       questions.forEach(sound)
@@ -668,7 +668,7 @@ describe('lộ trình và chương', () => {
     expect(new Set(mix.map((q) => (q.kind === 'match' ? '' : q.card.split('|')[1]))).size).toBe(3)
   })
 
-  it('ôn tập ngày nào cũng kiểm từ đã học, kể cả khi sổ ôn đầy bài học', () => {
+  it('review checks learned words every day, even when the review book is full of lessons', () => {
     let state = PATH.slice(0, 8).reduce((s, l) => reduce(s, { type: 'lesson', id: l.id, done: true, cards: chapterCards(l), minutes: 8 }, '2026-03-01'), EMPTY)
     state = reduce(state, { type: 'words', cards: nextWords(state.cards).map((w) => wordCard(w.w)) }, '2026-03-01')
     for (let seed = 1; seed <= 10; seed++) {
@@ -682,7 +682,7 @@ describe('lộ trình và chương', () => {
     expect(review.questions.length).toBeGreaterThanOrEqual(20)
   })
 
-  it('cô Globe đúng thì khen, sai thì cà khịa nhẹ rồi động viên', () => {
+  it('Teacher Globe praises when right, teases gently then encourages when wrong', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const wrong = reaction({ ok: false, combo: 0, answer: 'I am fine.' }, seeded(seed))
       expect(wrong.text).toContain('Đáp án là [[I am fine.]].')
@@ -692,7 +692,7 @@ describe('lộ trình và chương', () => {
     expect(reaction({ ok: false, combo: 0, answer: '' }, seeded(3)).text).not.toContain('Đáp án')
   })
 
-  it('buổi ôn dài và lặp lại: học một chương đã đủ hơn bốn mươi câu không trùng', () => {
+  it('a long repeating review: studying one chapter already gives over forty distinct questions', () => {
     const lesson = PATH.find((l) => l.id === 'c-intro-full')!
     const state = reduce(EMPTY, { type: 'lesson', id: lesson.id, done: true, cards: chapterCards(lesson), minutes: 25 }, '2026-03-01')
     for (let seed = 1; seed <= 10; seed++) {
@@ -703,7 +703,7 @@ describe('lộ trình và chương', () => {
       expect(unique(review.questions.flatMap((q) => (q.kind === 'match' ? [] : q.kind === 'order' ? q.answer : `${q.kind}|${q.prompt}|${q.say}`)))).toBe(true)
       const cards = review.questions.map((q) => (q.kind === 'match' ? '' : q.card))
       expect(cards.length - new Set(cards).size).toBeGreaterThan(5)
-      // Chia vòng ngắn, mỗi vòng một kiểu, hai vòng liền nhau khác kiểu, có trò ghép cặp.
+      // Splits into short rounds, one type per round, two consecutive rounds differ in type, with a matching game.
       const ends = [...review.rounds.slice(1), review.questions.length]
       review.rounds.forEach((from, i) => {
         const round = review.questions.slice(from, ends[i])
@@ -719,8 +719,8 @@ describe('lộ trình và chương', () => {
   })
 })
 
-describe('học từng bước và trò chơi chữ', () => {
-  it('mọi chương trong lộ trình có các bước học ngắn, rõ việc cần làm, không có câu chấm điểm', () => {
+describe('step-by-step study and word games', () => {
+  it('every chapter on the path has short study steps, clear tasks, no graded questions', () => {
     for (const lesson of PATH) {
       const plan = guidePlan(lesson)
       expect(plan.length, lesson.id).toBeGreaterThanOrEqual(4)
@@ -736,7 +736,7 @@ describe('học từng bước và trò chơi chữ', () => {
     }
   })
 
-  it('bảng chữ cái: xem bảng từng nhóm rồi tự đánh vần tên mình', () => {
+  it('alphabet: view the chart group by group then spell your own name', () => {
     const plan = guidePlan(PATH.find((l) => l.id === 'alphabet')!)
     const kinds = plan.map((s) => s.show.kind)
     expect(kinds.filter((k) => k === 'rows')).toHaveLength(3)
@@ -746,7 +746,7 @@ describe('học từng bước và trò chơi chữ', () => {
     expect(plan.every((s) => s.show.kind !== 'rows' || s.show.rows.length <= 9)).toBe(true)
   })
 
-  it('đề tự nói có chữ mẫu và chỉ gắn với bài có thật', () => {
+  it('speaking prompts have model text and attach only to real lessons', () => {
     for (const [id, tries] of Object.entries(TRIES)) {
       expect(PATH.some((l) => l.id === id), id).toBe(true)
       for (const [prompt, sample] of tries) {
@@ -756,7 +756,7 @@ describe('học từng bước và trò chơi chữ', () => {
     }
   })
 
-  it('trò chơi chữ: điền chữ còn thiếu và xếp chữ cái, đáp án luôn là từ gốc', () => {
+  it('word games: fill in missing letters and arrange letters, the answer is always the base word', () => {
     const rng = seeded(11)
     for (let i = 0; i < 40; i++) {
       const word = 'banana'
@@ -779,7 +779,7 @@ describe('học từng bước và trò chơi chữ', () => {
     expect(fills.every((q) => q.kind === 'type' && /^[a-z]+$/i.test(q.accept[0]!) && q.prompt.includes('_'))).toBe(true)
   })
 
-  it('buổi ôn có cả trò chơi chữ lẫn trắc nghiệm', () => {
+  it('a review session has both word games and multiple choice', () => {
     let state: Progress = EMPTY
     state = reduce(state, { type: 'words', cards: nextWords({}, 30).map((w) => wordCard(w.w)) }, '2026-03-01')
     state = PATH.slice(0, 6).reduce((s, l) => reduce(s, { type: 'lesson', id: l.id, done: true, cards: chapterCards(l), minutes: 8 }, '2026-03-01'), state)

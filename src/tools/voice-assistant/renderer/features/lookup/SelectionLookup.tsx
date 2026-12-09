@@ -8,12 +8,12 @@ import { useVoice } from '../../store'
 interface Picked {
   term: string
   sentence: string
-  /** Vị trí chuột lúc bôi đen xong. */
+  /** Mouse position when the selection finished. */
   x: number
   y: number
 }
 
-/** Đoạn đang bôi đen, nếu nó nằm trong vùng cho phép tra ([data-lookup]). */
+/** The selected passage, if it lies within the area allowed for lookup ([data-lookup]). */
 function readSelection(x: number, y: number): Picked | null {
   const selection = window.getSelection()
   const term = selection?.toString().trim()
@@ -27,7 +27,7 @@ function readSelection(x: number, y: number): Picked | null {
 
 const between = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 
-/** Bôi đen chữ trong tin nhắn thì hai icon hiện cạnh chuột: tra bằng Claude hoặc từ điển macOS. */
+/** Selecting text in a message shows two icons beside the mouse: look up with Claude or the macOS dictionary. */
 export function SelectionLookup() {
   const report = useVoice((s) => s.report)
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -38,7 +38,7 @@ export function SelectionLookup() {
     const inside = (target: EventTarget | null) => !!host.current?.contains(target as Node)
     const up = (e: MouseEvent) => {
       if (inside(e.target)) return
-      // Chờ trình duyệt chốt vùng chọn rồi mới đọc.
+      // Wait for the browser to settle the selection before reading it.
       setTimeout(() => {
         const next = readSelection(e.clientX, e.clientY)
         setPicked(next)
@@ -47,13 +47,13 @@ export function SelectionLookup() {
     }
     const down = (e: PointerEvent) => {
       if (inside(e.target)) return
-      // Bỏ vùng bôi đen cũ: bấm vào chỗ không chọn được chữ thì nó vẫn còn, và lần kéo sau
-      // sẽ thành kéo-thả đoạn chữ đó thay vì bôi đen mới.
+      // Drops the old selection: clicking a place where text cannot be selected leaves it in place, and the next drag
+      // would become a drag-and-drop of that text instead of a new selection.
       if (e.button === 0 && !e.shiftKey) window.getSelection()?.removeAllRanges()
       setPicked(null)
       setAsked(null)
     }
-    // Cuộn thì vùng chọn đã chạy đi chỗ khác; bảng kết quả đang đọc thì giữ lại.
+    // Scrolling moves the selection elsewhere; a result panel being read is kept.
     const scroll = (e: Event) => {
       if (!inside(e.target)) setPicked(null)
     }
@@ -80,7 +80,7 @@ export function SelectionLookup() {
   }, [picked, asked])
 
   return (
-    // preventDefault giữ nguyên vùng đang bôi đen khi bấm vào icon.
+    // preventDefault keeps the current selection when clicking an icon.
     <div ref={host} className="no-drag" onMouseDown={(e) => e.preventDefault()}>
       {picked && !asked && (
         <div role="toolbar" aria-label="Tra chữ đang chọn" className="no-drag fixed z-50 flex gap-1 rounded-full bg-brand text-white p-1 shadow-[0_8px_24px_rgb(0_0_0/0.3)]"

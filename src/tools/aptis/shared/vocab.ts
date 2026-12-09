@@ -1,4 +1,4 @@
-/** Từ vựng nằm trong một chương: các cách thay từ của khung câu, họ từ, và từ thông dụng xuất hiện trong bài. */
+/** Vocabulary within a chapter: the word substitutions of the sentence frames, word families, and common words appearing in the lesson. */
 import type { Frame, Lesson } from './content/types'
 import { LEARNABLE, shortMeaning, wordByName, WORDS, type VocabWord } from './words'
 
@@ -18,7 +18,7 @@ export interface Member { word: string; pos: string; vi: string }
 const BY_FORM = new Map<string, VocabWord>()
 for (const word of WORDS) for (const form of [word.w, ...word.f]) if (!BY_FORM.has(form)) BY_FORM.set(form, word)
 
-/** Họ từ của một gốc trong kho, chỉ giữ các thành viên có nghĩa khác nhau. */
+/** A root's word family in the store, keeping only members with different meanings. */
 export function familyByRoot(root: string): Member[] | null {
   const raw = wordByName.get(root)?.m
   if (!raw) return null
@@ -28,11 +28,11 @@ export function familyByRoot(root: string): Member[] | null {
 }
 
 const tokens = (text: string) => text.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) ?? []
-export const FAMILY_LIMIT = 5
+const FAMILY_LIMIT = 5
 
 const familyCache = new Map<string, Member[][]>()
 
-/** Họ từ của những từ chính trong chương (từ mới, từ để thay vào khung). */
+/** Word families of the chapter's main words (new words, words substituted into frames). */
 export function familiesOf(lesson: Lesson): Member[][] {
   if (lesson.families || ['exam', 'grammar', 'course', 'unit'].includes(lesson.cat)) return []
   let found = familyCache.get(lesson.id)
@@ -50,9 +50,9 @@ export function familiesOf(lesson: Lesson): Member[][] {
 }
 
 const RANK = new Map(LEARNABLE.map((w, i) => [w.w, i]))
-export const LESSON_WORDS = 10
+const LESSON_WORDS = 10
 
-/** Bài chỉ có hội thoại, câu mẫu (tình huống, VOA, ngữ pháp): rút các từ đáng học trong đó ra luyện. */
+/** A lesson with only dialogue and example sentences (situations, VOA, grammar): draw out the worthwhile words in it to practise. */
 export function lessonWords(lesson: Lesson): VocabWord[] {
   if (lesson.words || lesson.rows || lesson.families || ['exam', 'writing'].includes(lesson.cat)) return []
   const text = [
@@ -64,7 +64,7 @@ export function lessonWords(lesson: Lesson): VocabWord[] {
   for (const token of text.flatMap(tokens)) {
     const word = BY_FORM.get(token)
     const rank = word ? RANK.get(word.w) : undefined
-    // Bỏ những từ quá vỡ lòng (be, have, go…) đã gặp khắp nơi.
+    // Drops words too elementary (be, have, go…) already met everywhere.
     if (word && rank !== undefined && rank >= 60 && rank < 2200 && word.w.length > 2 && shortMeaning(word)) count.set(word, (count.get(word) ?? 0) + 1)
   }
   return [...count].sort((a, b) => b[1] - a[1] || RANK.get(a[0].w)! - RANK.get(b[0].w)!).slice(0, LESSON_WORDS).map(([w]) => w)

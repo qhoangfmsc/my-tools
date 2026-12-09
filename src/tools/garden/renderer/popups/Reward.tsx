@@ -16,7 +16,7 @@ const TITLES: Record<Loot['from'], string> = {
   pot: 'Có chậu nè! 🪴',
   goal: 'Đạt thành tựu! 🏆'
 }
-/** Chậu vừa về: mới tinh, vừa lên cấp hay góp thêm để lên cấp. */
+/** A pot just arrived: brand new, just levelled up or contributed toward levelling up. */
 function NewPot({ id }: { id: string }) {
   const { garden, act, show } = useGarden()
   const copies = potCopies(garden, id)
@@ -40,7 +40,7 @@ function NewPot({ id }: { id: string }) {
 
 const CONFETTI = ['#ff5d73', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff', '#ff9f43']
 
-/** Khoe quà vừa nhận, có pháo giấy. Bấm đâu cũng đóng. */
+/** Shows off a gift just received, with confetti. Clicking anywhere closes it. */
 export function Reward({ loot }: { loot: Loot }) {
   const { garden, show } = useGarden()
   const boosted = loot.from === 'harvest' ? potEffect(garden.decor.pot, potCopies(garden, garden.decor.pot)) : null

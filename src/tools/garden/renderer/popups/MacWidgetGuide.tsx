@@ -1,11 +1,11 @@
-/** Hướng dẫn bật widget macOS: đánh dấu bước đã xong, đủ điều kiện thì bấm một nút để cài. */
+/** Guide to enabling the macOS widget: tick the steps done, and once eligible press one button to install. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { core } from '../../../../core/renderer/api'
 import { reportError, useCore } from '../../../../core/renderer/store'
 import type { WidgetSetup } from '../../shared/api'
 import { api } from '../api'
 
-/** Chứng chỉ trung gian do Apple phát hành; Xcode không phải lúc nào cũng tự cài. */
+/** Intermediate certificate issued by Apple; Xcode does not always install it by itself. */
 const G3_URL = 'https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer'
 
 function Step({ done, title, children }: { done?: boolean; title: string; children?: ReactNode }) {

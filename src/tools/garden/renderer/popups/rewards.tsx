@@ -1,4 +1,4 @@
-/** Hiện một phần quà thành từng món: hình và chữ. Dùng cho điểm danh, thành tựu, quà lên cấp. */
+/** Shows a gift as individual items: picture and text. Used for check-ins, achievements, level-up gifts. */
 import type { ReactNode } from 'react'
 import type { Reward } from '../../shared/attendance'
 import { rarityOf, type Rarity } from '../../shared/catalog'
@@ -18,7 +18,7 @@ export function rewardParts({ gold, gems, fertilizer, seed, pot }: Reward): Part
   ]
 }
 
-/** Gộp quà của nhiều ô: cộng số, món trùng thì ghi số lượng. */
+/** Merges the gifts of several cells: adds numbers, duplicate items are written with a count. */
 export function mergedParts(rewards: readonly Reward[]): Part[] {
   const sum = (key: 'gold' | 'gems' | 'fertilizer') => rewards.reduce((total, reward) => total + (reward[key] ?? 0), 0)
   const counted = (key: 'seed' | 'pot') => {

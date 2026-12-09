@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { rarityOf, type Rarity } from '../../shared/catalog'
+import { rarityOf } from '../../shared/catalog'
 import { perksOf, SKILLS } from '../../shared/level'
 import { freeSpinIn, SLICES, SPIN_COST, weightOf, type Slice } from '../../shared/wheel'
 import { FertilizerIcon } from '../art/Tools'
@@ -24,7 +24,7 @@ const fillOf = (slice: Slice) => {
 
 const nameOf = (slice: Slice) => {
   const kind = slice.seed ?? slice.pot
-  if (kind) return `${slice.seed ? 'Hạt' : 'Chậu'} ${kind === 'any' ? 'thường' : rarityOf(kind as Rarity).name}`
+  if (kind) return `${slice.seed ? 'Hạt' : 'Chậu'} ${kind === 'any' ? 'thường' : rarityOf(kind).name}`
   return slice.gold ? `${slice.gold} vàng` : slice.gems ? `${slice.gems} kim cương` : 'Phân bón'
 }
 
@@ -41,10 +41,10 @@ const potIcon = (color: string) => (
   <g stroke="#fff" strokeWidth="1.2"><path d="M91 22h18l-3 15h-12Z" fill={color} /><rect x="89" y="18" width="22" height="6" rx="2" fill={color} /></g>
 )
 
-/** Hình trong một ô, vẽ ở đỉnh vòng rồi xoay vào đúng chỗ. */
+/** The picture in one cell, drawn at the top of the wheel then rotated into the right place. */
 function Prize({ slice }: { slice: Slice }): ReactNode {
   const label = (text: string) => <text x="100" y="49" fontSize="8.5">{text}</text>
-  // Nhiều tiền thì vẽ cả chồng xu.
+  // With lots of money, draw a whole stack of coins.
   if (slice.gold) return <>{slice.gold > 100 ? [coin(93, 30), coin(107, 30), coin(100, 22)] : coin(100, 27)}{label(`${slice.gold}`)}</>
   if (slice.gems) return <><text x="100" y="35" fontSize="19">💎</text>{label(`${slice.gems}`)}</>
   if (slice.fertilizer) return <><svg x="89" y="15" width="22" height="22" viewBox="0 0 80 80"><FertilizerIcon /></svg>{label('Phân')}</>
@@ -54,7 +54,7 @@ function Prize({ slice }: { slice: Slice }): ReactNode {
   return <>{potIcon(rare === 'mythic' ? '#d93a2b' : rare === 'legend' ? '#8a63d2' : '#f2a477')}{label(text)}</>
 }
 
-/** Cơ hội trúng từng phần quà, đã tính cả kỹ năng may mắn. */
+/** Chance of winning each prize, with the luck skill already counted. */
 function WheelOdds({ luck }: { luck: number }) {
   return (
     <>
@@ -78,7 +78,7 @@ export function Wheel() {
   const [turn, setTurn] = useState(0)
   const [spinning, setSpinning] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  // Đóng cửa sổ giữa lúc quay: quà vẫn đã vào kho, khoe luôn.
+  // Closing the window mid-spin: the prize is already in storage, show it right away.
   const pending = useRef<ReturnType<typeof useGarden.getState>['loot']>(null)
   useEffect(() => () => {
     clearTimeout(timer.current)
@@ -92,7 +92,7 @@ export function Wheel() {
     const loot = after?.loot
     if (!loot || loot.slice === null) return setSpinning(false)
     pending.current = loot
-    // Quay năm vòng rồi dừng sao cho ô trúng nằm ngay dưới kim.
+    // Spins five turns then stops so the winning cell lands right under the pointer.
     const target = (360 - (loot.slice * ARC + ARC / 2) + 360) % 360
     setTurn((current) => current + 1800 + ((target - (current % 360) + 360) % 360))
     timer.current = setTimeout(() => {
@@ -106,7 +106,7 @@ export function Wheel() {
     <Popup title="Vòng quay may mắn">
       <div className="relative mx-auto mt-2 w-[min(250px,100%)]">
         <span aria-hidden className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 text-[26px] leading-none drop-shadow">🔻</span>
-        {/* Cắt theo hình tròn: lúc xoay, các góc của khung không chìa ra làm hiện thanh cuộn. */}
+        {/* Clip to a circle: while rotating, the frame's corners do not stick out and show a scrollbar. */}
         <div className="overflow-hidden rounded-full shadow-md">
           <svg viewBox="0 0 200 200" className="garden-wheel block w-full" style={{ rotate: `${turn}deg` }} role="img" aria-label="Vòng quay">
             <circle cx="100" cy="100" r="100" fill="#fff" />

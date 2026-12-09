@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { mergeMessages } from '../../shared/chat'
 import type { LanMember, LanMessage, LanRoom } from '../../shared/lan'
-import { LAN_LIMITS } from '../../shared/lan'
 
-/** Trang đang ở bước nào. */
+/** Which step the page is at. */
 export type Phase =
   | { name: 'loading' }
-  /** Không nối được máy chủ: Our Globe trên máy host đang tắt, máy ngủ, hoặc không cùng mạng. */
+  /** Cannot reach the server: Our Globe on the host machine is off, asleep, or on another network. */
   | { name: 'nohost' }
-  /** Máy chủ trả lời nhưng không có phòng nào cho mạng này. */
+  /** The server answered but has no room for this network. */
   | { name: 'noroom' }
   | { name: 'blocked' }
   | { name: 'kicked' }
-  /** Hỏi tên trước khi vào phòng. */
+  /** Asks for a name before entering the room. */
   | { name: 'name'; room: LanRoom; hostName: string }
   | { name: 'chat' }
 
@@ -20,16 +20,16 @@ export interface Chat {
   me: { id: string; name: string }
   members: LanMember[]
   messages: LanMessage[]
-  /** Dòng chat đang thông. */
+  /** The chat stream is flowing. */
   online: boolean
 }
 
 const DEVICE_KEY = 'og-device'
 const NAME_KEY = 'og-name'
-/** Cờ trong phiên: đã vào phòng này rồi thì tải lại trang không hỏi tên nữa. */
+/** Flag within the session: having already joined this room, reloading the page does not ask for a name again. */
 const joinedKey = (roomId: string) => `og-in-${roomId}`
 
-/** Mã thiết bị tự sinh một lần. Trang http thường không có crypto.randomUUID nên dùng getRandomValues. */
+/** Device id generated once. A plain http page has no crypto.randomUUID so getRandomValues is used. */
 function deviceId(): string {
   let id = localStorage.getItem(DEVICE_KEY)
   if (!id) {
@@ -41,17 +41,11 @@ function deviceId(): string {
 
 export const savedName = () => localStorage.getItem(NAME_KEY) ?? ''
 
-export function mergeMessages(a: LanMessage[], b: LanMessage[]): LanMessage[] {
-  const byId = new Map<number, LanMessage>()
-  for (const message of [...a, ...b]) byId.set(message.id, message)
-  return [...byId.values()].sort((x, y) => x.id - y.id).slice(-LAN_LIMITS.history)
-}
-
 const post = (path: string, body: object) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 /**
- * Trạng thái và thao tác của trang web: vào phòng, nhận tin theo thời gian thực, nhắn, đổi tên.
- * `streaming` tắt (trang chia sẻ) thì chỉ đăng ký tên rồi coi như đã vào, không mở dòng chat.
+ * State and actions of the web page: join a room, receive messages in real time, post, rename.
+ * With `streaming` off (the share page) it only registers the name then counts as joined, without opening the chat stream.
  */
 export function useRoom(streaming = true) {
   const [phase, setPhase] = useState<Phase>({ name: 'loading' })
@@ -88,13 +82,13 @@ export function useRoom(streaming = true) {
     stream.onopen = () => setChat((c) => (c ? { ...c, online: true } : c))
     stream.onerror = () => {
       setChat((c) => (c ? { ...c, online: false } : c))
-      // Trình duyệt tự nối lại khi mạng chập chờn; chỉ khi bị từ chối hẳn (CLOSED) mới phải vào lại từ đầu.
+      // The browser reconnects by itself when the network flickers; only when outright rejected (CLOSED) must it rejoin from the start.
       if (stream.readyState === EventSource.CLOSED) void start()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [])
 
-  /** Gửi tên lên máy chủ rồi mở dòng chat. */
+  /** Sends the name to the server then opens the chat stream. */
   const enter = useCallback(async (name: string) => {
     try {
       const res = await post('/api/join', { device: device.current, name })
@@ -110,7 +104,7 @@ export function useRoom(streaming = true) {
     }
   }, [open, streaming])
 
-  /** Hỏi máy chủ xem có phòng không, rồi hoặc vào thẳng (đã vào trong phiên này) hoặc hỏi tên. */
+  /** Asks the server whether the room exists, then either joins directly (already joined in this session) or asks for a name. */
   const start = useCallback(async () => {
     try {
       const res = await fetch('/api/info', { cache: 'no-store' })
@@ -126,7 +120,7 @@ export function useRoom(streaming = true) {
 
   useEffect(() => {
     void start()
-    // Điện thoại khoá màn hình rồi mở lại: dòng chat có thể đã chết mà không báo, nên nối lại và tải bù tin.
+    // A phone locks its screen then reopens: the chat stream may have died silently, so reconnect and fetch missed messages.
     const wake = () => {
       if (document.visibilityState === 'visible' && roomId.current && source.current?.readyState !== EventSource.OPEN) open()
     }
@@ -139,7 +133,7 @@ export function useRoom(streaming = true) {
     }
   }, [start, open])
 
-  // Không có ai host: cứ vài giây thử lại, host bật lên là tự vào.
+  // Nobody is hosting: retry every few seconds, and when the host comes on it joins by itself.
   useEffect(() => {
     if (phase.name !== 'nohost' && phase.name !== 'noroom') return
     const timer = setInterval(() => void start(), 4000)

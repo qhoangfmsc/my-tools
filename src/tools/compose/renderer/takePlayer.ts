@@ -3,10 +3,10 @@ import { reportError } from '../../../core/renderer/store'
 import { api } from './api'
 
 interface State {
-  /** Bản ghi đang phát hoặc đang nạp; null là im. */
+  /** The take being played or loaded; null is silence. */
   id: string | null
   loading: boolean
-  /** Vị trí đang phát, giây. */
+  /** Current play position, seconds. */
   position: number
 }
 
@@ -15,7 +15,7 @@ export const useTakePlayer = create<State>(() => ({ id: null, loading: false, po
 const urls = new Map<string, string>()
 let audio: HTMLAudioElement | null = null
 
-/** Link tạm tới file ghi âm (nạp một lần rồi nhớ), dùng cho nghe lại và trộn với nhạc. */
+/** A temporary link to the recording file (loaded once then remembered), used for listening back and mixing with the music. */
 export async function takeUrl(id: string) {
   if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([(await api.takes.read(id)) as BlobPart], { type: 'audio/wav' })))
   return urls.get(id)!
@@ -27,14 +27,14 @@ export function stopTake() {
   useTakePlayer.setState({ id: null, loading: false, position: 0 })
 }
 
-/** Phát bản ghi; bấm lại bản đang phát thì dừng. Chỉ một bản phát tại một lúc. */
+/** Plays a take; clicking the one playing stops it. Only one take plays at a time. */
 export async function toggleTake(id: string) {
   if (useTakePlayer.getState().id === id) return stopTake()
   stopTake()
   useTakePlayer.setState({ id, loading: true })
   try {
     const url = await takeUrl(id)
-    if (useTakePlayer.getState().id !== id) return // đã bấm bản khác trong lúc nạp
+    if (useTakePlayer.getState().id !== id) return // another take was clicked while loading
     const media = new Audio(url)
     media.ontimeupdate = () => useTakePlayer.setState({ position: media.currentTime })
     media.onended = () => useTakePlayer.getState().id === id && stopTake()
@@ -47,7 +47,7 @@ export async function toggleTake(id: string) {
   }
 }
 
-/** Bản ghi đã xóa thì bỏ link tạm của nó. */
+/** When a take is deleted, drop its temporary link. */
 export function forgetTake(id: string) {
   if (useTakePlayer.getState().id === id) stopTake()
   const url = urls.get(id)

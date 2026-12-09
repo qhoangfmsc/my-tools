@@ -7,7 +7,7 @@ import type { LanNetwork } from './hub'
 const run = promisify(execFile)
 const windows = process.platform === 'win32'
 
-/** Chạy lệnh hệ thống, lỗi hay quá lâu thì coi như không có kết quả (đây chỉ là thông tin phụ). */
+/** Runs a system command; an error or a long wait counts as no result (this is only auxiliary information). */
 async function out(command: string, args: string[]): Promise<string> {
   try {
     return (await run(command, args, { timeout: 4000, windowsHide: true })).stdout
@@ -16,7 +16,7 @@ async function out(command: string, args: string[]): Promise<string> {
   }
 }
 
-/** MAC của router không đổi nên chỉ hỏi một lần cho mỗi địa chỉ router. */
+/** The router's MAC does not change, so ask only once per router address. */
 const routers = new Map<string, string>()
 async function routerMac(gateway: string): Promise<string | null> {
   const known = routers.get(gateway)
@@ -32,13 +32,13 @@ async function wifiName(iface: string): Promise<string | null> {
   return null
 }
 
-/** Địa chỉ MAC của một thiết bị vừa nối vào (nó vừa nói chuyện với máy này nên đã có trong bảng ARP). */
+/** MAC address of a device that just connected (it just talked to this machine so it is already in the ARP table). */
 export async function clientMac(ip: string): Promise<string | null> {
   if (isLoopback(ip)) return null
   return parseArp(await out('arp', windows ? ['-a', ip] : ['-n', ip]), ip)
 }
 
-/** Các mạng máy này đang kết nối (bỏ card ảo). Mỗi mạng là một phòng. */
+/** Networks this machine is connected to (virtual cards skipped). Each network is one room. */
 export async function readNetworks(): Promise<LanNetwork[]> {
   const gateways = parseGateways(await out(windows ? 'route' : 'netstat', windows ? ['print', '-4'] : ['-rn', '-f', 'inet']))
   const found: LanNetwork[] = []

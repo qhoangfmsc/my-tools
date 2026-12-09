@@ -1,4 +1,4 @@
-/** Họ từ theo cách hiểu của Bauer & Nation: một gốc cùng các dạng biến đổi và phái sinh. */
+/** Word families in the sense of Bauer & Nation: one base with its inflected and derived forms. */
 import { families, type Lesson, type Stage } from './types'
 
 const group = (id: string, stage: Stage, title: string, list: string, notes?: string[]): Lesson =>

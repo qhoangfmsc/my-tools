@@ -5,17 +5,17 @@ import { DEFAULT_CORE_SETTINGS, type Activity, type CoreEvent, type CoreSettings
 import { core } from './api'
 import type { ToolModule } from './tool'
 
-export type Screen = { name: 'home' } | { name: 'settings' } | { name: 'tool'; id: string }
+type Screen = { name: 'home' } | { name: 'settings' } | { name: 'tool'; id: string }
 
 interface State {
   screen: Screen
   settings: CoreSettings
-  /** Tên vùng đất đang gắn cho từng mini app. */
+  /** The land name currently attached to each mini app. */
   places: Record<string, string>
   lock: LockState
   update: UpdateStatus | null
   activity: Record<string, Activity>
-  /** Tool đã mở trong lần chạy này. */
+  /** Tools opened in this run. */
   modules: Record<string, ToolModule>
   opening: string | null
   errors: string[]
@@ -31,7 +31,7 @@ interface State {
 export const errorText = (error: unknown) =>
   String((error as Error)?.message ?? error).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
 
-/** Chuyến bay tối thiểu: lần đầu mở mini app (còn phải khởi động), và các lần ghé lại. */
+/** Minimum flight: the first time opening a mini app (it still has to start), and later visits. */
 const FIRST_FLIGHT_MS = 2200
 const FLIGHT_MS = 1600
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -69,18 +69,18 @@ export const useCore = create<State>((set, get) => ({
   go: (screen) => set({ screen }),
 
   async openTool(id) {
-    // Đang khoá: chỉ chuyển tới màn khoá, mở được khoá mới khởi động tool.
+    // Locked: only moves to the lock screen, and unlocking is what starts the tool.
     if (isLocked(get().lock, id)) return set({ screen: { name: 'tool', id } })
     const loaded = get().modules[id]
     const here = get().screen
-    // Đang đứng ngay ở app đó thì không phải bay đi đâu.
+    // Already standing in that app so there is nowhere to fly.
     if (loaded && here.name === 'tool' && here.id === id) return
     if (get().opening) return
     set({ opening: id })
     try {
       let work = starting.get(id)
       if (!work) starting.set(id, (work = startTool(id)))
-      // Màn chờ hiện đủ lâu để thấy, không nháy rồi mất.
+      // The waiting screen shows long enough to be seen, not flash and vanish.
       const [module] = await Promise.all([work, pause(loaded ? FLIGHT_MS : FIRST_FLIGHT_MS)])
       set((s) => ({ modules: { ...s.modules, [id]: module }, screen: { name: 'tool', id } }))
     } catch (error) {

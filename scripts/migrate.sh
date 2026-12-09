@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tạo hoặc nâng cấp cơ sở dữ liệu SQLite trong thư mục dữ liệu của app. Chạy lại bao nhiêu lần cũng được.
+# Creates or upgrades the SQLite database in the app's data folder. Safe to run any number of times.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DATA="${APP_USER_DATA:-$HOME/Library/Application Support/my-tools}"

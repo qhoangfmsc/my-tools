@@ -12,7 +12,7 @@ const BUSY = { recording: ['Đang ghi', 'bg-red-500'], processing: ['Đang xử 
 
 export function Home() {
   const { activity, opening, openTool, settings, lock } = useCore()
-  // Mỗi lần về trang chủ là một chuyến mới: đặt lại tên vùng đất cho màn máy bay.
+  // Every return to the home page is a new trip: reset the land names for the flight screen.
   useEffect(() => useCore.setState({ places: pickPlaces(rendererTools.map((t) => t.info.id)) }), [])
   const containers = useAppLayout().containers.filter((c) => c.apps.length > 0)
   return (
@@ -22,7 +22,7 @@ export function Home() {
         <Scenery />
         {containers.map(({ id: folder, name, apps }) => (
           <section key={folder} className="mt-4">
-            {/* Chưa có thư mục nào thì không cần tên "Tất cả". */}
+            {/* With no folder yet there is no need for the "All" name. */}
             {(folder !== ROOT || containers.length > 1) && <h2 className="mb-1.5">{name}</h2>}
             <ul className="grid auto-rows-[92px] grid-cols-3 gap-2">
               {apps.map(({ info, icon }) => {
@@ -30,7 +30,7 @@ export function Home() {
                 const busy = state && state !== 'idle' ? BUSY[state] : null
                 return (
                   <li key={info.id} className="min-w-0">
-                    {/* Khung hẹp: icon trên tên. Đủ rộng: nằm ngang và có thêm mô tả. */}
+                    {/* Narrow frame: icon above the name. Wide enough: horizontal with an extra description. */}
                     <button type="button" disabled={opening !== null} onClick={() => openTool(info.id)} title={info.description}
                       className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] bg-petal p-2 text-center transition hover:bg-blush disabled:cursor-default @2xl:flex-row @2xl:gap-3 @2xl:p-3 @2xl:text-left">
                       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white shadow-sm">
@@ -38,7 +38,7 @@ export function Home() {
                       </span>
                       <span className="w-full min-w-0 @2xl:flex-1">
                         <span className="block truncate text-[12px] font-semibold @2xl:text-[13px]">{info.name}</span>
-                        {/* Luôn chiếm đúng hai dòng; dài hơn thì cắt bằng "…". */}
+                        {/* Always takes exactly two lines; longer is cut with "…". */}
                         <span className="hidden h-[2lh] text-[11px] leading-snug text-neutral-500 @2xl:line-clamp-2">{info.description}</span>
                       </span>
                       <span className="absolute top-2 right-2 flex items-center gap-1">

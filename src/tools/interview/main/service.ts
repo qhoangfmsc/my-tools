@@ -31,13 +31,13 @@ const fromNoteSchema = z.object({
 })
 
 const NOTE_BUDGET = 12000
-const PERSONA = 'Bạn là HR kiêm người phỏng vấn khó tính ở một công ty công nghệ lớn: thực tế, thẳng thắn, không khen xã giao, không bịa.'
-const inLanguage = (language: Language) => (language === 'en' ? 'tiếng Anh' : 'tiếng Việt (giữ thuật ngữ kỹ thuật tiếng Anh)')
-const ANSWER_STYLE = `"answer" là đáp án để HỌC THUỘC: câu đầu trả lời thẳng, sau đó vài gạch đầu dòng "- " nêu ý chính, thêm ví dụ hoặc đoạn code ngắn khi cần. Chính xác, cô đọng.
-"say" là cách nói khi trả lời thật: 1–3 câu khéo léo, tự nhiên, trung thực; không xúi bịa kinh nghiệm không có trong CV. "kind": theory (lý thuyết) hoặc situation (tình huống xử lý).`
+const PERSONA = 'You are an HR person and a demanding interviewer at a large tech company: realistic, blunt, no polite flattery, no making things up.'
+const inLanguage = (language: Language) => (language === 'en' ? 'English' : 'Vietnamese (keeping technical terms in English)')
+const ANSWER_STYLE = `"answer" is the answer to MEMORISE: the first sentence answers directly, then a few "- " bullet points give the key ideas, adding an example or a short code snippet when needed. Accurate and concise.
+"say" is how to say it when really answering: 1–3 tactful, natural, truthful sentences; never encourage inventing experience that is not in the CV. "kind": theory (theory) or situation (handling a situation).`
 
 export function createService(ask: Ask, language: () => Language) {
-  /** Ghi chép mới nhất trước, cắt bớt cho vừa một lượt hỏi. */
+  /** Newest notes first, trimmed to fit one question round. */
   const experiences = async () => {
     let left = NOTE_BUDGET
     const out: string[] = []
@@ -50,11 +50,11 @@ export function createService(ask: Ask, language: () => Language) {
     return out
   }
 
-  /** Lọc lấy riêng JD từ chữ của cả trang web (menu, quảng cáo, tin liên quan...). */
+  /** Extracts just the JD from the text of a whole web page (menus, ads, related news...). */
   const cleanPage = async (page: string) => {
-    const result = await ask(`"page" là chữ lấy từ một trang web tuyển dụng. Trích NGUYÊN VĂN phần mô tả công việc (tên vị trí, công ty, trách nhiệm, yêu cầu, quyền lợi, địa điểm, lương nếu có), bỏ menu, quảng cáo, tin khác. Không tóm tắt, không dịch.
-Nếu trang không chứa JD (đòi đăng nhập, báo lỗi, chặn robot...) thì found=false.
-Mẫu: {"found":true,"jd":""}`, { page }, cleanSchema)
+    const result = await ask(`"page" is text taken from a job-posting web page. Extract VERBATIM the job description (position name, company, responsibilities, requirements, benefits, location, salary if any), dropping menus, ads and other posts. Do not summarise, do not translate.
+If the page does not contain a JD (asks to log in, shows an error, blocks robots...) then found=false.
+Sample: {"found":true,"jd":""}`, { page }, cleanSchema)
     if (!result.found || !result.jd.trim()) throw new Error('Link này không đọc được JD (có thể trang đòi đăng nhập). Hãy copy nội dung JD rồi dán vào.')
     return result.jd
   }
@@ -62,18 +62,18 @@ Mẫu: {"found":true,"jd":""}`, { page }, cleanSchema)
   const analyzeJd = async (id: string | null, jdText: string, sourceUrl: string, used: CvText[]) => {
     const existing = (await topics.list()).map((t) => t.name)
     const { title, ...analysis } = await ask(`${PERSONA}
-Phân tích JD và các CV ứng viên đưa ra. Viết bằng tiếng Việt, ngắn gọn dễ đọc, từ khóa giữ nguyên. Chỉ dựa trên bằng chứng trong CV.
-- "title": "Vị trí – Công ty".
-- "focus": 3–7 điều ứng viên cần LƯU Ý và TRỌNG TÂM phải chuẩn bị, quan trọng nhất trước. "experiences" là ghi chép, feedback từ các lần phỏng vấn trước: lỗi từng mắc mà liên quan JD này phải đứng đầu và nói rõ là rút từ ghi chép.
-- "jdSummary": 4–7 gạch đầu dòng tóm tắt JD.
-- "hr": đánh giá như đang lọc hồ sơ thật: điểm 0–100, "verdict" (ví dụ "Cho qua vòng CV", "Còn lưỡng lự", "Loại"), lý do, và "redFlags" là những điểm sẽ bị soi.
-- "cvs": chấm RIÊNG từng CV (đúng "name" đã cho), "bestCv" là tên CV nên gửi. Không có CV thì "cvs": [] và hr.score = 0.
-- "requirements": đi theo từng yêu cầu của JD, đối chiếu với CV tốt nhất.
-- "talk": 4–8 tình huống khó có thể bị hỏi (điểm yếu, thiếu kinh nghiệm, lý do nghỉ, lương...) và cách nói khéo léo, thực tế, TRUNG THỰC.
-- "topics": 8–16 chủ đề cần ôn: từng công nghệ trong tech stack (group "tech"); nền tảng như Database, Backend, Frontend, API, mạng, bảo mật, OOP, thiết kế hệ thống (group "basic"); dự án trong CV ("project"); hành vi và HR ("soft"). Tên ngắn; cùng chủ đề thì dùng đúng tên trong "existingTopics".
-Mẫu: {"title":"","focus":[{"title":"","detail":""}],"jdSummary":[""],"hr":{"score":0,"verdict":"","comment":"","redFlags":[""]},"cvs":[{"name":"","score":0,"strengths":[""],"weaknesses":[""],"fixes":["nên sửa gì"]}],"bestCv":"","requirements":[{"title":"","score":0,"matched":[""],"gaps":[""],"advice":[""]}],"talk":[{"situation":"","say":""}],"topics":[{"name":"","group":"tech|basic|project|soft"}]}`,
+Analyse the JD and the CVs the candidate provides. Write in Vietnamese, concise and easy to read, keeping keywords as they are. Rely only on evidence in the CV.
+- "title": "Position – Company".
+- "focus": 3–7 things the candidate must WATCH OUT for and the FOCUS to prepare, most important first. "experiences" are notes and feedback from previous interviews: mistakes made before that relate to this JD must come first and say clearly that they come from the notes.
+- "jdSummary": 4–7 bullet points summarising the JD.
+- "hr": assess as if screening a real application: score 0–100, "verdict" (for example "Pass the CV round", "Undecided", "Rejected", written in Vietnamese), the reasons, and "redFlags" being the points that will be scrutinised.
+- "cvs": grade EACH CV SEPARATELY (exactly the given "name"), "bestCv" is the name of the CV to send. With no CV then "cvs": [] and hr.score = 0.
+- "requirements": follow each requirement of the JD, matching it against the best CV.
+- "talk": 4–8 tough situations that may be asked (weaknesses, missing experience, reason for leaving, salary...) and a tactful, realistic, HONEST way to say it.
+- "topics": 8–16 topics to review: each technology in the tech stack (group "tech"); foundations such as Database, Backend, Frontend, API, networking, security, OOP, system design (group "basic"); projects in the CV ("project"); behaviour and HR ("soft"). Short names; for the same topic use exactly the name in "existingTopics".
+Sample: {"title":"","focus":[{"title":"","detail":""}],"jdSummary":[""],"hr":{"score":0,"verdict":"","comment":"","redFlags":[""]},"cvs":[{"name":"","score":0,"strengths":[""],"weaknesses":[""],"fixes":["what to fix"]}],"bestCv":"","requirements":[{"title":"","score":0,"matched":[""],"gaps":[""],"advice":[""]}],"talk":[{"situation":"","say":""}],"topics":[{"name":"","group":"tech|basic|project|soft"}]}`,
       { jd: jdText, cvs: used, experiences: await experiences(), existingTopics: existing }, analysisSchema)
-    // Tên chủ đề trong phân tích phải trùng với kho, để bấm vào là mở đúng chủ đề.
+    // Topic names in the analysis must match the store, so clicking opens exactly that topic.
     const saved = new Map<string, { name: string; group: Group }>()
     for (const t of analysis.topics) {
       const { name, group } = await topics.ensure(t.name, t.group)
@@ -82,7 +82,7 @@ Mẫu: {"title":"","focus":[{"title":"","detail":""}],"jdSummary":[""],"hr":{"sc
     return jobs.save(id, { title, jdText, sourceUrl, cvs: used, analysis: { ...analysis, topics: [...saved.values()] } })
   }
 
-  /** CV và JD của hồ sơ đang xem, làm ngữ cảnh khi soạn câu hỏi. */
+  /** The CV and JD of the profile being viewed, used as context when writing questions. */
   const context = async (jobId: string | null) => {
     const job = jobId ? await jobs.source(jobId) : null
     return { jd: job?.jdText ?? '', cvs: job?.cvs ?? [] }
@@ -106,11 +106,11 @@ Mẫu: {"title":"","focus":[{"title":"","detail":""}],"jdSummary":[""],"hr":{"sc
       const topic = await topics.get(topicId)
       const asked = (await questions.of(topicId)).map((q) => ({ level: q.level, question: q.question }))
       const result = await ask(`${PERSONA}
-Soạn ${BATCH} câu hỏi phỏng vấn MỚI kèm đáp án cho chủ đề trong "topic", đúng level ${wanted}, gồm cả lý thuyết nền tảng lẫn tình huống xử lý thực tế, xếp từ dễ đến khó.
-junior: từ khái niệm cơ bản nhất, cách dùng, lỗi hay gặp. middle: cơ chế bên trong, so sánh, debug, xử lý tình huống. senior: thiết kế, đánh đổi, hiệu năng, sự cố, dẫn dắt.
-Không trùng ý với "asked". Ưu tiên điều sát JD, CV và đặc biệt những điểm yếu, câu từng bị hỏi trong "experiences".
-Câu hỏi, đáp án và cách nói viết bằng ${inLanguage(language())}. ${ANSWER_STYLE}
-Mẫu: {"questions":[{"question":"","answer":"","say":"","kind":"theory|situation"}]}`,
+Write ${BATCH} NEW interview questions with answers for the topic in "topic", at exactly level ${wanted}, covering both foundational theory and real situations, ordered from easy to hard.
+junior: from the most basic concepts, usage, common mistakes. middle: internals, comparisons, debugging, handling situations. senior: design, trade-offs, performance, incidents, leading.
+Do not repeat ideas from "asked". Prefer what is close to the JD, the CV and especially the weaknesses and questions once asked in "experiences".
+Write the questions, answers and wording in ${inLanguage(language())}. ${ANSWER_STYLE}
+Sample: {"questions":[{"question":"","answer":"","say":"","kind":"theory|situation"}]}`,
         { topic: topic.name, ...(await context(jobId)), experiences: await experiences(), asked: asked.slice(-200) }, batchSchema)
       return questions.add(result.questions.map((q) => ({ ...q, topicId, level: wanted })))
     },
@@ -120,9 +120,9 @@ Mẫu: {"questions":[{"question":"","answer":"","say":"","kind":"theory|situatio
       if (input.answer.trim()) return (await questions.add([base]))[0]!
       const topic = await topics.get(input.topicId)
       const written = await ask(`${PERSONA}
-Viết đáp án cho câu hỏi phỏng vấn trong "question" (chủ đề "topic", level ${input.level}).
-Viết bằng ${inLanguage(language())}. ${ANSWER_STYLE}
-Mẫu: {"answer":"","say":"","kind":"theory|situation"}`,
+Write the answer to the interview question in "question" (topic "topic", level ${input.level}).
+Write in ${inLanguage(language())}. ${ANSWER_STYLE}
+Sample: {"answer":"","say":"","kind":"theory|situation"}`,
         { topic: topic.name, question: input.question, ...(await context(jobId)), experiences: await experiences() }, oneSchema)
       return (await questions.add([{ ...base, ...written }]))[0]!
     },
@@ -132,10 +132,10 @@ Mẫu: {"answer":"","say":"","kind":"theory|situation"}`,
       const known = await topics.list()
       const existing = await questions.list()
       const result = await ask(`${PERSONA}
-"note" là ghi chép, feedback của ứng viên sau phỏng vấn. Soạn câu hỏi ôn kèm đáp án: ĐẦU TIÊN là mọi câu hoặc điểm yếu được nhắc trong ghi chép, sau đó tối đa 6 câu hỏi nối tiếp đào sâu ĐÚNG những vấn đề đó. Không lan sang chủ đề ghi chép không đề cập. Không trùng "asked".
-Xếp mỗi câu vào một chủ đề (dùng lại đúng tên trong "topics" nếu hợp) và một level junior|middle|senior.
-Viết bằng ${inLanguage(language())}. ${ANSWER_STYLE}
-Mẫu: {"questions":[{"topic":"","group":"tech|basic|project|soft","level":"","question":"","answer":"","say":"","kind":"theory|situation"}]}`,
+"note" is the candidate's notes and feedback after an interview. Write review questions with answers: FIRST every question or weakness mentioned in the notes, then at most 6 follow-up questions digging into EXACTLY those problems. Do not stray into topics the notes do not mention. Do not repeat "asked".
+Put each question under a topic (reuse the exact name in "topics" if it fits) and a level junior|middle|senior.
+Write in ${inLanguage(language())}. ${ANSWER_STYLE}
+Sample: {"questions":[{"topic":"","group":"tech|basic|project|soft","level":"","question":"","answer":"","say":"","kind":"theory|situation"}]}`,
         { note: note.content, topics: known.map((t) => t.name), asked: existing.slice(-200).map((q) => q.question) }, fromNoteSchema)
       const items = []
       for (const { topic, group, ...q } of result.questions) items.push({ ...q, topicId: (await topics.ensure(topic, group)).id, fromNote: true })

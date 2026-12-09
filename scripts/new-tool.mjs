@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Tạo khung một mini app mới đúng chuẩn của dự án và đăng ký vào ba danh sách.
- * Dùng: npm run new-tool -- <ma-tool> "<Tên>" "<Mô tả ngắn>"
+ * Scaffolds a new mini app to the project standard and registers it in the three lists.
+ * Usage: npm run new-tool -- <english-tool-id> "<Name>" "<Short description>"
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -13,9 +13,12 @@ const stop = (message) => {
   console.error(message)
   process.exit(1)
 }
-if (!id || !name) stop('Dùng: npm run new-tool -- <ma-tool> "<Tên>" "<Mô tả ngắn>"')
-if (!/^[a-z]+(-[a-z0-9]+)*$/.test(id)) stop('Mã tool chỉ gồm chữ thường, số và gạch nối, ví dụ: so-tay')
-if (existsSync(join(tools, id))) stop(`Đã có src/tools/${id}`)
+if (!id || !name) stop('Usage: npm run new-tool -- <english-tool-id> "<Name>" "<Short description>"')
+if (!/^[a-z]+(-[a-z0-9]+)*$/.test(id)) stop('The tool id may only contain lowercase letters, digits and hyphens, in English, for example: notebook, system-monitor')
+const vietnamese = JSON.parse(readFileSync(join(tools, '..', '..', 'scripts', 'vietnamese-words.json'), 'utf8')).words
+const slipped = id.split('-').filter((word) => vietnamese.includes(word))
+if (slipped.length) stop(`The tool id must be English and describe the function (chat-room, system-monitor), not romanised Vietnamese: ${slipped.join(', ')}`)
+if (existsSync(join(tools, id))) stop(`src/tools/${id} already exists`)
 
 const camel = id.replace(/-(.)/g, (_, c) => c.toUpperCase())
 const Pascal = camel[0].toUpperCase() + camel.slice(1)
@@ -63,12 +66,11 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
 
 export const ${camel}Main: MainTool = { info: ${camel}, activate }
 `,
-  'preload.ts': `import { call } from '../../core/preload/bridge'
-import { toolChannel } from '../../core/shared/tool'
+  'preload.ts': `import { toolInvoke } from '../../core/preload/bridge'
 import { ${camel} } from './info'
 import type { ${Pascal}Api } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(${camel}.id, name), ...args)
+const invoke = toolInvoke(${camel}.id)
 
 export const ${camel}Bridge: ${Pascal}Api = {
   state: {
@@ -144,18 +146,18 @@ export const ${camel}Renderer: RendererTool = {
   load: () => import('./module').then((m) => m.module)
 }
 `,
-  // Icon tạm: thay bằng hình riêng của app.
+  // Placeholder icon: replace with the app's own artwork.
   'renderer/assets/icon.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#479fd8"/><text x="32" y="43" font-size="30" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">${[...name][0].toUpperCase().replace(/[<&]/, '?')}</text></svg>
 `
 }
 
-/** Thêm một dòng import (trước dòng khai báo danh sách) và một phần tử vào cuối danh sách. */
+/** Adds one import line (before the list declaration) and one element at the end of the list. */
 function register(file, importLine, add) {
   const path = join(tools, file)
   const source = readFileSync(path, 'utf8')
   const at = source.indexOf('\nexport const ')
   const next = at < 0 ? '' : `${source.slice(0, at).trimEnd()}\n${importLine}\n${add(source.slice(at))}`
-  if (!next || next.endsWith(source.slice(at))) stop(`Không sửa được src/tools/${file}, hãy đăng ký tay`)
+  if (!next || next.endsWith(source.slice(at))) stop(`Cannot edit src/tools/${file}, register it by hand`)
   return [path, next]
 }
 const edits = [
@@ -170,4 +172,4 @@ for (const [file, content] of Object.entries(files)) {
   writeFileSync(path, content)
 }
 for (const [path, content] of edits) writeFileSync(path, content)
-console.log(`Đã tạo src/tools/${id} và đăng ký. Tiếp theo: npm run typecheck && npm run dev`)
+console.log(`Created src/tools/${id} and registered it. Next: npm run check:fast && npm run dev`)

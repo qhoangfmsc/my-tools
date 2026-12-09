@@ -1,28 +1,28 @@
 model ComposeSong {
   id        String        @id @default(uuid())
-  /// Luôn có tên: bài mới được đặt "Sáng tác ngày giờ".
+  /// Always has a name: a new song is named "Composition <date time>" (shown in Vietnamese).
   title     String
-  /// HTML của trình soạn, chỉ gồm vài thẻ định dạng (b, i, u, s, h3, ul, li…).
+  /// HTML of the editor, only a few formatting tags (b, i, u, s, h3, ul, li…).
   content   String?
-  /// Beat của bài, null nếu chưa gắn. youtube | file
+  /// The song's beat, null if none attached. youtube | file
   mediaKind String?
-  /// youtube: id video. file: tên file đã chép vào thư mục dữ liệu.
+  /// youtube: video id. file: name of the file copied into the data folder.
   mediaRef  String?
-  /// Tên file gốc, để hiển thị.
+  /// Original file name, for display.
   mediaName String?
-  /// Đổi tone nhạc từ file: số nửa cung, âm là hạ, dương là nâng.
+  /// Key shift of music from a file: semitones, negative lowers, positive raises.
   semitones Int           @default(0)
   /// draft | done | published
   status    String        @default("draft")
   pinned    Boolean       @default(false)
-  /// JSON: chữ của câu → giây trong nhạc nơi câu bắt đầu.
+  /// JSON: text of the line → second in the music where the line starts.
   marks     String        @default("{}")
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
   takes     ComposeTake[]
 }
 
-/// Một đoạn ghi âm của bài hát (file WAV nằm trong thư mục dữ liệu).
+/// One recording of a song (a WAV file in the data folder).
 model ComposeTake {
   id        String      @id @default(uuid())
   songId    String
@@ -30,7 +30,7 @@ model ComposeTake {
   label     String
   file      String
   seconds   Float
-  /// Bản được chọn là hay nhất của câu (mỗi câu một bản).
+  /// The take picked as the best of its line (one per line).
   best      Boolean     @default(false)
   createdAt DateTime    @default(now())
 

@@ -34,10 +34,10 @@ export const BACKGROUNDS = [
 ] as const
 export type Background = (typeof BACKGROUNDS)[number]['id']
 
-/** Giọng vượt mốc này thì đổi sang trạng thái này. */
+/** When the voice crosses this mark, switch to this state. */
 export interface Rule {
   id: string
-  /** Vị trí trên thanh âm lượng, 0–100. */
+  /** Position on the volume bar, 0–100. */
   at: number
   face: Expression
   effect: Effect
@@ -50,20 +50,20 @@ export const AUTO_KEY = key('0')
 
 export interface AvatarSettings {
   character: CharacterId
-  /** Rỗng: micro mặc định của máy. */
+  /** Empty: the machine's default microphone. */
   deviceId: string
-  /** 0–100, càng cao càng dễ mấp máy miệng. */
+  /** 0–100, the higher the easier for the mouth to move. */
   sensitivity: number
   background: Background
-  /** Cỡ nhân vật trong khung, phần trăm. */
+  /** Character size in the frame, percent. */
   scale: number
   onTop: boolean
-  /** Bật: tự đổi theo ngưỡng. Tắt: chỉ đổi khi tự chọn. */
+  /** On: switches by threshold automatically. Off: changes only when picked by hand. */
   auto: boolean
   rules: Rule[]
-  /** Giữ trạng thái thêm bao lâu (ms) sau khi giọng hạ xuống. */
+  /** How long (ms) to keep the state after the voice drops. */
   linger: number
-  /** Im lặng quá bấy nhiêu giây thì đổi sang idleFace; 0 là không đổi. */
+  /** Silent longer than this many seconds switches to idleFace; 0 means no change. */
   idleAfter: number
   idleFace: Expression
 }
@@ -84,8 +84,8 @@ export const DEFAULT_SETTINGS: AvatarSettings = {
 export interface AvatarState {
   settings: AvatarSettings
   expression: Expression
-  /** Cửa sổ nhân vật đang mở. */
+  /** The character window is open. */
   open: boolean
-  /** Bước đang diễn của màn xem thử; null là đang nghe micro thật. */
+  /** The step the preview is performing; null means listening to the real microphone. */
   demo: number | null
 }

@@ -1,6 +1,6 @@
 /**
- * Lời thoại của cô giáo Globe trong buổi ôn, viết theo kiểu kịch bản của tool Nhân vật:
- * mỗi đoạn gồm câu nói, biểu cảm và cử động. Chữ trong [[...]] được đọc bằng giọng tiếng Anh.
+ * Teacher Globe's lines in the review session, written in the Avatar tool's script style:
+ * each segment has a line, an expression and a motion. Text inside [[...]] is read in an English voice.
  */
 import type { Effect, Expression } from '../../avatar/shared/types'
 import { shuffle, type Question, type Rng } from './quiz'
@@ -10,7 +10,7 @@ export interface Beat {
   text: string
   face: Expression
   effect?: Effect
-  /** Tiếng Anh đọc thêm sau câu nói mà không hiện chữ (đề nghe). */
+  /** English read after the line without showing text (listening questions). */
   listen?: { text: string; slow?: boolean }
 }
 
@@ -23,7 +23,7 @@ const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽ
 const quote = (text: string) => (VIETNAMESE.test(text) ? `“${text}”` : `[[${text}]]`)
 const one = <T>(list: readonly T[], rng: Rng) => list[Math.floor(rng() * list.length)]!
 
-/** "A, B và C"; dài quá thì gộp phần đuôi. */
+/** "A, B and C"; if too long the tail is merged. */
 export function listing(names: string[], limit = 4) {
   const shown = names.length > limit ? [...names.slice(0, limit), `${names.length - limit} phần khác`] : names
   return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} và ${shown.at(-1)}` : (shown[0] ?? '')
@@ -55,7 +55,7 @@ const PART_INTRO: Record<Part, Beat> = {
   speak: { face: 'happy', effect: 'hop', text: 'Phần cô thích nhất: phần nói. Đừng ngại, nói to lên nha.' }
 }
 
-/** Giây nghỉ giữa hai vòng ôn. */
+/** Seconds of rest between two review rounds. */
 export const REST_SECONDS = 12
 
 const RESTS: Beat[] = [
@@ -65,7 +65,7 @@ const RESTS: Beat[] = [
   { face: 'sleepy', text: 'Cô cũng thở một cái đây.' }
 ]
 
-/** Lời Globe lúc nghỉ giữa hai vòng; `next` là kiểu câu của vòng sắp tới, rỗng nghĩa là lượt hỏi lại. */
+/** Globe's line at the break between two rounds; `next` is the question type of the coming round, empty means a re-ask round. */
 export function rest(correct: number, total: number, round: number, next: Part | null): Beat {
   const share = total ? correct / total : 1
   const praise = share >= 0.8 ? 'Vòng này cháy quá trời!' : share >= 0.5 ? 'Vòng này tạm được, cô chấm bảy điểm duyên dáng.' : 'Vòng này te tua ghê, nhưng cô chưa bỏ cuộc đâu.'
@@ -80,7 +80,7 @@ const CUES: Record<Part, string[]> = {
   speak: ['Bấm micro rồi nói cho cô nghe.', 'Tới lượt bạn nói.', 'Hít một hơi rồi nói nha.']
 }
 
-/** Lời dẫn vào câu `index`; câu nghe đọc luôn đề sau lời dẫn. */
+/** Lead-in to question `index`; a listening question always reads the prompt after the lead-in. */
 export function cue(question: Question, part: Part, index: number, total: number, newPart: boolean, rng: Rng = Math.random): Beat {
   const base: Beat = newPart ? PART_INTRO[part] : { face: 'normal', text: one(CUES[part], rng) }
   const note = total > 5 && index === total - 1 ? 'Câu cuối rồi, cố lên! ' : total > 7 && index === Math.floor(total / 2) ? 'Được nửa đường rồi, giỏi lắm! ' : ''
@@ -105,7 +105,7 @@ function clue(question: Question): string {
   return ''
 }
 
-/** Hết giờ suy nghĩ: gợi ý của AI nếu có, không thì gợi ý theo dạng câu. Trắc nghiệm được bỏ một đáp án sai. */
+/** Thinking time is up: the AI's hint if there is one, otherwise a hint by question type. A multiple-choice question drops one wrong answer. */
 export function hint(question: Question, rng: Rng = Math.random): { beat: Beat; removed?: string } {
   const removed = question.kind === 'choice' && question.options.length > 2 ? shuffle(question.options.filter((o) => o !== question.answer), rng)[0] : undefined
   const body = [question.hint || clue(question), removed ? 'Cô bỏ giúp một đáp án sai.' : '', question.say ? 'Nghe chậm lại nè.' : ''].filter(Boolean).join(' ')
@@ -132,7 +132,7 @@ export function reaction({ ok, skipped, timedOut, hinted, combo, answer }: Verdi
   if (skipped) return { face: 'wink', text: 'Né hả, né hả? Tha cho lần này đó, lần sau không trốn được đâu.' }
   if (ok && combo >= 3 && combo % 2 === 1) return { face: 'love', effect: 'jump', text: `${combo} câu đúng liên tiếp! Cháy quá cháy, ai gọi cứu hỏa giùm cô!` }
   if (ok) {
-    // Khen ngắn là chính để bài không bị chậm, thỉnh thoảng mới khen dài.
+    // Mostly short praise so the lesson does not slow down, only occasionally long praise.
     const praise = hinted ? 'Đúng rồi, nhắc nhẹ cái là bung lụa liền ha!' : one(PRAISE, rng)
     return { face: hinted ? 'wink' : 'happy', effect: 'hop', text: rng() < 0.35 ? `${praise} ${one(CHEER, rng)}` : praise }
   }
@@ -157,7 +157,7 @@ const BREAKS: Beat[] = [
   { face: 'happy', effect: 'hop', text: 'Đẹp! Đầu óc còn tỉnh không? Chặng sau đổi gió luôn.' }
 ]
 
-/** Lời Globe khi vừa học xong các bước, trước lúc làm bài tập cuối buổi. */
+/** Globe's line right after finishing the steps, before the end-of-session exercises. */
 export const gate = (): Beat => ({
   face: 'wink', effect: 'hop',
   text: 'Học xong rồi nè! Giờ tới bài tập cuối buổi: nhớ lại những gì vừa học nha. Đúng thì cô khen tới tấp, sai thì cô cà khịa nhẹ rồi thương tiếp. Sẵn sàng chưa?'
@@ -169,13 +169,13 @@ const SAVED = [
   'Hết một nội dung! Cô ghi sổ liền tay luôn, khỏi sợ quên.'
 ]
 
-/** Lời Globe ngay sau khi học xong một nội dung (đã tick), trước lúc qua nội dung kế. */
+/** Globe's line right after finishing a piece of content (ticked), before moving to the next piece. */
 export const saved = ({ next, at }: { next?: string; at: number }): Beat => ({
   face: at % 2 ? 'wink' : 'love', effect: 'hop',
   text: `${SAVED[at % SAVED.length]} ${next ? 'Bận thì dừng ở đây cũng được, còn lại để lần sau.' : ''}`.trim()
 })
 
-/** Lời Globe giữa hai chặng của buổi học. */
+/** Globe's line between two stages of a study session. */
 export function breather({ ticked, next, at }: { ticked: boolean; next?: string; at: number }): Beat {
   if (!ticked) return { face: 'normal', text: 'Không sao, chương này mình để dành. Qua phần khác cho đỡ ngán nha.' }
   const base = BREAKS[at % BREAKS.length]!

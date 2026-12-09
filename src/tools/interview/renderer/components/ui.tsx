@@ -1,7 +1,7 @@
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-/** Một khối nội dung có tiêu đề rõ ràng, thu gọn được. */
+/** A content block with a clear title, collapsible. */
 export function Block({ title, icon: Icon, aside, closed, children }: {
   title: string; icon: LucideIcon; aside?: ReactNode; closed?: boolean; children: ReactNode
 }) {

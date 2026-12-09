@@ -1,9 +1,9 @@
-/** Hằng số và phép tính âm thanh dùng chung cho main lẫn giao diện. */
+/** Audio constants and calculations shared by main and the UI. */
 
-/** Tần số lấy mẫu mà Whisper và VAD cần. */
+/** Sample rate that Whisper and VAD need. */
 export const SAMPLE_RATE = 16_000
 
-/** Độ to trung bình (RMS) của một khối mẫu PCM, 0 là im lặng. */
+/** Average loudness (RMS) of a block of PCM samples, 0 is silence. */
 export function rms(samples: Float32Array): number {
   let sum = 0
   for (const v of samples) sum += v * v

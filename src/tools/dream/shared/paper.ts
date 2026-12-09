@@ -1,4 +1,4 @@
-/** Màu nền trang: phần thấy được khi khung chưa hiện và ở khe giữa các khung. */
+/** Page background colour: the part seen before a frame appears and in the gutters between frames. */
 import type { Page, Panel } from './types'
 
 export const DEFAULT_PAPER = '#ffffff'
@@ -15,13 +15,13 @@ export const PAPERS = [
 
 export const paperName = (color: string): string => PAPERS.find((p) => p.color === color)?.name ?? 'Màu tự chọn'
 
-/** Màu nền của từng khung: giữ màu đã chọn cho tới khung đổi màu kế tiếp. */
+/** Background colour of each frame: keeps the chosen colour until the next frame that changes colour. */
 export function paperChoices(panels: Panel[]): string[] {
   let chosen = DEFAULT_PAPER
   return panels.map((panel) => (chosen = panel.paper ?? chosen))
 }
 
-/** Màu nền của từng trang khi đã hiện hết khung (cho ảnh thu nhỏ): màu của khung cuối trang. */
+/** Background colour of each page once all frames are shown (for thumbnails): the colour of the page's last frame. */
 export function pagePapers(pages: Page[]): string[] {
   const choices = paperChoices(pages.flatMap((page) => page.panels))
   let end = 0

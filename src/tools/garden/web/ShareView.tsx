@@ -1,4 +1,4 @@
-/** Vườn cây cho khách: cùng một khung như chơi game thật (căn phòng, chậu cây, bình tưới) chứ không phải các khối rời. */
+/** The Garden for guests: the same frame as the real game (the room, the pot, the watering can) rather than loose blocks. */
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import appIcon from '../../../core/renderer/assets/app-icon.png'
@@ -17,7 +17,7 @@ import { STAGE_NAMES } from '../shared/game'
 import type { GardenShareAction, GardenShareView } from '../shared/help'
 import { periodOf } from '../shared/weather'
 
-/** Đếm ngược tại máy khách từ số máy chủ báo, để khỏi hỏi máy chủ mỗi giây. */
+/** Countdown on the client from the number the server reported, to avoid asking the server every second. */
 function useCountdown(ms: number): number {
   const [left, setLeft] = useState(ms)
   const from = useRef({ ms, at: Date.now() })
@@ -40,7 +40,7 @@ export function GardenShare({ view, busy, message, act }: ShareViewProps) {
   const frame = useRef<HTMLDivElement>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  // Trên web chạy 30 khung/giây cho mượt, rời trang thì trả lại nhịp mặc định.
+  // On the web it runs 30 frames/second for smoothness, and on leaving the page hands back the default beat.
   useEffect(() => {
     setFrameRate(30)
     return () => setFrameRate(null)
@@ -53,7 +53,7 @@ export function GardenShare({ view, busy, message, act }: ShareViewProps) {
     if (!(await act(action)) || !data.plant) return
     setBurst(null)
     setPouring(true)
-    // Nước rơi tới đất rồi cây mới vươn vai, y như trong app.
+    // Water falls to the soil and only then does the plant stretch, just like in the app.
     later(850, () => {
       stretch(frame.current, 'water')
       setBurst([cheer('water', performance.now() / 1000, CROWN_Y[data.plant!.stage]!)])

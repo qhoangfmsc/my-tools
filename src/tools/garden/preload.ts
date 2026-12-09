@@ -1,9 +1,9 @@
-import { call, subscribe } from '../../core/preload/bridge'
+import { subscribe, toolInvoke } from '../../core/preload/bridge'
 import { toolChannel } from '../../core/shared/tool'
 import { garden } from './info'
 import type { GardenApi } from './shared/api'
 
-const invoke = (name: string, ...args: unknown[]) => call(toolChannel(garden.id, name), ...args)
+const invoke = toolInvoke(garden.id)
 
 export const gardenBridge: GardenApi = {
   onChange: (listener) => subscribe(toolChannel(garden.id, 'event'), listener),

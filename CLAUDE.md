@@ -7,4 +7,7 @@ những thứ dùng chung đã làm sẵn (thông báo, micro, danh sách, popup
 Đã có thì dùng lại, không viết bản riêng. Làm ra thứ mini app khác cũng cần thì chuyển vào `src/core/` và
 ghi thêm vào skill.
 
-Xong việc: `npm run typecheck && npm test && npm run build`. Chữ trên giao diện và chú thích code viết tiếng Việt.
+Xong việc: `npm run check && npm run build` (`check` = typecheck + ESLint + knip tìm đồ thừa + test; build, đóng gói, cài app tự chạy `check` trước, lỗi là dừng). **Code luôn là tiếng Anh**: chú thích, tên test, log, câu lệnh gửi AI (prompt), thông báo của script, và mọi tên (mã app, thư mục, file, biến, bảng, khoá, giá trị lưu: `chat-room`, không phải `ket-noi`).
+**Tiếng Việt chỉ nằm ở chữ hiển thị cho người dùng** (nhãn giao diện, thông báo lỗi người dùng thấy, nội dung bài học). Bảo AI viết phần người dùng đọc bằng tiếng Việt thì ghi điều đó trong prompt tiếng Anh. `tests/conventions.test.ts` kiểm tự động.
+Quy ước đầy đủ (đặt tên, tầng import, cỡ file, đổi tên dữ liệu đã lưu): `.claude/skills/mini-app/references/conventions.md`,
+được `tests/conventions.test.ts` kiểm tự động.

@@ -1,4 +1,4 @@
-/** Nhiệt kế ở góc màn hình: cột màu dâng theo nhiệt độ ngoài trời (0–45°). */
+/** Thermometer in the screen corner: a coloured column rises with the outdoor temperature (0–45°). */
 export function Thermometer({ temp, className }: { temp?: number; className?: string }) {
   const level = temp === undefined ? 0 : Math.min(1, Math.max(0, temp / 45))
   const top = 70 - level * 56

@@ -1,4 +1,4 @@
-/** Phần luyện của một chương: mỗi từ, mỗi câu được hỏi đi hỏi lại bằng cách ngày càng khó. */
+/** The practice part of a chapter: each word and sentence is asked again and again in increasingly hard ways. */
 import type { Material } from './api'
 import type { Lesson } from './content'
 import { dateKey } from './progress'
@@ -8,16 +8,16 @@ import { wordCard } from './words'
 import { guideMinutes } from './guide'
 
 export const isVocab = (card: string) => /^[wvyfnr]\|/.test(card)
-export const isSentence = (card: string) => /^[eksmdph]\|/.test(card)
+const isSentence = (card: string) => /^[eksmdph]\|/.test(card)
 
-/** Mọi thẻ luyện của chương, gồm cả từ thông dụng rút ra từ bài. */
+/** Every practice card of a chapter, including common words drawn from the lesson. */
 export const chapterCards = (lesson: Lesson) => [...cardsOf(lesson), ...lessonWords(lesson).map((w) => wordCard(w.w))]
 
 const same = (a: Question, b: Question) => a.kind === b.kind && a.prompt === b.prompt && a.say === b.say
 
 /**
- * Hỏi `cards` đủ `rounds` lượt. Hết lượt này mới sang lượt sau nên mỗi thẻ được lặp lại cách quãng;
- * lượt sau dùng dạng khó hơn. Câu nói bị giới hạn để buổi học không vướng micro quá nhiều.
+ * Asks `cards` for `rounds` rounds. The next round starts only when this one ends, so each card repeats at spaced intervals;
+ * later rounds use a harder form. Speaking questions are limited so a session does not hit the microphone too much.
  */
 export function repeat(cards: string[], rounds: number, rng: Rng = Math.random, speakLimit = 4): Question[] {
   const forms = new Map(cards.map((c) => [c, formsOf(c, rng)]))
@@ -30,7 +30,7 @@ export function repeat(cards: string[], rounds: number, rng: Rng = Math.random, 
       const before = used.get(card) ?? []
       const fresh = all.filter((q) => !before.some((b) => same(b, q)) && (q.kind !== 'speak' || (round === rounds - 1 && speaking < speakLimit)))
       if (!fresh.length) continue
-      // Lượt đầu lấy nhóm dễ nhất, lượt cuối lấy nhóm khó nhất còn lại.
+      // The first round takes the easiest group, the last round takes the hardest group left.
       const at = rounds === 1 ? rng() : round / (rounds - 1)
       const span = Math.max(1, Math.ceil(fresh.length / 3))
       const from = Math.round(at * (fresh.length - span))
@@ -43,8 +43,8 @@ export function repeat(cards: string[], rounds: number, rng: Rng = Math.random, 
   return out
 }
 
-export const VOCAB_CARDS = 12
-export const SENTENCE_CARDS = 14
+const VOCAB_CARDS = 12
+const SENTENCE_CARDS = 14
 const MIXED = 14
 
 export interface Drill { words: Question[]; sentences: Question[]; mixed: Question[] }
@@ -54,7 +54,7 @@ export function lessonDrill(lesson: Lesson, rng: Rng = Math.random, today = date
   const vocab = all.filter(isVocab)
   const sentences = all.filter(isSentence)
   const authored = all.filter((c) => /^[cio]\|/.test(c))
-  // Từ mới của chương luôn có mặt; họ từ lấy thêm vài gốc.
+  // The chapter's new words are always present; word families take a few more roots.
   const roots = shuffle(vocab.filter((c) => c.startsWith('y|')), rng).slice(0, 3)
   const main = shuffle(vocab.filter((c) => !c.startsWith('y|')), rng).slice(0, vocab.length > VOCAB_CARDS + 4 ? 18 : VOCAB_CARDS + 4)
   const wordCards = [...main.slice(0, Math.max(VOCAB_CARDS - roots.length, 0)), ...roots]
@@ -73,10 +73,10 @@ export function lessonDrill(lesson: Lesson, rng: Rng = Math.random, today = date
   }
 }
 
-export const QUICK_SIZE = 14
+const QUICK_SIZE = 14
 export const AI_COUNT = 10
 
-/** Đổi kiểu câu liên tục cho đỡ chán: tránh ba câu cùng kiểu liền nhau, vẫn gần đúng thứ tự cũ. */
+/** Keeps changing question type to avoid boredom: no three consecutive questions of one type, while staying close to the old order. */
 export function vary(questions: Question[]): Question[] {
   const left = [...questions]
   const out: Question[] = []
@@ -90,7 +90,7 @@ export function vary(questions: Question[]): Question[] {
   return out
 }
 
-/** Phần luyện gọn của một chương trong buổi học hằng ngày: ít thẻ, từ được hỏi lại, kết bằng trò ghép cặp. */
+/** A short practice part of a chapter within the daily lesson: few cards, words asked again, ending with a matching game. */
 export function quickDrill(lesson: Lesson, rng: Rng = Math.random, today = dateKey()): Question[] {
   const all = shuffle(chapterCards(lesson), rng)
   const words = repeat(all.filter(isVocab).slice(0, 5), 2, rng, 1)
@@ -99,7 +99,7 @@ export function quickDrill(lesson: Lesson, rng: Rng = Math.random, today = dateK
   const practice = repeat([...sentences, ...rest], 1, rng, 1)
   const date = lesson.gen === 'date' ? dateDrill(today, rng).slice(0, 4) : []
   const half = Math.ceil(words.length / 2)
-  // Hai lượt hỏi từ đứng cách nhau, ở giữa là câu.
+  // Two rounds of word questions are spaced apart, with sentences in between.
   const out = [...words.slice(0, half), ...date, ...practice.slice(0, Math.max(0, QUICK_SIZE - words.length - date.length)), ...words.slice(half)]
   if (out.length < QUICK_SIZE) {
     const used = new Set(out.map((q) => (q.kind === 'match' ? '' : q.card)))
@@ -109,7 +109,7 @@ export function quickDrill(lesson: Lesson, rng: Rng = Math.random, today = dateK
   return [...vary(out), ...(match ? [match] : [])]
 }
 
-/** Trộn cuối buổi: câu AI soạn tương tự (nếu kịp) và vài thẻ của từng chương vừa học, xáo lẫn vào nhau. */
+/** End-of-session mix: AI-written similar questions (if ready) and a few cards from each chapter just studied, shuffled together. */
 export function mixDrill(lessons: Lesson[], fresh: Question[], rng: Rng = Math.random, size = 10): Question[] {
   const ai = fresh.slice(0, 6)
   const each = Math.ceil((size - ai.length) / Math.max(1, lessons.length))
@@ -117,17 +117,17 @@ export function mixDrill(lessons: Lesson[], fresh: Question[], rng: Rng = Math.r
   return vary(shuffle([...ai, ...shuffle(local, rng).slice(0, size - ai.length)], rng))
 }
 
-/** Phút cho một chương trong buổi học hằng ngày: các bước học rồi bài tập gọn ở cuối. */
+/** Minutes for one chapter in the daily lesson: the study steps then the short exercise at the end. */
 export const segmentMinutes = (lesson: Lesson) => guideMinutes(lesson) + Math.round(quickDrill(lesson, () => 0.5, '2026-01-01').length * 0.22)
-/** Chặng từ mới: xem 10 từ (khoảng 3 phút), rồi làm bài tập về chúng (khoảng 5 phút). */
-export const WORDS_MINUTES = 8
-export const MIX_MINUTES = 3
-/** Cả buổi: các chương, từ mới, trộn cuối. */
+/** New-words stage: view 10 words (about 3 minutes), then do exercises about them (about 5 minutes). */
+const WORDS_MINUTES = 8
+const MIX_MINUTES = 3
+/** The whole session: chapters, new words, final mix. */
 export const sessionMinutes = (lessons: Lesson[], withWords: boolean) => Math.round((lessons.reduce((sum, l) => sum + segmentMinutes(l), 0) + (withWords ? WORDS_MINUTES : 0) + MIX_MINUTES) / 5) * 5
 
 const sizes = new Map<string, number>()
 
-/** Ước lượng khi học trọn một chương một lúc (tự học), tính theo phút. */
+/** Estimate when studying a whole chapter in one sitting (self-study), in minutes. */
 export function chapterMinutes(lesson: Lesson) {
   let questions = sizes.get(lesson.id)
   if (questions === undefined) {
@@ -139,7 +139,7 @@ export function chapterMinutes(lesson: Lesson) {
   return Math.max(10, Math.round(((questions + AI_COUNT) * 0.22 + reading) / 5) * 5)
 }
 
-/** Kiến thức vừa học, gửi AI để soạn câu tương tự. */
+/** What was just learned, sent to the AI to write similar questions. */
 export function practiceMaterial(lesson: Lesson, rng: Rng = Math.random, limit = 24): Material[] {
   const cards = chapterCards(lesson)
   const picked = [...shuffle(cards.filter(isSentence), rng).slice(0, limit / 2), ...shuffle(cards.filter(isVocab), rng).slice(0, limit / 2), ...shuffle(cards, rng)]
@@ -153,19 +153,19 @@ export function practiceMaterial(lesson: Lesson, rng: Rng = Math.random, limit =
 }
 
 const WEEKDAYS: [string, string][] = [['Sunday', 'Chủ nhật'], ['Monday', 'thứ Hai'], ['Tuesday', 'thứ Ba'], ['Wednesday', 'thứ Tư'], ['Thursday', 'thứ Năm'], ['Friday', 'thứ Sáu'], ['Saturday', 'thứ Bảy']]
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth',
   'twenty-first', 'twenty-second', 'twenty-third', 'twenty-fourth', 'twenty-fifth', 'twenty-sixth', 'twenty-seventh', 'twenty-eighth', 'twenty-ninth', 'thirtieth', 'thirty-first']
 export const suffixed = (day: number) => `${day}${day % 100 >= 11 && day % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][day % 10] ?? 'th'}`
 
-/** Mọi cách viết chấp nhận được của một ngày. */
+/** Every acceptable way of writing a date. */
 export function dateForms(day: number, month: number): string[] {
   const m = MONTHS[month]!
   const days = [String(day), suffixed(day), ORDINALS[day - 1]!]
   return days.flatMap((d) => [`${d} ${m}`, `${m} ${d}`, `${d} of ${m}`, `the ${d} of ${m}`, `${m} the ${d}`])
 }
 
-/** Câu hỏi theo ngày thật: hôm nay là gì, viết ngày hôm nay, đọc một ngày bất kỳ. */
+/** Questions based on the real date: what today is, write today's date, read any date. */
 export function dateDrill(today: string, rng: Rng = Math.random): Question[] {
   const [y = 2026, m = 1, d = 1] = today.split('-').map(Number)
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay()

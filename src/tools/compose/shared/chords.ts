@@ -1,13 +1,13 @@
-/** Hợp âm viết ngay trong lời, giữa hai ngoặc vuông: "Mưa [Am]rơi trên [G]phố". */
+/** Chords written right in the lyrics, between two square brackets: "Rain [Am]falls on the [G]street". */
 const CHORD = /\[([A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M)?\d*(?:\/[A-G][#b]?)?)\]/g
 
 export interface Part {
-  /** Hợp âm đứng trước đoạn chữ này (nếu có). */
+  /** The chord that comes before this stretch of text (if any). */
   chord?: string
   text: string
 }
 
-/** Tách hợp âm khỏi một câu: chữ thuần và các đoạn kèm hợp âm. Ngoặc không phải hợp âm thì giữ nguyên như chữ. */
+/** Splits chords from a line: plain text and the segments carrying chords. Brackets that are not chords are kept as text. */
 export function parseChords(raw: string): { text: string; parts: Part[] } {
   const parts: Part[] = []
   let last = 0
@@ -31,15 +31,15 @@ function shiftNote(note: string, steps: number): string {
   const at = SHARP.indexOf(note) >= 0 ? SHARP.indexOf(note) : FLAT.indexOf(note)
   if (at < 0) return note
   const to = (((at + steps) % 12) + 12) % 12
-  // Hợp âm gốc có giáng thì giữ giáng; còn lại dùng thăng.
+  // A root chord with a flat keeps the flat; otherwise sharps are used.
   return (note.includes('b') ? FLAT : SHARP)[to]!
 }
 
-/** Chuyển hợp âm lên/xuống `steps` nửa cung, cả nốt bass ("C/E"). */
+/** Shifts a chord up/down by `steps` semitones, including the bass note ("C/E"). */
 export function transposeChord(chord: string, steps: number): string {
   if (!steps) return chord
   return chord.replace(/[A-G][#b]?/g, (note) => shiftNote(note, steps))
 }
 
-/** Bỏ hợp âm khỏi một đoạn chữ dài (nhiều dòng): dùng cho xem trước và tìm kiếm. */
+/** Strips chords from a long text (many lines): used for previews and search. */
 export const stripChords = (text: string) => parseChords(text).text

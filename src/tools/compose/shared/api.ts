@@ -1,10 +1,10 @@
 import type { Song, SongPatch, Take } from './types'
 
-/** Cụm từ cùng vần với chữ được tô đen: cùng số tiếng, mỗi tiếng cùng vần với tiếng cùng vị trí. Tra từ điển có sẵn trong máy. */
+/** Phrases rhyming with the highlighted text: same syllable count, each syllable rhyming with the syllable in the same position. Looked up in the dictionary built into the machine. */
 export interface Suggestion {
-  /** Vần của từng tiếng trong chữ gốc, ví dụ ["ây", "ù"] cho "mây mù". */
+  /** The rhyme of each syllable in the original text, e.g. ["ây", "ù"] for "mây mù". */
   van: string[]
-  /** Ví dụ ["cây dù", "tây lù"…]; đã được kiểm lại từng tiếng. */
+  /** E.g. ["cây dù", "tây lù"…]; each syllable has been re-checked. */
   words: string[]
 }
 
@@ -14,29 +14,29 @@ export interface ComposeApi {
     create(): Promise<Song>
     update(id: string, patch: SongPatch): Promise<Song>
     delete(id: string): Promise<void>
-    /** Nhận link YouTube các kiểu (watch, youtu.be, shorts…); sai link thì báo lỗi. */
+    /** Accepts YouTube links of all kinds (watch, youtu.be, shorts…); a wrong link reports an error. */
     setYoutube(id: string, url: string): Promise<Song>
-    /** Mở hộp chọn file âm thanh, chép vào thư mục dữ liệu. `null` nếu bấm Hủy. */
+    /** Opens a dialog to pick an audio file and copies it into the data folder. `null` if Cancel is pressed. */
     pickFile(id: string): Promise<Song | null>
     clearMedia(id: string): Promise<Song>
-    /** Nội dung file nhạc để giải mã trong giao diện. */
+    /** Contents of the music file to decode in the UI. */
     readMedia(id: string): Promise<Uint8Array>
   }
   takes: {
     list(): Promise<Take[]>
     add(songId: string, label: string, seconds: number, wav: Uint8Array): Promise<Take>
     rename(id: string, label: string): Promise<Take>
-    /** Chọn (hoặc bỏ chọn) bản hay nhất của câu; chọn bản này thì các bản khác của câu hết là hay nhất. */
+    /** Picks (or unpicks) a line's best take; picking this take stops the other takes of that line being best. */
     setBest(id: string, best: boolean): Promise<Take[]>
     delete(id: string): Promise<void>
     read(id: string): Promise<Uint8Array>
   }
   rhymes: {
-    /** Cụm cùng vần với chữ được tô đen (tối đa vài âm tiết), tra từ điển có sẵn; không gửi gì ra ngoài. */
+    /** Phrases rhyming with the highlighted text (at most a few syllables), looked up in the built-in dictionary; sends nothing outside. */
     find(selection: string): Promise<Suggestion>
   }
   mic: {
-    /** Báo cho khung app biết đang ghi (Home hiện nhãn, không tự cập nhật giữa chừng). */
+    /** Tells the app shell that recording is in progress (Home shows a label, no auto update midway). */
     recording(on: boolean): Promise<void>
   }
 }

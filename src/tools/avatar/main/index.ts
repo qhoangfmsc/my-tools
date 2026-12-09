@@ -64,17 +64,17 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   const openStage = () => {
     if (stage) return stage.show()
     tool.assertNotUpdating()
-    // Khung 16:9 đúng tỉ lệ webcam, không viền, không bo góc: OBS quay vào là kín khung hình.
+    // A 16:9 frame matching the webcam ratio, no border, no rounded corners: OBS capturing it fills the frame.
     const window = new BrowserWindow({
       width: 960, height: 540, minWidth: 480, minHeight: 270,
       title: 'Avatar', frame: false, roundedCorners: false, hasShadow: false, fullscreenable: false,
       alwaysOnTop: settings.current.onTop,
-      // Cửa sổ luôn trong suốt, màu nền do trang tự tô: đổi sang "Không nền" không phải mở lại cửa sổ.
+      // The window is always transparent, the background colour is painted by the page: switching to "No background" does not need reopening the window.
       transparent: true, backgroundColor: '#00000000',
       webPreferences: {
         preload: join(import.meta.dirname, '../preload/avatar.cjs'),
         contextIsolation: true, nodeIntegration: false, sandbox: true,
-        // Bị cửa sổ khác che vẫn phải cử động, vì người xem đang nhìn qua OBS.
+        // Covered by another window it must still move, because viewers are watching through OBS.
         backgroundThrottling: false
       }
     })
@@ -86,12 +86,12 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     window.on('closed', closed)
     const devUrl = process.env.ELECTRON_RENDERER_URL
     void (devUrl ? window.loadURL(`${devUrl}/avatar.html`) : window.loadFile(join(import.meta.dirname, '../renderer/avatar.html')))
-    // Phím tắt chỉ giữ khi nhân vật đang ở ngoài màn hình.
+    // Shortcuts are kept only when the character is off screen.
     tool.setShortcuts([
       ...EXPRESSIONS.map((e) => ({ action: e.id, accelerator: faceKey(e.id), run: () => express(e.id) })),
       { action: 'auto', accelerator: AUTO_KEY, run: () => void change({ auto: !current().auto }).then(broadcast) }
     ])
-    // Không cho app tự cập nhật (khởi động lại) giữa lúc đang dùng làm webcam.
+    // Do not let the app auto-update (restart) while it is being used as a webcam.
     tool.setActivity('processing')
     broadcast()
   }

@@ -1,19 +1,19 @@
 /*
- * Chuyển động lặp mãi viết bình thường: app tự đẩy theo nhịp chung (core/renderer/motion).
- * Mưa, tuyết, mây, sao và hào quang vẽ trên canvas, không nằm ở đây.
+ * Endlessly looping motion is written normally: the app pushes it on the shared beat itself (core/renderer/motion).
+ * Rain, snow, clouds, stars and halos are drawn on a canvas, not here.
  */
 .garden-can { transform-origin: 60% 60%; animation: garden-pour 1.6s ease-in-out both; }
 .garden-drop { opacity: 0; animation: garden-drop 0.55s ease-in 0.35s 2; }
-/* Lửa lò sưởi bập bùng. */
+/* Flickering fireplace flames. */
 .garden-twinkle { animation: garden-twinkle 2.2s linear infinite; }
 .garden-spin { animation: garden-turn 14s linear infinite; }
 .garden-swing { animation: garden-swing 1.2s linear infinite alternate; }
 
 @layer components {
-  /* Chữ và icon đặt thẳng lên phòng, không khung: viền sáng mờ cho dễ đọc trên mọi màu tường. */
+  /* Text and icons sit directly on the room, with no frame: a faint light outline keeps them readable on every wall colour. */
   .garden-ink { @apply font-bold text-[#46302a]; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 8px rgb(255 255 255 / 0.7); }
   .garden-icon { @apply relative grid size-8 shrink-0 cursor-pointer place-items-center text-[19px] leading-none; }
-  /* Công tắc bật/tắt: núm tròn ngủ gật khi tắt, nảy mầm khi bật. */
+  /* On/off switch: the round knob dozes off when off, sprouts when on. */
   .garden-switch { @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-[#e8dfcc] transition-colors checked:bg-[#8fce74]; }
   .garden-switch::before {
     content: '💤'; @apply absolute top-0.5 left-0.5 grid size-5 place-items-center rounded-full bg-white text-[11px] leading-none shadow-md;
@@ -21,7 +21,7 @@
   }
   .garden-switch:checked::before { content: '🌱'; translate: 20px 0; }
   .garden-switch:active::before { scale: 1.12 0.92; }
-  /* Nút trong cửa sổ nhỏ. */
+  /* Button inside a small window. */
   .garden-button { @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold text-white transition hover:brightness-105 active:translate-y-px disabled:cursor-default disabled:opacity-50; }
 }
 .garden-breathe { transform-origin: 62px 96px; animation: garden-breathe 3.2s linear infinite; }
@@ -47,14 +47,14 @@
 @keyframes garden-confetti { to { translate: var(--dx, 0) 420px; rotate: 640deg; opacity: 0; } }
 
 /*
- * Khung chậu: `.pot-box` giữ đúng tỉ lệ để canvas hiệu ứng khớp hình ở mọi cỡ.
+ * Pot frame: `.pot-box` keeps the exact ratio so the effect canvas matches the picture at every size.
  */
 .pot-box { display: grid; place-items: center; container-type: size; overflow: clip; }
 .pot-frame { position: relative; width: min(100cqw, calc(100cqh * var(--ratio))); aspect-ratio: var(--ratio); }
 .pot-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* Cảnh chính: vật chuyển động nằm lớp riêng, khỏi vẽ lại cả phòng mỗi khung. Chậu nhỏ trong tiệm, sổ thì không, để đỡ tốn bộ nhớ. */
+/* Main scene: moving things sit on their own layer so the whole room is not redrawn every frame. Small pots in the shop and book do not, to save memory. */
 .garden-scene :is(.pot-grow, .pot-sway, .pot-fx) { will-change: transform; }
-/* Gốc cây ở (100, 150) trong khung 200×230. */
+/* The plant's base is at (100, 150) in the 200×230 frame. */
 .pot-grow, .pot-sway { position: absolute; inset: 0; transform-origin: 50% 65.2%; }
 .pot-sway { animation: pot-sway 4s ease-in-out infinite alternate; }
 @keyframes pot-sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }

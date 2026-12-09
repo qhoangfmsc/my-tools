@@ -19,7 +19,7 @@ npm run setup        # whisper.cpp, ffmpeg, model (~500 MB), thư viện, cơ s�
 npm run install-app  # đóng gói, cài vào /Applications và mở
 ```
 
-Sau lần đầu có thể bấm đúp `Cài và mở app.command`, hoặc mở **Our Globe** như mọi app khác. Khi mã nguồn trong thư mục này thay đổi, app hiện **"Có bản cập nhật mới"**.
+Sau lần đầu có thể bấm đúp `install-and-open.command`, hoặc mở **Our Globe** như mọi app khác. Khi mã nguồn trong thư mục này thay đổi, app hiện **"Có bản cập nhật mới"**.
 
 `npm run dev` dùng khi phát triển. Âm thanh hệ thống thường không ghi được ở chế độ này vì macOS gắn quyền cho Terminal/IDE.
 
@@ -188,7 +188,9 @@ Icon app sinh từ `resources/icons/source.png` (PNG nền trong suốt, nên t�
 ## Kiểm thử
 
 ```bash
-npm run typecheck
-npm test
+npm run check                # kiểu (tsc) + ESLint + knip (file/export/thư viện thừa) + test; build/đóng gói/cài app tự chạy bước này trước
+npm run lint:fix             # tự sửa lỗi lint sửa được
 RUN_INTEGRATION=1 npm test   # chạy thật Whisper, VAD, ffmpeg, Claude (macOS)
 ```
+
+Commit bị chặn nếu `check:fast` (kiểu, lint, đồ thừa) còn lỗi; hook nằm ở `.githooks/`, tự bật khi chạy `npm install`.

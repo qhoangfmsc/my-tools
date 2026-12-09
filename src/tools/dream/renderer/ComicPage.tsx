@@ -1,9 +1,9 @@
 /**
- * Một trang truyện, vẽ thành ba lớp: (1) các khung, cắt gọn theo viền; (2) nhân vật và hình tràn ra ngoài khung;
- * (3) toàn bộ chữ, luôn nằm trên cùng.
- *
- * Lúc đang đọc (`live`) thì chỉ khung mới nhất cử động, và trang tách thành ba hình chồng nhau: nền đứng yên,
- * khung đang cử động, chữ. Mỗi hình là một lớp riêng của card đồ họa nên phần cử động không bắt vẽ lại nền.
+ * One story page, drawn in three layers: (1) the frames, cut neatly to their borders; (2) the characters and shapes spilling outside the frames;
+ * (3) all the text, always on top.
+ * 
+ * While reading (`live`) only the newest frame moves, and the page splits into three stacked pictures: a still background,
+ * the moving frame, the text. Each picture is a separate graphics-card layer so the motion does not force the background to redraw.
  */
 import { useMemo } from 'react'
 import { burstOut, captionBlock, placeBubbles, type Box, type Bubble, type TextBlock } from '../shared/bubbles'
@@ -14,29 +14,29 @@ import { DEFAULT_LOOK, type Page, type Panel, type Role } from '../shared/types'
 import { Character } from './Character'
 import { Caption, SoundEffect, SpeechBubble } from './Lettering'
 
-/** Số cố định theo thứ tự, để mưa tuyết không nhảy chỗ mỗi lần vẽ lại. */
+/** Fixed numbers by order, so rain and snow do not jump around on each redraw. */
 const spread = (i: number, size: number) => ((i * 137.5) % 100) / 100 * size
 const points = (slot: Slot) => slot.points.map((p) => p.join(',')).join(' ')
-/** Chuyển động của cả khung chỉ chạy khi khung đã hiện. */
-const camera = (panel: Panel, shown: boolean) => (shown && (panel.effect === 'rung' || panel.effect === 'zoom') ? `dm-${panel.effect}` : undefined)
+/** A whole frame's motion only runs once the frame has appeared. */
+const camera = (panel: Panel, shown: boolean) => (!shown ? undefined : panel.effect === 'shake' ? 'dm-quake' : panel.effect === 'zoom' ? 'dm-zoom' : undefined)
 
 function Weather({ effect, slot }: { effect: Panel['effect']; slot: Slot }) {
   const { w, h } = slot
-  if (effect === 'mua') return <g stroke="#cfe8ff" strokeWidth={2} opacity={0.7}>{Array.from({ length: 40 }, (_, i) => <path key={i} className="dm-rain" style={{ animationDelay: `${-(i % 9) / 10}s` }} d={`M${spread(i, w)} ${spread(i * 7, h)}l-5 20`} />)}</g>
-  if (effect === 'tuyet') return <g fill="#fff">{Array.from({ length: 36 }, (_, i) => <circle key={i} className="dm-snow" style={{ animationDelay: `${-(i % 17) / 3}s` }} cx={spread(i, w)} cy={spread(i * 7, h)} r={2 + (i % 3)} />)}</g>
-  if (effect === 'toc-do') {
+  if (effect === 'rain') return <g stroke="#cfe8ff" strokeWidth={2} opacity={0.7}>{Array.from({ length: 40 }, (_, i) => <path key={i} className="dm-rain" style={{ animationDelay: `${-(i % 9) / 10}s` }} d={`M${spread(i, w)} ${spread(i * 7, h)}l-5 20`} />)}</g>
+  if (effect === 'snow') return <g fill="#fff">{Array.from({ length: 36 }, (_, i) => <circle key={i} className="dm-snow" style={{ animationDelay: `${-(i % 17) / 3}s` }} cx={spread(i, w)} cy={spread(i * 7, h)} r={2 + (i % 3)} />)}</g>
+  if (effect === 'speed') {
     const reach = Math.hypot(w, h) / 2
-    // Vạch tốc độ kiểu truyện tranh: tam giác nhọn đâm từ rìa vào giữa.
-    return <g className="dm-nhap" fill="#fff" opacity={0.75}>{Array.from({ length: 56 }, (_, i) => {
+    // Comic-style speed lines: sharp triangles stabbing from the edge toward the middle.
+    return <g className="dm-pulse" fill="#fff" opacity={0.75}>{Array.from({ length: 56 }, (_, i) => {
       const angle = (i / 56) * Math.PI * 2 + (i % 3) * 0.04
       const from = reach * (0.58 + (i % 7) / 22)
       const at = (a: number, r: number) => `${w / 2 + Math.cos(a) * r},${h / 2 + Math.sin(a) * r}`
       return <polygon key={i} points={`${at(angle, from)} ${at(angle - 0.016, reach)} ${at(angle + 0.016, reach)}`} />
     })}</g>
   }
-  if (effect === 'chop') return <rect className="dm-flash" width={w} height={h} fill="#fff" />
-  if (effect === 'toi') return <rect width={w} height={h} fill="#0b0f2a" opacity={0.3} />
-  if (effect === 'mo') return <rect className="dm-haze" width={w} height={h} fill="#d9c9ff" />
+  if (effect === 'flash') return <rect className="dm-flash" width={w} height={h} fill="#fff" />
+  if (effect === 'dark') return <rect width={w} height={h} fill="#0b0f2a" opacity={0.3} />
+  if (effect === 'blur') return <rect className="dm-haze" width={w} height={h} fill="#d9c9ff" />
   return null
 }
 
@@ -46,7 +46,7 @@ const Actors = ({ panel, looks, out }: { panel: Panel; looks: Looks; out: boolea
   <>{panel.actors.map((actor, i) => !!actor.out === out && <Character key={i} actor={actor} role={looks.get(actor.who) ?? { look: DEFAULT_LOOK }} delay={-i * 0.7} />)}</>
 )
 
-/** `part`: "back" chỉ vẽ nền, "rest" vẽ phần còn lại đè lên nền đã vẽ ở lớp dưới. */
+/** `part`: "back" draws only the background, "rest" draws the rest over the background drawn in the layer below. */
 function Frame({ panel, slot, id, looks, shown, part = 'all', enter }: { panel: Panel; slot: Slot; id: string; looks: Looks; shown: boolean; part?: 'all' | 'back' | 'rest'; enter?: boolean }) {
   const back = useMemo(() => cleanSvg(panel.back, `${id}b-`), [panel.back, id])
   const front = useMemo(() => cleanSvg(panel.front, `${id}f-`), [panel.front, id])
@@ -69,7 +69,7 @@ function Frame({ panel, slot, id, looks, shown, part = 'all', enter }: { panel: 
           {part !== 'back' && (
             <>
               <Weather effect={panel.effect} slot={slot} />
-              {/* Tối dần bốn góc cho có chiều sâu. */}
+              {/* Darken the four corners for depth. */}
               <rect width={slot.w} height={slot.h} fill="url(#dm-vignette)" />
             </>
           )}
@@ -81,8 +81,8 @@ function Frame({ panel, slot, id, looks, shown, part = 'all', enter }: { panel: 
 }
 
 /**
- * Hình tràn khung. Đứng yên thì viền trắng và bóng đổ bằng bộ lọc; đang cử động thì viền là một bản sao tô trắng
- * nằm phía sau, vì tính lại bộ lọc ở từng hình rất tốn.
+ * Shapes spilling over the frame. Standing still, the white outline and drop shadow use a filter; while moving, the outline is a white-filled copy
+ * placed behind, because recomputing the filter on every shape is expensive.
  */
 function PopOut({ panel, slot, id, looks, shown, moving }: { panel: Panel; slot: Slot; id: string; looks: Looks; shown: boolean; moving?: boolean }) {
   const art = useMemo(() => cleanSvg(panel.out ?? '', `${id}o-`), [panel.out, id])
@@ -109,12 +109,12 @@ function PopOut({ panel, slot, id, looks, shown, moving }: { panel: Panel; slot:
   )
 }
 
-/** Khung có cảnh nền cử động hoặc máy quay rung, phóng thì nền không để ở lớp đứng yên được. */
+/** A frame with a moving background scene or a shaking, zooming camera cannot have its background on the still layer. */
 const shifting = (panel: Panel) => !!camera(panel, true) || MOTIONS.some((name) => new RegExp(`class=['"][^'"]*\\b${name}\\b`).test(panel.back))
 
 interface Words { caption: TextBlock | null; bubbles: Bubble[] }
 
-/** Xếp chữ cho cả trang một lượt, để chữ của khung này không đè chữ khung kia. */
+/** Lays out the text of the whole page in one go, so this frame's text does not overlap another frame's text. */
 function letter(page: Page, slots: Slot[]): Words[] {
   const captions = slots.map((slot, i) => (page.panels[i] ? captionBlock(page.panels[i].caption, slot, page.panels[i].actors) : null))
   const taken: Box[] = captions.filter((c): c is TextBlock => !!c)
@@ -126,10 +126,10 @@ function letter(page: Page, slots: Slot[]): Words[] {
   })
 }
 
-/** Một trang truyện. `reveal` là số khung đã hiện; bỏ trống thì hiện hết. `paper` là màu nền trang. */
+/** One story page. `reveal` is the number of frames shown; left empty shows them all. `paper` is the page background colour. */
 export function ComicPage({ page: source, id, cast = [], reveal = Infinity, paper = DEFAULT_PAPER, crop, className, live }: { page: Page; id: string; cast?: Role[]; reveal?: number; paper?: string; crop?: Slot; className?: string; live?: boolean }) {
   const looks = useMemo(() => new Map(cast.map((r) => [r.id, r])), [cast])
-  const slots = LAYOUTS[source.layout]?.slots ?? LAYOUTS.mot!.slots
+  const slots = LAYOUTS[source.layout]?.slots ?? LAYOUTS.one!.slots
   const page = useMemo(() => ({ ...source, panels: source.panels.map((panel, i) => ({ ...panel, actors: panel.actors.map((a) => burstOut(a, slots[i] ?? slots[0]!)) })) }), [source, slots])
   const words = useMemo(() => letter(page, slots), [page, slots])
   const each = <T,>(draw: (panel: Panel, slot: Slot, i: number) => T) => slots.map((slot, i) => page.panels[i] && draw(page.panels[i], slot, i))
@@ -166,7 +166,7 @@ export function ComicPage({ page: source, id, cast = [], reveal = Infinity, pape
     )
   }
 
-  // Khung mới nhất là khung đang đọc; những khung đọc xong đứng yên.
+  // The newest frame is the one being read; frames already read stand still.
   const now = Math.min(reveal, page.panels.length) - 1
   const panel = page.panels[now]
   const slot = slots[now]

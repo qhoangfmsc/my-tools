@@ -4,16 +4,16 @@ import { BAT, Falling, LionHead, Moon, Pumpkin, SCENES, STAR, Stars } from './ef
 import { GlobeLogo } from './GlobeLogo'
 
 /**
- * Màn chuyển cảnh theo hiệu ứng. Khung vẽ 320x180, đảo đích nằm bên phải;
- * `ride` là nhân vật đang đi tới đó (quay mặt sang phải), `drift` là các vật trôi ngược phía sau.
+ * Effect-based transition screen. The canvas is 320x180, the destination island on the right;
+ * `ride` is the character travelling there (facing right), `drift` are objects drifting backwards behind.
  */
 export interface FlightScene {
-  /** Phần đầu câu, ghép với tên nơi đến. */
+  /** First part of the sentence, joined with the destination name. */
   verb: string
   background: string
-  /** Nền tối thì chữ trắng. */
+  /** On a dark background the text is white. */
   night?: boolean
-  /** Màu đất và mặt cỏ của đảo đích. */
+  /** Soil and grass colours of the destination island. */
   island: [string, string]
   sky?: ReactNode
   drift?: ReactNode
@@ -22,7 +22,7 @@ export interface FlightScene {
 
 const CLOUD = 'M12 20a10 10 0 0 1 2-19.8A14 14 0 0 1 40 4a9 9 0 0 1 2 16z'
 
-/** Vật trôi: [độ cao, cỡ, giây đi hết một lượt, lệch pha]. */
+/** Drifting object: [height, size, seconds per pass, phase offset]. */
 const LANES = [[18, 1, 3.2, 0], [62, 0.6, 4.4, 1.5], [150, 0.8, 2.6, 0.9], [40, 0.45, 5, 3.6]] as const
 
 function Drift({ children }: { children: ReactNode }) {
@@ -35,7 +35,7 @@ function Drift({ children }: { children: ReactNode }) {
 
 const clouds = (color: string) => <Drift><path d={CLOUD} fill={color} /></Drift>
 
-/** Globe mặc đồ của hiệu ứng, đặt tại (x, y) trong khung vẽ. */
+/** The Globe in the effect's outfit, placed at (x, y) on the canvas. */
 function Rider({ effect, x, y, size }: { effect: Effect; x: number; y: number; size: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
@@ -44,7 +44,7 @@ function Rider({ effect, x, y, size }: { effect: Effect; x: number; y: number; s
   )
 }
 
-/** Chân bước hoặc phi: hai nhịp so le. */
+/** Walking or galloping legs: two staggered beats. */
 function Leg({ d, color, late }: { d: string; color: string; late?: boolean }) {
   return <path className="flight-step" d={d} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" style={late ? { animationDelay: '-0.36s' } : undefined} />
 }
@@ -110,7 +110,7 @@ const bats = (
       <path d="M-3 9q8 7 16 0" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
       <path d="M0 11l2 6 3-5zM7 12l3 5 2-6z" fill="#fff" />
     </g>
-    {/* Dơi quắp theo rọ bí ngô. */}
+    {/* A bat clutching a pumpkin basket. */}
     <path d="M90 102l-4 14M102 102l4 14" stroke="#241a33" strokeWidth="2.5" />
     <g transform="translate(76 113)"><Pumpkin /></g>
   </g>
@@ -118,7 +118,7 @@ const bats = (
 
 const reindeer = (
   <g>
-    {/* Xe trượt chở Globe. */}
+    {/* Sleigh carrying Globe. */}
     <Rider effect="noel" x={24} y={66} size={44} />
     <path d="M8 90q4 34 22 34h40q14 0 14-24q-10 8-24 6H30q-12-2-22-16z" fill="#e0312e" stroke="#ffcf4d" strokeWidth="3" strokeLinejoin="round" />
     <path d="M12 138h66q14 0 14-14M30 124v14M62 124v14" fill="none" stroke="#ffcf4d" strokeWidth="4" strokeLinecap="round" />
@@ -158,11 +158,11 @@ export const FLIGHTS: Record<Effect, FlightScene> = {
     verb: 'Đang bay tới', background: 'linear-gradient(#cfe6fd, #f5f6f8 85%)', island: ['#d9b48f', '#8fd694'],
     drift: clouds('#fff'), ride: plane
   },
-  tet: {
+  'lunar-new-year': {
     verb: 'Đang múa lân tới', background: 'linear-gradient(#ffd9a8, #fff7e6 85%)', island: ['#d9a066', '#e9c46a'],
     sky: <Falling count={30} color="#ffc61a" petal />, drift: clouds('#fff'), ride: lion
   },
-  trungthu: {
+  'mid-autumn': {
     verb: 'Đang rước đèn tới', background: 'linear-gradient(#263468, #8d7fc0 90%)', night: true, island: ['#8a7a9e', '#6fae8f'],
     sky: <><Stars height="100%" /><Moon className="top-[8%] right-[8%] size-24" color="#ffe58a" /></>,
     drift: clouds('#b8b0e0'), ride: rabbit

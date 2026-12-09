@@ -2,7 +2,7 @@ import type { Sky } from '../shared/weather'
 
 const two = (n: number) => String(n).padStart(2, '0')
 
-/** Đếm ngược: "4:05" hoặc "2:04:05". */
+/** Countdown: "4:05" or "2:04:05". */
 export function duration(ms: number): string {
   const total = Math.ceil(ms / 1000)
   const hours = Math.floor(total / 3600)
@@ -10,7 +10,7 @@ export function duration(ms: number): string {
   return hours ? `${hours}:${two(minutes)}:${two(total % 60)}` : `${minutes}:${two(total % 60)}`
 }
 
-/** Khoảng thời gian dài: "3 ngày 4 giờ", "2 giờ 5 phút", "7 phút". */
+/** A long stretch of time: "3 days 4 hours", "2 hours 5 minutes", "7 minutes". */
 export function span(ms: number): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000))
   const hours = Math.floor(minutes / 60)

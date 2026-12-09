@@ -5,7 +5,7 @@ const CONTEXT = 64
 
 let cached: { path: string; session: Promise<ort.InferenceSession> } | null = null
 
-/** Silero VAD v5. Mỗi luồng audio cần một instance riêng vì model có trạng thái. */
+/** Silero VAD v5. Each audio stream needs its own instance because the model has state. */
 export async function createSileroVad(modelPath: string): Promise<SpeechProbability> {
   if (cached?.path !== modelPath) {
     cached = {

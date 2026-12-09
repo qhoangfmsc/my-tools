@@ -17,7 +17,7 @@ export function WritingBox({ id, question, model, range, rows = 3, label }: { id
   const save = () => {
     if (latest.current !== (useAptis.getState().progress.drafts[id] ?? '')) void act({ type: 'draft', id, text: latest.current })
   }
-  // Tự lưu khi ngừng gõ, và khi rời màn.
+  // Saves itself when typing stops, and when leaving the screen.
   useEffect(() => {
     const timer = setTimeout(save, 800)
     return () => clearTimeout(timer)

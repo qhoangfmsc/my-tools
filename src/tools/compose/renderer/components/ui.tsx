@@ -1,8 +1,7 @@
 import { type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { Tooltip, type Tip } from '../../../../core/renderer/components/ui/Tooltip'
 
-/** Nút icon nhỏ có tooltip, dùng trong thanh công cụ. `keepFocus` giữ con trỏ trong khung soạn khi bấm. */
+/** A small icon button with a tooltip, used in the toolbar. `keepFocus` keeps the caret in the editor when clicked. */
 export function Tool({ icon: Icon, tip, on, onClick, disabled, keepFocus }: {
   icon: LucideIcon; tip: Tip; on?: boolean; onClick: () => void; disabled?: boolean; keepFocus?: boolean
 }) {

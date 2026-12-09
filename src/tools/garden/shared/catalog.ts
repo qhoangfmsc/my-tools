@@ -1,25 +1,25 @@
-/** Những thứ có trong game: bậc hiếm, loại cây, túi hạt, đồ trang trí và giá. */
+/** Things in the game: rarity tiers, plant kinds, seed bag, decor items and prices. */
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legend' | 'mythic'
 export interface Price { gold?: number; gems?: number }
-/** Tỉ lệ (%) ra từng bậc. */
+/** Chance (%) of each tier. */
 export type Odds = Partial<Record<Rarity, number>>
 
 export interface RarityInfo {
   id: Rarity
   name: string
   color: string
-  /** Thời gian thật để cây lớn. */
+  /** Real time for a plant to grow. */
   minutes: number
-  /** Thu hoạch luôn được vàng, một ít kim cương và kinh nghiệm. */
+  /** Harvest always yields gold, a few diamonds and experience. */
   gold: number
   gems: number
   xp: number
-  /** Tỉ lệ (%) khi nhận hạt hay chậu ngẫu nhiên từ sự kiện thường. Legend, Mythic chỉ có ở vòng quay. */
+  /** Chance (%) when getting a random seed or pot from a regular event. Legend and Mythic only come from the wheel. */
   odds: number
 }
 
-/** Xếp từ thường tới hiếm nhất. */
+/** Ordered from common to rarest. */
 export const RARITIES: readonly RarityInfo[] = [
   { id: 'common', name: 'Common', color: '#ffffff', minutes: 10, gold: 20, gems: 1, xp: 10, odds: 45 },
   { id: 'uncommon', name: 'Uncommon', color: '#22c55e', minutes: 20, gold: 35, gems: 1, xp: 18, odds: 30 },
@@ -34,17 +34,17 @@ export const nextRarity = (id: Rarity): Rarity | undefined => RARITIES[RARITIES.
 
 export const BASIC_ODDS: Odds = Object.fromEntries(RARITIES.filter((r) => r.odds).map((r) => [r.id, r.odds]))
 
-/** Bậc quý: chỉ may mắn ở vòng quay mới ra, không mua, không đổi, không tặng. */
+/** Precious tiers: only lucky wheel spins yield them, not bought, not exchanged, not gifted. */
 export const isTreasure = (rarity: Rarity) => rarity === 'legend' || rarity === 'mythic'
 
-export type Shape = 'flower' | 'bush' | 'cactus' | 'tree'
+type Shape = 'flower' | 'bush' | 'cactus' | 'tree'
 
 export interface Species {
   id: string
   name: string
   rarity: Rarity
   shape: Shape
-  /** Màu hoa hoặc quả, và màu nhuỵ. */
+  /** Colour of the flower or fruit, and the colour of the stamen. */
   bloom: string
   core: string
 }
@@ -66,7 +66,7 @@ export const SPECIES: readonly Species[] = [
 
 export const speciesById = new Map(SPECIES.map((s) => [s.id, s]))
 
-/** Tỉ lệ ra đúng một loại: phần của bậc đó chia đều cho các cây cùng bậc. */
+/** Chance of getting exactly one kind: that tier's share is split evenly among the plants of the same tier. */
 export const speciesOdds = (species: Species, odds: Odds = BASIC_ODDS) =>
   (odds[species.rarity] ?? 0) / SPECIES.filter((s) => s.rarity === species.rarity).length
 
@@ -76,7 +76,7 @@ export function rollRarity(random: () => number, odds: Odds): Rarity {
   return (entries.find(([, share]) => (left -= share) < 0) ?? entries.at(-1)!)[0]
 }
 
-/** Quay ra một loại cây: chọn bậc theo tỉ lệ, rồi chọn đều trong bậc đó. */
+/** Rolls one plant kind: pick the tier by odds, then pick evenly within that tier. */
 export function rollSeed(random: () => number, odds: Odds = BASIC_ODDS): string {
   return pickOf(rollRarity(random, odds), random)
 }
@@ -99,9 +99,9 @@ export interface Decor {
   id: string
   kind: DecorKind
   name: string
-  /** Giống loài của thú cưng. */
+  /** The pet's species. */
   note?: string
-  /** null: có sẵn từ đầu; 'gift': quà sự kiện; 'spin': chỉ vòng quay may mắn. */
+  /** null: available from the start; 'gift': event gift; 'spin': lucky wheel only. */
   price: Price | 'gift' | 'spin' | null
 }
 

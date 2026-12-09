@@ -6,10 +6,10 @@ import { SettingsStore } from '../database/settings-store'
 import type { Ipc } from '../ipc'
 import { EMPTY_LOCK, LockService, lockSchema, sessionSchema, type LockData } from './service'
 
-/** Khi máy ngủ hoặc khoá màn hình, phiên ngắn hơn hoặc bằng chừng này phút bị khoá. */
+/** When the machine sleeps or the screen locks, sessions this many minutes or shorter get locked. */
 const SENSITIVE_MINUTES = 5
 
-/** Xác minh đúng chủ máy: Touch ID, máy không có thì hộp thoại mật khẩu quản trị của macOS. */
+/** Verifies the machine's owner: Touch ID, or the macOS admin password dialog if the machine has none. */
 async function verifyOwner() {
   if (systemPreferences.canPromptTouchID()) return systemPreferences.promptTouchID('đặt lại mật khẩu khoá app')
   await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Our Globe muốn đặt lại mật khẩu khoá app." with administrator privileges'])
@@ -28,7 +28,7 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
     last = next
     emit(state)
   }
-  // Phiên tự hết hạn nên phải dò định kỳ.
+  // Sessions expire on their own so they must be polled periodically.
   const timer = setInterval(publish, 1000)
   const done = async (work: Promise<void> | void) => {
     await work
@@ -58,7 +58,7 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
 
   return {
     isLocked: (id: string) => lock.isLocked(id),
-    /** Cửa sổ ẩn đi cũng là rời tool. */
+    /** A hidden window also counts as leaving the tool. */
     hidden: () => void done(lock.lock((_, session) => session === 0)),
     dispose: () => clearInterval(timer)
   }

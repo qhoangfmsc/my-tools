@@ -5,7 +5,7 @@ import { useGarden } from './store'
 export const module: ToolModule = {
   Screen,
   start: () => useGarden.getState().init(),
-  // Esc đóng quà rồi tới cửa sổ nhỏ đang mở.
+  // Esc closes the gift and then the small window that is open.
   escape: () => {
     const { loot, popup, show, open } = useGarden.getState()
     if (loot) show(null)

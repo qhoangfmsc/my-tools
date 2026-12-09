@@ -8,7 +8,7 @@ src/tools/<mã>/
   shared/          kiểu dữ liệu, luật thuần (không đụng Electron/DOM) để test được
   renderer/        index.ts (RendererTool), module.tsx (ToolModule), Screen.tsx, store.ts (zustand), api.ts
 ```
-Đăng ký ở `src/tools/{main,preload,renderer}.ts` (script `new-tool` làm sẵn). CSS riêng: thêm một dòng
+Đăng ký ở `src/tools/{main,preload,renderer}.ts` (script `new-tool` làm sẵn). Cách đặt tên và quy ước tầng: `conventions.md`. CSS riêng: thêm một dòng
 `@import` trong `src/core/renderer/styles/index.css`.
 
 ## ToolModule (giao diện)
@@ -38,7 +38,7 @@ await store.update({ count: 1 })   // chỉ nhận trường có trong schema
 Chú ý: dữ liệu cũ **không khớp schema bị coi như chưa có gì**. Đổi hình dạng dữ liệu thì thêm trường mới
 (có mặc định) hoặc đổi dữ liệu cũ trước `load()` (xem `tools/garden/main/index.ts`, `upgradeSaved`).
 
-Dữ liệu nhiều dòng (bài hát, tin nhắn): thêm `prisma/schema/<mã>.prisma` (tên model có tiền tố của app) rồi
+Dữ liệu nhiều dòng (bài hát, tin nhắn): thêm `prisma/schema/<mã>.prisma` (tên model có tiền tố của app, ví dụ `chat-room` → `ChatMessage`) rồi
 `DATABASE_URL="file:$PWD/out/dev.db" npx prisma migrate dev --name <ten>`.
 
 ### Đặt tên để được tính dung lượng

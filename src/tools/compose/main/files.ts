@@ -8,11 +8,11 @@ import { songs, takes } from './repositories'
 
 const mediaDir = () => join(app.getPath('userData'), 'compose-media')
 const takeDir = () => join(app.getPath('userData'), 'compose-takes')
-// basename: tên file trong DB không bao giờ dẫn ra ngoài thư mục của nó.
+// basename: a file name in the DB can never lead outside its folder.
 const mediaPath = (file: string) => join(mediaDir(), basename(file))
 const takePath = (file: string) => join(takeDir(), basename(file))
 
-/** Chép file nhạc vào thư mục dữ liệu, để bài hát không mất nhạc khi file gốc bị dời hay xóa. */
+/** Copies the music file into the data folder, so a song does not lose its music when the original file is moved or deleted. */
 export async function importMedia(source: string) {
   const type = extname(source).slice(1).toLowerCase()
   if (!(AUDIO_TYPES as readonly string[]).includes(type)) throw new Error(`Chỉ nhận file âm thanh: ${AUDIO_TYPES.join(', ')}`)
@@ -50,7 +50,7 @@ export async function removeTake(id: string) {
   await rm(takePath(await takes.delete(id)), { force: true })
 }
 
-/** Xóa bài: bản ghi âm đi theo (DB tự xóa dòng, file thì phải xóa tay). */
+/** Deleting a song: its recordings go too (the DB deletes the rows itself, the files must be deleted by hand). */
 export async function removeSong(id: string) {
   const song = await songs.get(id)
   const files = await takes.ofSong(id)
@@ -59,6 +59,6 @@ export async function removeSong(id: string) {
   if (song.mediaKind === 'file') await rm(mediaPath(song.mediaRef), { force: true })
 }
 
-/** Gỡ file nhạc cũ sau khi bài đã chuyển sang nhạc khác. */
+/** Removes the old music file after the song has switched to other music. */
 export const discardMedia = (media: { mediaKind: string; mediaRef: string }) =>
   media.mediaKind === 'file' ? rm(mediaPath(media.mediaRef), { force: true }) : Promise.resolve()

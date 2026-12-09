@@ -5,9 +5,9 @@ import { closeStream, openMic, type MicOptions } from './mic'
 export type RecorderPhase = 'idle' | 'recording' | 'working'
 
 /**
- * Nút ghi âm có giới hạn thời gian: ghi tối đa `max` giây rồi đưa bản ghi cho `onRecorded`
- * (trong lúc nó chạy thì `phase` là 'working'). Rời màn giữa chừng thì tự tắt micro, bỏ bản ghi.
- * Bản ghi chỉ nằm trong bộ nhớ.
+ * A time-limited record button: records up to `max` seconds then hands the recording to `onRecorded`
+ * (while it runs `phase` is 'working'). Leaving the screen midway turns the microphone off and drops the recording.
+ * The recording lives only in memory.
  */
 export function useRecorder(max: number, onRecorded: (blob: Blob, seconds: number) => Promise<void> | void, mic?: MicOptions) {
   const [phase, setPhase] = useState<RecorderPhase>('idle')

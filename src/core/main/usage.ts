@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { cpus } from 'node:os'
 import { parseFootprint, type Share, type Usage } from '../shared/usage'
 
-/** Hai lần đo cách nhau quá lâu thì trung bình không còn là "hiện tại". */
+/** If two measurements are too far apart the average is no longer "current". */
 const STALE_MS = 10_000
 
 const previous = new Map<number, number>()
@@ -15,7 +15,7 @@ const rounded = (share: Share): Share => ({
   ui: Math.round(share.ui), graphics: Math.round(share.graphics), background: Math.round(share.background), total: Math.round(share.total)
 })
 
-/** `Device Utilization %` mà macOS công bố cho card đồ hoạ; không cần quyền quản trị. */
+/** The `Device Utilization %` macOS publishes for the graphics card; needs no admin rights. */
 export const gpuBusy = () => new Promise<number | null>((resolve) => {
   if (process.platform !== 'darwin') return resolve(null)
   execFile('/usr/sbin/ioreg', ['-r', '-d', '1', '-w', '0', '-c', 'IOAccelerator'], { timeout: 2000 }, (error, out) => {
@@ -24,14 +24,14 @@ export const gpuBusy = () => new Promise<number | null>((resolve) => {
   })
 })
 
-/** Đo bộ nhớ tốn công hơn đo CPU nên nhớ tạm. */
+/** Measuring memory costs more than measuring CPU, so cache it briefly. */
 const MEMORY_MS = 8000
 let sizes = new Map<number, number>()
 let sizedAt = -MEMORY_MS
 
 /**
- * Cộng bộ nhớ "đang nằm trong RAM" của từng tiến trình thì phần dùng chung bị đếm nhiều lần.
- * macOS có con số riêng của mỗi tiến trình; không đọc được thì đành dùng cách cộng thô.
+ * Summing each process's "resident in RAM" memory counts shared parts several times.
+ * macOS has its own per-process figure; if it cannot be read, fall back to the crude sum.
  */
 async function footprints(pids: number[]): Promise<Map<number, number>> {
   if (process.platform !== 'darwin' || performance.now() - sizedAt < MEMORY_MS) return sizes
@@ -50,12 +50,12 @@ export async function readUsage(): Promise<Usage> {
   const cpu: Share = { ui: 0, graphics: 0, background: 0, total: 0 }
   const memory: Share = { ui: 0, graphics: 0, background: 0, total: 0 }
   const metrics = app.getAppMetrics()
-  // Lấy số CPU trước rồi mới chờ đo bộ nhớ, để khoảng đo CPU không bị xê dịch.
+  // Take the CPU numbers first and only then wait for the memory measurement, so the CPU interval does not drift.
   for (const process of metrics) {
     const name = part(process.type)
     const used = process.cpu.cumulativeCPUUsage
     const before = previous.get(process.pid)
-    // Thiếu số cộng dồn thì dùng số phần trăm của Electron (đã chia cho số nhân).
+    // Without cumulative numbers, use Electron's percentage (already divided by core count).
     const percent = used === undefined ? process.cpu.percentCPUUsage * cpus().length : before === undefined ? 0 : ((used - before) / seconds) * 100
     if (used !== undefined) previous.set(process.pid, used)
     cpu[name] += percent

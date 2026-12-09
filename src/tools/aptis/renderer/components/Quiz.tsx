@@ -14,7 +14,7 @@ import { GlobeFace } from './GlobeFace'
 
 export interface Outcome {
   ok: boolean
-  /** Rỗng: câu được bỏ qua, không tính điểm. */
+  /** Empty: the question is skipped and not scored. */
   cards: Answer[]
   given: string
 }
@@ -38,8 +38,8 @@ export function Quiz({ session }: { session: Session }) {
 }
 
 /**
- * Làm từng câu, báo đúng sai ngay. Có `onDone` thì là một bước trong bài học.
- * `flow`: học liền mạch — đúng thì tự sang câu, sai thì câu đó quay lại cuối lượt.
+ * Answer question by question, showing right or wrong immediately. With `onDone` it is a step in a lesson.
+ * `flow`: continuous study — correct moves on by itself, wrong goes to the end of the round.
  */
 export function Practice({ session, onExit, onDone, onFinished, flow }: { session: Omit<Session, 'key'>; onExit: () => void; onDone?: () => void; onFinished?: (results: Outcome[]) => void; flow?: boolean }) {
   const act = useAptis((s) => s.act)
@@ -50,10 +50,10 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
   const latest = useRef(results)
   latest.current = results
   const [queue, setQueue] = useState(session.questions)
-  // Lúc học liền mạch, cô Globe khen hoặc cà khịa sau mỗi câu.
+  // In continuous study, Teacher Globe praises or teases after each question.
   const [beat, setBeat] = useState<Beat | null>(null)
   const combo = useRef(0)
-  // Khung chấm dài ra thì cuộn theo, không để nút "Câu tiếp" khuất dưới mép.
+  // When the grading panel grows longer it scrolls along, so the "Next question" button is never hidden below the edge.
   const feedback = useRef<HTMLDivElement>(null)
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -66,7 +66,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
     setEnded(true)
     const counted = latest.current.filter((r) => r.cards.length)
     if (counted.length) void act({ type: 'finish', kind: session.kind, label: session.label, correct: counted.filter((r) => r.ok).length, total: counted.length })
-    // Điểm của phần chỉ tính lượt đầu; lượt hỏi lại là để nhớ.
+    // The section's score counts only the first round; the repeat round is for remembering.
     onFinished?.(latest.current.slice(0, session.questions.length))
   }
   const left = useCountdown(session.budget ?? 0, !!session.budget && !done, finish)
@@ -78,7 +78,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
     combo.current = result.ok ? combo.current + 1 : 0
     if (flow) setBeat(reaction({ ok: result.ok, skipped: !result.cards.length, combo: combo.current, answer: question!.kind === 'match' ? '' : rightAnswer(question!) }))
     if (result.cards.length) void act({ type: 'answer', results: result.cards })
-    // Mỗi câu sai được hỏi lại đúng một lần.
+    // Each wrong question is asked again exactly once.
     if (flow && !result.ok && result.cards.length && index < session.questions.length) setQueue((q) => [...q, question!])
   }
   const next = () => {
@@ -100,7 +100,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
 
   const advance = useRef(next)
   advance.current = next
-  // Đúng thì đợi cô khen xong rồi tự sang câu.
+  // If correct, wait for the teacher to finish praising then move on by itself.
   useEffect(() => {
     if (!beat || done) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -122,7 +122,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
         <span className="shrink-0 text-[12px] text-neutral-500 tabular-nums">{index >= session.questions.length && 'Làm lại câu sai · '}Câu {index + 1}/{queue.length}{!!session.budget && ` · còn ${clock(left)}`}</span>
       </div>
       <Bar value={index + (outcome ? 1 : 0)} max={queue.length} label="Đã làm" />
-      <Card key={index} question={question!} outcome={outcome} timed={session.timed} onAnswer={answer} />
+      <Card key={index} question={question} outcome={outcome} timed={session.timed} onAnswer={answer} />
       {outcome && (
         <div ref={feedback} role="status" className={`space-y-1 rounded-[20px] p-3 ${skipped ? 'bg-petal' : outcome.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
           <p className="flex items-center gap-1.5 font-semibold">{skipped ? 'Đã bỏ qua' : outcome.ok ? <><Check size={16} />Chính xác</> : <><X size={16} />Chưa đúng, câu này sẽ vào phần ôn lại</>}</p>
@@ -132,9 +132,9 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
               <p className="rounded-2xl rounded-bl-sm bg-white px-3 py-2 text-ink">{plain(beat.text)}</p>
             </div>
           )}
-          {question!.kind !== 'match' && !outcome.ok && <p className="select-text">Đáp án: <b>{rightAnswer(question!)}</b><Say text={rightAnswer(question!)} /></p>}
-          {question!.why && <p className="text-[12px] select-text">{question!.why}</p>}
-          {question!.say && <p className="flex items-center gap-1 text-[12px]">Bạn đã nghe: <b>{question!.say}</b><Say text={question!.say!} slow /></p>}
+          {question.kind !== 'match' && !outcome.ok && <p className="select-text">Đáp án: <b>{rightAnswer(question)}</b><Say text={rightAnswer(question)} /></p>}
+          {question.why && <p className="text-[12px] select-text">{question.why}</p>}
+          {question.say && <p className="flex items-center gap-1 text-[12px]">Bạn đã nghe: <b>{question.say}</b><Say text={question.say} slow /></p>}
           <button type="button" className="btn mt-1" onClick={next}>{index + 1 >= queue.length ? 'Xem kết quả' : 'Câu tiếp'} (Enter)</button>
         </div>
       )}
@@ -142,7 +142,7 @@ export function Practice({ session, onExit, onDone, onFinished, flow }: { sessio
   )
 }
 
-/** Bài thi: chuyển qua lại tự do, nộp bài hoặc hết giờ mới chấm. */
+/** Exam: free movement back and forth, grading only after submitting or when time runs out. */
 function Paper({ session }: { session: Session }) {
   const { act, close } = useAptis()
   const [index, setIndex] = useState(0)
@@ -154,7 +154,7 @@ function Paper({ session }: { session: Session }) {
     submitted.current = true
     const graded = session.questions.map((q, i) => grade(q, given[i] ?? ''))
     setResults(graded)
-    // Câu bỏ trống không tính là đã trả lời, nhưng vẫn là sai trong điểm.
+    // A blank question does not count as answered, but is still wrong in the score.
     void act({ type: 'answer', results: graded.filter((r) => r.given).flatMap((r) => r.cards) })
       .then(() => act({ type: 'finish', kind: session.kind, label: session.label, correct: graded.filter((r) => r.ok).length, total: graded.length }))
   }
@@ -201,7 +201,7 @@ export function Summary({ session, results, onClose, closeLabel }: { session: Om
   const percent = counted.length ? Math.round((correct / counted.length) * 100) : 0
   const levelTest = session.label === 'Thử sức'
   const score = Object.fromEntries(PLACEMENT_STAGES.map((stage) => [stage, session.questions.filter((q, i) => q.stage === stage && results[i]?.ok).length]))
-  const wrong = session.questions.flatMap((q, i) => (results[i] && results[i]!.cards.length && !results[i]!.ok ? [{ q, given: results[i]!.given }] : []))
+  const wrong = session.questions.flatMap((q, i) => (results[i] && results[i].cards.length && !results[i].ok ? [{ q, given: results[i].given }] : []))
   return (
     <div className={PAGE}>
       <div className="rounded-[22px] bg-petal p-4 text-center">
@@ -234,7 +234,7 @@ const OPTION = 'cursor-pointer rounded-2xl border border-black/10 bg-white px-4 
 const Prompt = ({ text }: { text: string }) => <>{text.replaceAll('**', '')}</>
 
 function Card({ question, outcome, timed, onAnswer }: { question: Question; outcome: Outcome | null; timed?: boolean; onAnswer: (o: Outcome) => void }) {
-  // Câu nói có đồng hồ ghi âm riêng.
+  // A speaking question has its own recording timer.
   const clocked = !!timed && question.kind !== 'speak'
   const left = useCountdown(question.seconds, clocked && !outcome, () => onAnswer(grade(question, '')))
   useEffect(() => {
@@ -258,13 +258,13 @@ interface BodyProps {
   question: Question
   outcome: Outcome | null
   onAnswer: (o: Outcome) => void
-  /** Phương án sai đã được gợi ý loại bỏ. */
+  /** A wrong option that the hint already eliminated. */
   removed?: string
-  /** Đang ghi âm hoặc chép lời: buổi ôn dừng đồng hồ. */
+  /** Recording or transcribing: the review session pauses its clock. */
   onBusy?: (busy: boolean) => void
 }
 
-/** Đề bài và chỗ trả lời, dùng chung cho quiz thường và buổi ôn với Globe. */
+/** The question and the answer area, shared by normal quizzes and review sessions with Globe. */
 export function QuestionBody({ question, outcome, onAnswer, removed, onBusy }: BodyProps) {
   return (
     <div className="space-y-3">
@@ -332,7 +332,7 @@ function Typed({ outcome, onAnswer }: { outcome: Outcome | null; onAnswer: (text
     <form className="flex gap-2" onSubmit={(e) => {
       e.preventDefault()
       if (!text.trim()) return
-      // Bỏ focus để phím Enter kế tiếp chuyển câu.
+      // Drop focus so the next Enter key moves to the next question.
       ;(document.activeElement as HTMLElement | null)?.blur()
       onAnswer(text)
     }}>

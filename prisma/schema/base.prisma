@@ -1,4 +1,4 @@
-// Khung app. Mỗi tool có file .prisma riêng, tên model mang tiền tố của tool.
+// App shell. Each tool has its own .prisma file, and its model names carry the tool's prefix.
 generator client {
   provider = "prisma-client-js"
 }

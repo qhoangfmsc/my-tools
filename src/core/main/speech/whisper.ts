@@ -26,7 +26,7 @@ function freePort(): Promise<number> {
   })
 }
 
-/** Giữ whisper-server chạy nền để model chỉ phải nạp một lần. */
+/** Keeps whisper-server running in the background so the model loads only once. */
 export class WhisperServer implements SpeechToTextProvider {
   private process: ChildProcess | null = null
   private ready: Promise<string> | null = null
@@ -57,7 +57,7 @@ export class WhisperServer implements SpeechToTextProvider {
     this.process = child
     let stderr = ''
     let exited: string | null = null
-    child.stderr!.on('data', (d) => (stderr = (stderr + d).slice(-2000)))
+    child.stderr.on('data', (d) => (stderr = (stderr + d).slice(-2000)))
     child.once('error', (e) => (exited = e.message))
     child.once('exit', (code) => {
       exited = `whisper-server thoát (mã ${code}): ${stderr.slice(-300)}`
@@ -74,7 +74,7 @@ export class WhisperServer implements SpeechToTextProvider {
         const res = await fetch(url, { signal: AbortSignal.timeout(1000) })
         if (res.ok) return url
       } catch {
-        // server chưa sẵn sàng
+        // server not ready yet
       }
       await new Promise((r) => setTimeout(r, 300))
     }

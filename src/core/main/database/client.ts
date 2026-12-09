@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client'
 import { app, dialog } from 'electron'
 import { join } from 'node:path'
 
-/** SQLite nằm trong thư mục dữ liệu của app; scripts/migrate.sh tạo và nâng cấp file này. */
+/** SQLite lives in the app's data folder; scripts/migrate.sh creates and upgrades this file. */
 export const databaseFile = () => join(app.getPath('userData'), 'my-tools.db')
 
 let client: PrismaClient | null = null
@@ -14,7 +14,7 @@ export function db(): PrismaClient {
 
 export const disconnect = () => client?.$disconnect()
 
-/** Trả về false nếu cơ sở dữ liệu chưa dùng được. */
+/** Returns false if the database is not usable yet. */
 export async function ensureDatabase(): Promise<boolean> {
   try {
     await db().appSetting.count()

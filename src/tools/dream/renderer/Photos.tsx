@@ -1,4 +1,4 @@
-/** Ảnh tham chiếu của một phần: hàng ảnh nhỏ ngay dưới lời kể, bấm vào thì mở popup xem lớn, ghi chú, xóa. */
+/** Reference photos of a part: a row of small photos right below the narration, click one to open a popup for a large view, notes, delete. */
 import { ImagePlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
@@ -8,7 +8,7 @@ import { reportError } from '../../../core/renderer/store'
 import { LIMITS, type Dream, type DreamImage, type Part } from '../shared/types'
 import { api } from './api'
 import { useDream } from './store'
-import { useAutosave } from './useAutosave'
+import { useSavedText } from './useSavedText'
 
 function useImage(id: string) {
   const [source, setSource] = useState('')
@@ -54,7 +54,7 @@ export function Photos({ dreamId, part }: { dreamId: string; part: Part }) {
 function Preview({ dreamId, partId, image }: { dreamId: string; partId: string; image: DreamImage }) {
   const { change, setViewing } = useDream()
   const source = useImage(image.id)
-  const [note, setNote] = useAutosave(image.note, (value) => change(() => api.images.note(dreamId, partId, image.id, value)))
+  const [note, setNote] = useSavedText(image.note, (value) => change(() => api.images.note(dreamId, partId, image.id, value)))
   return (
     <Popup title="Ảnh tham chiếu" width="max-w-[520px]" onClose={() => setViewing(null)}>
       <div className="space-y-2">

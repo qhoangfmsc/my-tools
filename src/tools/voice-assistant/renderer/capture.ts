@@ -6,7 +6,7 @@ import { api } from './api'
 
 type Source = 'Microphone' | 'System'
 
-/** Giọng nói chuyện: lọc ồn, chống vọng, tự chỉnh độ to. */
+/** Conversation voice: noise filtering, echo cancellation, automatic gain. */
 const SPEECH = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
 
 let context: AudioContext | null = null
@@ -23,15 +23,15 @@ async function openSystemAudio(): Promise<MediaStream> {
   } catch {
     throw new Error(SYSTEM_HELP)
   }
-  // Chỉ cần tiếng.
+  // Only the sound is needed.
   stream.getVideoTracks().forEach((t) => (t.stop(), stream.removeTrack(t)))
   const track = stream.getAudioTracks()[0]
-  // Thiếu quyền trên macOS: track vẫn được tạo nhưng ở trạng thái ended.
+  // Missing permission on macOS: the track is still created but in the ended state.
   if (!track || track.readyState === 'ended') throw new Error(SYSTEM_HELP)
   return stream
 }
 
-/** Mở các nguồn đã bật. Nguồn nào lỗi thì cảnh báo, miễn còn ít nhất một nguồn chạy. */
+/** Opens the sources that are on. A failing source gives a warning, as long as at least one source is running. */
 export async function startCapture(settings: Settings, warn: (message: string) => void): Promise<Source[]> {
   stopCapture()
   const wanted: [Source, () => Promise<MediaStream>][] = []

@@ -4,7 +4,7 @@ import { MIN_PASSWORD, SESSIONS, type LockOptions, type LockState, type Session 
 import { core } from '../api'
 import { errorText, useCore } from '../store'
 
-/** Form dùng chung: chạy việc, hiện lỗi ngay tại chỗ. */
+/** Shared form: runs the action and shows errors right in place. */
 function Form({ children, run, className = '' }: { children: (busy: boolean) => ReactNode; run: () => Promise<LockState>; className?: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -49,7 +49,7 @@ function useNewPassword() {
   }
 }
 
-/** Đặt khoá cho một tool, hoặc đổi tùy chọn, bỏ khoá. */
+/** Sets a lock for a tool, or changes options, or removes the lock. */
 export function ToolLockForm({ id, onDone }: { id: string; onDone: () => void }) {
   const lock = useCore((s) => s.lock)
   const current = lock.tools[id]
@@ -85,7 +85,7 @@ export function ToolLockForm({ id, onDone }: { id: string; onDone: () => void })
   )
 }
 
-/** Quên mật khẩu: đặt mật khẩu mới sau khi macOS xác minh chủ máy. */
+/** Forgot password: set a new password after macOS verifies the machine's owner. */
 function ResetForm({ onDone }: { onDone: () => void }) {
   const created = useNewPassword()
   return (
@@ -104,14 +104,14 @@ function ResetForm({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Màn che khi tool đang khoá. */
+/** Cover screen while a tool is locked. */
 export function LockScreen({ id, name }: { id: string; name: string }) {
   const [password, setPassword] = useState('')
   const [forgot, setForgot] = useState(false)
   const run = async () => {
     const state = await core.lock.unlock(id, password)
     useCore.setState({ lock: state })
-    // Lần đầu trong lần chạy này thì giờ mới khởi động tool.
+    // First time in this run, so the tool starts now.
     await useCore.getState().openTool(id)
     return state
   }

@@ -1,4 +1,4 @@
-/** Ngăn "Tuỳ chỉnh": thông báo, độ mượt, nhạc nền, hướng dẫn widget macOS. */
+/** The "Options" shelf: notifications, smoothness, background music, macOS widget guide. */
 import type { ReactNode } from 'react'
 import { Switch } from '../../../../core/renderer/components/ui/Switch'
 import { FPS_CHOICES } from '../../shared/options'

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { animate, type Painter, type View } from './canvas'
 
-/** Tấm canvas chạy các nét vẽ. `painters` và `view` phải giữ nguyên giữa các lần vẽ lại (useMemo hoặc hằng số). */
+/** The canvas that runs the drawing strokes. `painters` and `view` must stay the same between redraws (useMemo or constants). */
 export function MotionCanvas({ painters, view, slow, className = 'pointer-events-none absolute inset-0 size-full' }: {
   painters: readonly Painter[]; view?: View; slow?: boolean; className?: string
 }) {

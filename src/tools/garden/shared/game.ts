@@ -1,4 +1,4 @@
-/** Luật chơi của Vườn cây: thuần tính toán, giờ hiện tại và may rủi luôn được đưa từ ngoài vào. */
+/** Garden game rules: pure calculation, the current time and chance are always passed in from outside. */
 import { PRIZES, QUESTS, type Deed, type Tally } from './achievements'
 import { cycleOf, MAKEUP_COST, NO_ATTENDANCE, stamp, WEEK_DAYS, type Attendance, type Reward } from './attendance'
 import {
@@ -11,71 +11,71 @@ import { pickPot, POTS, potPower, rollPot, type PotStat } from './pots'
 import { DEFAULT_CITY, HERE, type Spot } from './weather'
 import { freeSpinIn, rollSlice, SLICES, SPIN_COST } from './wheel'
 
-/** Số cây trùng phải đưa ra để lấy một hạt bậc cao hơn. */
+/** Number of duplicate plants that must be given up to get a seed of a higher tier. */
 export const TRADE_COST = 2
 export const MAX_BAG = 500
-/** Cơ hội thu hoạch xong được thêm một hạt. */
-export const HARVEST_SEED_CHANCE = 0.35
+/** Chance of getting an extra seed after harvest. */
+const HARVEST_SEED_CHANCE = 0.35
 
 export interface Plant {
   species: string
-  /** Lúc gieo (ms). */
+  /** Time of sowing (ms). */
   planted: number
-  /** Thời gian được cộng thêm nhờ tưới và bón (ms). */
+  /** Time added by watering and fertilising (ms). */
   bonus: number
-  /** Lần tưới gần nhất (ms), 0 là chưa tưới. */
+  /** Latest watering (ms), 0 means never watered. */
   watered: number
 }
 
-/** Những gì vừa nhận được, để giao diện bật lên khoe. */
+/** What was just received, so the UI can pop it up to show off. */
 export interface Loot {
   from: 'start' | 'harvest' | 'checkin' | 'wheel' | 'pack' | 'trade' | 'pot' | 'goal'
   gold: number
   gems: number
   fertilizer: number
   seeds: string[]
-  /** Ô vòng quay đã trúng. */
+  /** The wheel cell that was hit. */
   slice: number | null
-  /** Kinh nghiệm vừa được; lên cấp thì kèm cấp mới và các kỹ năng vừa mở. */
+  /** Experience just earned; on a level-up it carries the new level and the skills just unlocked. */
   xp: number
   level: number | null
   skills: Skill[]
-  /** Chậu vừa về tay. */
+  /** The pot just obtained. */
   pots: string[]
 }
 
 const nothing = (from: Loot['from']): Loot => ({ from, gold: 0, gems: 0, fertilizer: 0, seeds: [], slice: null, xp: 0, level: null, skills: [], pots: [] })
 
 export interface Garden {
-  /** Đã được tặng cây đầu tiên chưa. */
+  /** Whether the first plant has been given yet. */
   started: boolean
-  /** Lúc bắt đầu làm vườn (ms). */
+  /** When gardening began (ms). */
   since: number
   plant: Plant | null
-  /** Hạt chờ gieo, theo thứ tự nhận được. */
+  /** Seeds waiting to be sown, in the order received. */
   bag: string[]
-  /** Loại người chơi chọn gieo kế tiếp; null (mặc định, và sau mỗi lần gieo) là hạt đầu túi. */
+  /** The kind the player picked to sow next; null (default, and after every sowing) is the first seed in the bag. */
   picked: string | null
-  /** Loại đã trồng xong: số cây đã trồng và số cây đã đem đổi. */
+  /** Kinds already grown: the number planted and the number exchanged. */
   album: Record<string, { grown: number; traded: number }>
   gold: number
   gems: number
   fertilizer: number
-  /** Tổng kinh nghiệm trồng cây; cấp và kỹ năng tính ra từ đây. */
+  /** Total plant-growing experience; the level and skills are computed from it. */
   xp: number
   attendance: Attendance
-  /** Lần quay miễn phí gần nhất (ms). */
+  /** Latest free spin (ms). */
   spun: number
-  /** Đồ trang trí đã mua (chậu tính riêng ở `pots`). */
+  /** Decor items bought (pots are counted separately in `pots`). */
   owned: string[]
-  /** Số chậu đã thu được mỗi loại, không tính cái đất nung có sẵn. */
+  /** Number of pots obtained of each kind, not counting the terracotta one you start with. */
   pots: Record<string, number>
-  /** Đồ đang dùng. */
+  /** Items in use. */
   decor: Record<DecorKind, string>
   city: string
-  /** Vị trí hiện tại, dùng khi `city` là HERE. */
+  /** Current location, used when `city` is HERE. */
   spot: Spot | null
-  /** Tiến độ từng thành tựu; chưa làm gì thì không có mặt. */
+  /** Progress of each achievement; if nothing was done it is absent. */
   quests: Record<string, Tally>
   loot: Loot | null
 }
@@ -106,9 +106,9 @@ export type Action =
   | { type: 'water' }
   | { type: 'fertilize' }
   | { type: 'harvest' }
-  /** Gieo hạt đã chọn, không chọn thì hạt đầu túi; túi trống thì nhặt được một hạt Common. */
+  /** Sows the chosen seed, or the first seed in the bag if none is chosen; with an empty bag one Common seed is picked up. */
   | { type: 'sow' }
-  /** Chọn hạt gieo kế tiếp. */
+  /** Picks the next seed to sow. */
   | { type: 'pick'; species: string }
   | { type: 'trade'; species: string }
   | { type: 'checkin' }
@@ -120,12 +120,12 @@ export type Action =
   | { type: 'equip'; id: string }
   | { type: 'claim'; quest: string }
   | { type: 'city'; city: string }
-  /** "Trồng lại vườn cây mới": xoá hết, chỉ giữ nơi xem thời tiết. */
+  /** "Replant a new garden": clears everything, keeping only the weather location. */
   | { type: 'reset' }
-  /** Các thao tác chỉ phần nền gửi. */
+  /** Actions only the background part sends. */
   | { type: 'start' }
   | { type: 'spot'; spot: Spot }
-  /** Người khác tưới hộ (qua link chia sẻ): cây lớn thêm bằng một lần tưới, không tính vào thời gian chờ hay thành tựu của chủ vườn. */
+  /** Someone else waters on the owner's behalf (via a share link): the plant grows by one watering, not counting toward the owner's wait time or achievements. */
   | { type: 'assist' }
 
 export interface Context { now: number; random: () => number }
@@ -133,23 +133,23 @@ export interface Context { now: number; random: () => number }
 export const growMs = (species: string) => rarityOf(speciesById.get(species)!.rarity).minutes * 60_000
 export function remaining(plant: Plant, now: number) {
   const total = growMs(plant.species)
-  // Giao diện đếm theo giây nên `now` có thể sớm hơn lúc gieo một chút: không để vượt tổng thời gian.
+  // The UI counts by the second so `now` may be slightly earlier than sowing time: do not exceed the total time.
   return Math.min(total, Math.max(0, total - (now - plant.planted) - plant.bonus))
 }
 export const progress = (plant: Plant, now: number) => (growMs(plant.species) - remaining(plant, now)) / growMs(plant.species)
 export const isRipe = (plant: Plant, now: number) => remaining(plant, now) === 0
 
-/** Mỗi lần tưới cách nhau 1/5 thời gian lớn của cây, kỹ năng tưới nhanh rút ngắn thêm `cut` %. */
+/** Each watering is spaced 1/5 of the plant's growth time apart; the fast-watering skill shortens it further by `cut` %. */
 export const waterCooldown = (plant: Plant, cut = 0) => (growMs(plant.species) / 5) * (1 - cut / 100)
 
-/** Còn phải chờ bao lâu (ms) để chủ vườn tưới tiếp; 0 là tưới được. */
+/** How long (ms) the owner must still wait to water again; 0 means can water. */
 export function waterIn(plant: Plant, now: number, cut = 0) {
   const cooldown = waterCooldown(plant, cut)
-  // Chặn trên: chỉnh lùi đồng hồ máy cũng không phải đợi quá một nhịp tưới.
+  // Upper bound: setting the machine clock back never makes you wait more than one watering interval.
   return plant.watered ? Math.min(cooldown, Math.max(0, plant.watered + cooldown - now)) : 0
 }
 
-/** 0 hạt · 1 mầm · 2 cây con · 3 ra nụ · 4 trưởng thành. */
+/** 0 seed · 1 sprout · 2 seedling · 3 budding · 4 mature. */
 export function stageOf(plant: Plant, now: number): 0 | 1 | 2 | 3 | 4 {
   const ratio = progress(plant, now)
   if (ratio >= 1) return 4
@@ -160,7 +160,7 @@ export function stageOf(plant: Plant, now: number): 0 | 1 | 2 | 3 | 4 {
 
 export const STAGE_NAMES = ['Hạt mầm', 'Nảy mầm', 'Cây con', 'Ra nụ', 'Trưởng thành'] as const
 
-/** Số cây trùng còn đổi được: luôn giữ lại một cây mỗi loại. */
+/** Duplicate plants still exchangeable: always keep one of each kind. */
 export const spare = (state: Garden, species: string) => {
   const entry = state.album[species]
   return entry ? Math.max(0, entry.grown - entry.traded - 1) : 0
@@ -171,14 +171,14 @@ export const potCopies = (state: Garden, id: string) => (state.pots[id] ?? 0) + 
 export const owns = (state: Garden, id: string) =>
   id in POTS ? potCopies(state, id) > 0 : decorById.get(id)?.price === null || state.owned.includes(id)
 
-/** Hiệu ứng của chậu đang dùng, tính bằng %; chậu không có hiệu ứng loại đó thì là 0. */
-export const potBonus = (state: Garden, stat: PotStat) =>
+/** The effect of the pot in use, in %; a pot without that effect gives 0. */
+const potBonus = (state: Garden, stat: PotStat) =>
   POTS[state.decor.pot]?.stat === stat ? potPower(state.decor.pot, potCopies(state, state.decor.pot)) : 0
 
-/** Thời gian chờ tưới được rút bao nhiêu %: kỹ năng cộng với chậu. */
+/** How many % the watering wait is cut: skill plus pot. */
 export const waterCut = (state: Garden) => perksOf(state.xp).water + potBonus(state, 'water')
 
-/** Cộng thêm `percent` %. Phần lẻ thành cơ hội được thêm 1, để từng 0,1% đều có tác dụng. */
+/** Adds `percent` %. The fractional part becomes a chance of +1, so every 0.1% has an effect. */
 function boost(value: number, percent: number, random: () => number) {
   if (!percent) return value
   const extra = (value * percent) / 100
@@ -195,7 +195,7 @@ export const tallyOf = (state: Garden, quest: string): Tally => state.quests[que
 
 export const hasGift = (state: Garden) => QUESTS.some((quest) => tallyOf(state, quest.id).have >= quest.goal)
 
-/** Ghi một lần làm `deed` vào mọi thành tựu đang đếm việc đó. */
+/** Records one `deed` toward every achievement counting that deed. */
 function did(state: Garden, deed: Deed): Garden {
   const quests = { ...state.quests }
   for (const quest of QUESTS.filter((q) => q.deed === deed)) {
@@ -210,7 +210,7 @@ function pay(state: Garden, price: Price): Garden {
   return { ...state, gold: state.gold - (price.gold ?? 0), gems: state.gems - (price.gems ?? 0) }
 }
 
-/** Cộng quà vào kho và ghi lại để khoe. */
+/** Adds the gift to storage and records it to show off. */
 function receive(state: Garden, from: Loot['from'], rewards: Reward[], random: () => number, slice: number | null = null): Garden {
   const loot: Loot = { ...nothing(from), slice }
   for (const reward of rewards) {
@@ -233,7 +233,7 @@ function receive(state: Garden, from: Loot['from'], rewards: Reward[], random: (
   }
 }
 
-/** Vị trí trong túi của hạt sẽ được gieo kế tiếp; -1 là túi trống. */
+/** Position in the bag of the seed to be sown next; -1 means the bag is empty. */
 export const nextSeedAt = ({ bag, picked }: Pick<Garden, 'bag' | 'picked'>) =>
   picked && bag.includes(picked) ? bag.indexOf(picked) : bag.length ? 0 : -1
 
@@ -259,7 +259,7 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       return apply({ ...EMPTY, city: state.city, spot: state.spot }, { type: 'start' }, { now, random })
     case 'water': {
       const { plant, ripe } = ripeness(state, now)
-      // Cây có thể vừa chín đúng lúc bấm: bỏ qua, không mất gì.
+      // The plant may have just ripened at the moment of clicking: ignore, nothing is lost.
       if (ripe) return state
       if (waterIn(plant, now, waterCut(state))) throw new Error('Đất còn ẩm, đợi chút')
       return did({ ...state, plant: { ...plant, watered: now, bonus: plant.bonus + growMs(plant.species) / 10 } }, 'water')
@@ -273,7 +273,7 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       const { plant, ripe } = ripeness(state, now)
       if (ripe) return state
       if (!state.fertilizer) throw new Error('Hết phân bón rồi')
-      // Phân bón rút ngắn một nửa thời gian còn lại.
+      // Fertiliser halves the remaining time.
       return did({ ...state, fertilizer: state.fertilizer - 1, plant: { ...plant, bonus: plant.bonus + Math.ceil(remaining(plant, now) / 2) } }, 'feed')
     }
     case 'harvest': {
@@ -300,7 +300,7 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       if (state.plant) throw new Error('Chậu đang có cây rồi')
       const at = nextSeedAt(state)
       const species = state.bag[at] ?? pickOf('common', random)
-      // Chọn chỉ cho một lần: gieo xong lại theo thứ tự trong túi.
+      // The choice applies to one sowing only: after sowing go back to bag order.
       return { ...state, bag: state.bag.filter((_, i) => i !== at), picked: null, plant: planted(species, now) }
     }
     case 'pick':
@@ -324,7 +324,7 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       const cycle = cycleOf(state.attendance, today)
       if (!cycle.checked) throw new Error('Điểm danh hôm nay trước đã')
       if (!cycle.missed) throw new Error('Không có ngày nào cần bù')
-      // Bảng tuần chỉ bù được ngày lỡ của chính tuần này.
+      // The week board can only make up days missed in this very week.
       const weekBehind = cycle.weekCount <= (cycle.day - 1) % WEEK_DAYS
       const { attendance, rewards } = stamp(state.attendance, today, { week: weekBehind, month: true })
       return receive(did({ ...pay(state, { gold: MAKEUP_COST }), attendance }, 'checkin'), 'checkin', rewards, random)
@@ -352,7 +352,7 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       if (!decor?.price || (decor.kind !== 'pot' && owns(state, decor.id))) throw new Error('Món này đã có rồi')
       if (typeof decor.price === 'string') throw new Error(decor.price === 'spin' ? 'Chậu này chỉ có ở vòng quay' : 'Chậu này là quà sự kiện')
       const paid = pay(state, decor.price)
-      // Mua lần đầu thì dùng luôn; chậu mua thêm là để lên cấp.
+      // Buying for the first time uses it at once; extra pots are bought for levelling up.
       const next = owns(state, decor.id) ? paid : { ...paid, decor: { ...paid.decor, [decor.kind]: decor.id } }
       return decor.kind === 'pot' ? collect(next, decor.id) : { ...next, owned: [...next.owned, decor.id] }
     }
@@ -363,7 +363,7 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
       const prize = PRIZES[quest.difficulty]
       const rarity = rollRarity(random, prize.odds)
       const item = random() < 0.5 ? { seed: rarity } : { pot: rarity }
-      // Làm dư thì phần dư tính sang vòng sau.
+      // Doing extra carries the surplus into the next round.
       const quests = { ...state.quests, [quest.id]: { have: tally.have - quest.goal, done: tally.done + 1 } }
       return receive({ ...state, quests }, 'goal', [{ gold: prize.gold, gems: prize.gems, ...item }], random)
     }
@@ -381,6 +381,6 @@ function apply(state: Garden, action: Action, { now, random }: Context): Garden 
 }
 
 export function reduce(state: Garden, action: Action, context: Context): Garden {
-  // Quà chỉ khoe đúng một lần, ngay sau thao tác tạo ra nó.
+  // A gift is shown off exactly once, right after the action that produced it.
   return apply({ ...state, loot: null }, action, context)
 }

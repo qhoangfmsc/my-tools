@@ -66,7 +66,7 @@ export function Settings() {
             ['Hạt trong túi', `${garden.bag.length} hạt`],
             ['Thú cưng', pet]
           ]} />
-          {/* Chiều cao cố định: hỏi lại cũng không làm xô nội dung. */}
+          {/* Fixed height: asking again does not shove the content. */}
           <div className="mt-3 flex h-[76px] flex-col items-center justify-center gap-2 text-center">
             {sure ? (
               <>

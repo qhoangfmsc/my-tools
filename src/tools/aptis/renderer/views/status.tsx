@@ -1,4 +1,4 @@
-/** Cờ Đã học / Đang học / Chưa học và cách ghi ngày, dùng chung cho Lộ trình và màn xem lại. */
+/** The Learned / Learning / Not learned flag and how dates are written, shared by the Path and the review screen. */
 import { addDays, type Status } from '../../shared/progress'
 
 const LABEL: Record<Status, string> = { done: 'Đã học', doing: 'Đang học', new: 'Chưa học' }

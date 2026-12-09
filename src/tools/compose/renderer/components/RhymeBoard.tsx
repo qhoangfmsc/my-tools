@@ -3,7 +3,7 @@ import { IconButton } from '../../../../core/renderer/components/ui/IconButton'
 import { useCompose } from '../store'
 import { Chip } from './Suggest'
 
-/** Khối luôn hiện dưới phần nhạc, giữ các lần tra vần gần đây để vừa nhìn vừa sáng tác; bấm một từ để đánh dấu là vần hay. */
+/** A block always shown below the music part, keeping recent rhyme lookups so you can look and compose at once; click a word to mark it as a good rhyme. */
 export function RhymeBoard({ fill = false }: { fill?: boolean }) {
   const { rhymes, forgetRhyme, clearRhymes } = useCompose()
   return (

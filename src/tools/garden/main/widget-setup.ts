@@ -1,4 +1,4 @@
-/** Máy này đã đủ điều kiện cài widget macOS chưa, để Cài đặt vườn hướng dẫn đúng bước còn thiếu. */
+/** Whether this machine is ready to install the macOS widget, so Garden settings guide the missing step correctly. */
 import { execFile } from 'node:child_process'
 import type { WidgetSetup } from '../shared/api'
 import { widgetGroup } from './widget-mac'

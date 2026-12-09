@@ -1,4 +1,4 @@
-/** Trình chiếu truyện cho khách (điện thoại, iPad…): chạm nửa phải để tiếp, nửa trái để lùi, hoặc đợi nó tự chạy. */
+/** Slideshow of the story for guests (phone, iPad…): tap the right half to advance, the left half to go back, or wait for it to run itself. */
 import { ArrowLeft, CircleHelp, Headphones, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import appIcon from '../../../core/renderer/assets/app-icon.png'
@@ -8,7 +8,7 @@ import { Soundscape } from '../renderer/soundscape'
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs } from '../shared/sound'
 import type { DreamShareView } from '../shared/share'
 
-/** Trang giới thiệu trước khi đọc: ảnh bìa, vài trang làm mờ, rồi chọn có âm thanh hay không. Chạm ở đây cũng là lúc trình duyệt cho phép phát tiếng. */
+/** Intro page before reading: the cover image, a few blurred pages, then choose sound or not. Tapping here is also when the browser allows sound. */
 function Intro({ data, onStart }: { data: DreamShareView; onStart: (sound: boolean) => void }) {
   const frames = data.pages.reduce((n, p) => n + p.page.panels.length, 0)
   return (
@@ -69,7 +69,7 @@ export function DreamShare({ view, title, readFile }: ShareViewProps) {
   const frame = Math.max(0, frames.findIndex((f) => f.pageAt === at.page && f.index === at.reveal - 1))
   const music = useMemo(() => musicTrack(musicChoices(frames.map((f) => f.panel), data.music, data.files), moodTrack(pages.map((p) => p.page)).flat()), [frames, pages, data.music, data.files])
 
-  // Phải gọi trong lúc người dùng chạm: trình duyệt điện thoại chỉ cho phát tiếng sau một cú chạm.
+  // Must be called during a user tap: phone browsers only allow sound after a tap.
   const turnOn = useCallback(() => {
     if (!scape.current) {
       const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
@@ -113,7 +113,7 @@ export function DreamShare({ view, title, readFile }: ShareViewProps) {
     return a.page > 0 ? { page: a.page - 1, reveal: pages[a.page - 1]!.page.panels.length } : a
   }), [pages])
 
-  // Tự chạy: đợi đúng thời gian của khung hiện tại (như chủ truyện đặt); dừng khi đang xem hướng dẫn hoặc hết truyện.
+  // Auto-run: waits exactly the current frame's time (as the story's owner set it); stops while viewing the guide or when the story ends.
   useEffect(() => {
     if (stage !== 'reading' || hint || last || !current) return
     const panel = current.page.panels[at.reveal - 1]
@@ -125,7 +125,10 @@ export function DreamShare({ view, title, readFile }: ShareViewProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (stage !== 'reading') return
-      if (e.key === 'ArrowRight' || e.key === ' ') (e.preventDefault(), next())
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault()
+        next()
+      }
       if (e.key === 'ArrowLeft') back()
     }
     window.addEventListener('keydown', onKey)
@@ -145,7 +148,7 @@ export function DreamShare({ view, title, readFile }: ShareViewProps) {
       </header>
       <div className="relative min-h-0 flex-1 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} paper={data.papers[frame]} live className="dm-turn mx-auto h-full w-full" />
-        {/* Hai nửa màn hình để chạm: trái lùi, phải tiếp. */}
+        {/* Two halves of the screen to tap: left goes back, right goes on. */}
         <button type="button" aria-label="Lùi lại" className="absolute inset-y-0 left-0 w-1/2 cursor-pointer" onClick={back} />
         <button type="button" aria-label="Xem tiếp" className="absolute inset-y-0 right-0 w-1/2 cursor-pointer" onClick={next} />
         {last && (

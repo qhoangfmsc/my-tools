@@ -1,7 +1,7 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
 
-/** IPC chỉ nhận từ cửa sổ chính, mọi tham số đều qua schema. */
+/** IPC only accepts calls from the main window, and every argument goes through a schema. */
 export function createIpc(window: () => BrowserWindow, channel: (name: string) => string = (name) => name) {
   const trusted = (event: { sender: Electron.WebContents }) => event.sender === window().webContents
   return {
@@ -12,7 +12,7 @@ export function createIpc(window: () => BrowserWindow, channel: (name: string) =
         return fn(...(args as { [K in keyof A]: z.infer<A[K]> }))
       })
     },
-    /** Dòng dữ liệu một chiều, không cần trả lời. */
+    /** One-way data stream, no reply needed. */
     on(name: string, fn: (...args: unknown[]) => void) {
       ipcMain.on(channel(name), (event, ...args: unknown[]) => {
         if (trusted(event)) fn(...args)

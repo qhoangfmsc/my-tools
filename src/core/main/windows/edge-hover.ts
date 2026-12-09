@@ -7,7 +7,7 @@ export interface Rect {
   height: number
 }
 
-/** Con trỏ có đang ở trên tab không. Khi đang núp thì chỉ phần ló ra (phía trong màn hình) tính. */
+/** Whether the pointer is on the tab. While hiding, only the visible part (inside the screen) counts. */
 export function isHovering(cursor: { x: number; y: number }, bounds: Rect, out: boolean, peek: number, side: EdgeSide): boolean {
   const hidden = out ? 0 : bounds.width - peek
   const from = side === 'right' ? bounds.x + hidden : bounds.x
@@ -15,7 +15,7 @@ export function isHovering(cursor: { x: number; y: number }, bounds: Rect, out: 
   return cursor.x >= from && cursor.x <= to && cursor.y >= bounds.y && cursor.y <= bounds.y + bounds.height
 }
 
-/** Đặt tab sát mép trái hoặc phải của vùng màn hình, giữ độ cao nhưng không tràn ra ngoài. */
+/** Places the tab flush against the left or right edge of the screen area, keeping its height without spilling out. */
 export function dock(area: Rect, side: EdgeSide, y: number, size: { width: number; height: number }): Rect {
   return {
     ...size,
@@ -24,6 +24,6 @@ export function dock(area: Rect, side: EdgeSide, y: number, size: { width: numbe
   }
 }
 
-/** Thả tab ra thì nó về mép gần hơn. */
+/** When the tab is dropped it snaps to the nearer edge. */
 export const nearestSide = (area: Rect, bounds: Rect): EdgeSide =>
   bounds.x + bounds.width / 2 < area.x + area.width / 2 ? 'left' : 'right'

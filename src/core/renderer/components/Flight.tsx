@@ -2,7 +2,7 @@ import type { Effect } from '../../shared/types'
 import { useCore } from '../store'
 import { FLIGHTS } from './flights'
 
-/** Màn chuyển cảnh: đi tới "vùng đất" của mini app sắp mở, theo hiệu ứng đang chọn. Phủ kín khung app. */
+/** Transition screen: travels to the "land" of the mini app about to open, following the chosen effect. Covers the whole app frame. */
 export function Flight({ name, place, icon, effect }: { name: string; place?: string; icon?: string; effect?: Effect }) {
   const selected = useCore((s) => s.settings.effect)
   const scene = FLIGHTS[effect ?? selected]

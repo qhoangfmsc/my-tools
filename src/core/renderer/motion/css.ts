@@ -1,9 +1,9 @@
 import { isStill, onFrame, slowFps } from './clock'
 
 /**
- * Chuyển động CSS lặp mãi bắt máy vẽ theo tần số màn hình (tới 120 khung/giây). Ở đây app giữ chúng đứng yên
- * rồi tự đẩy theo nhịp chung, nên cứ viết `animation: … infinite` như thường. Chuyển động chạy một lần
- * (cửa sổ bật ra, trang trượt lên) để nguyên cho mượt.
+ * Endlessly looping CSS motion forces the machine to draw at the screen's refresh rate (up to 120 frames/second). Here the app keeps them still
+ * and then pushes them on the shared beat itself, so just write `animation: … infinite` as usual. One-shot motion
+ * (window pop-out, page slide-up) is left alone to stay smooth.
  */
 export function steadyCss(): void {
   const held = new Set<Animation>()
@@ -18,7 +18,7 @@ export function steadyCss(): void {
         continue
       }
       if (isStill(target)) continue
-      // Nét bên trong SVG đổi là phải vẽ lại cả hình, đắt hơn hẳn trượt một lớp: đẩy thưa hơn.
+      // Changing a stroke inside an SVG repaints the whole shape, far more expensive than sliding a layer: push it less often.
       const redraws = target instanceof SVGElement && !(target instanceof SVGSVGElement)
       const slow = slowFps()
       const time = (redraws ? Math.floor(seconds * slow) / slow : seconds) * 1000
@@ -41,7 +41,7 @@ export function steadyCss(): void {
     if (held.size) release ??= onFrame(step)
   }
 
-  // Nhiều chuyển động hay bắt đầu cùng lúc: gom lại xem một lần.
+  // Many animations often start at the same time: batch them and look once.
   document.addEventListener('animationstart', () => {
     if (looking) return
     looking = true

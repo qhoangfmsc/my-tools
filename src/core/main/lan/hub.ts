@@ -4,28 +4,29 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, join, normalize, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
-import { shareIdOf, cleanName, cleanText, deviceKeys, HOST_ID, isLoopback, LAN_CARD, LAN_LIMITS, plainAddress, type LanHostEvent, type LanMember, type LanMessage, type LanRoom, type LanShareInfo, type LanStatus } from '../../shared/lan'
+import { shareIdOf, cleanName, cleanText, deviceKeys, HOST_ID, isLoopback, LAN_LIMITS, plainAddress, roomCardTitle, type LanHostEvent, type LanMember, type LanMessage, type LanRoom, type LanShareInfo, type LanStatus } from '../../shared/lan'
+import { SHARE_CARDS, isShareKind, shareHeadline, shareImage, type ShareKind } from '../../shared/share-cards'
 import { ShareDenied, type LanShareHandler, type ShareContext, type StoredShare } from './share'
 import type { LanStore, StoredDevice } from './store'
 
-/** Một mạng host đang kết nối; mỗi mạng là một phòng. */
+/** One network the host is connected to; each network is one room. */
 export interface LanNetwork {
   id: string
   name: string
-  /** Địa chỉ của máy này trong mạng đó. */
+  /** This machine's address on that network. */
   address: string
 }
 
 export interface LanDeps {
   store: LanStore
-  /** Thư mục chứa bản web (web.html và assets/). */
+  /** Folder holding the web build (web.html and assets/). */
   webRoot: string
   hostName: () => string
-  /** Hỏi địa chỉ MAC của một địa chỉ IP trong mạng (bảng ARP); không biết thì null. */
+  /** Looks up the MAC address of an IP on the network (ARP table); null if unknown. */
   resolveMac?: (ip: string) => Promise<string | null>
   onChange: (event: LanHostEvent) => void
   now?: () => number
-  /** Mất kết nối chừng này thì mới tính là rời phòng (điện thoại hay chập chờn khi chuyển app). */
+  /** Only after being disconnected this long does it count as leaving the room (phones often flicker when switching apps). */
   graceMs?: number
 }
 
@@ -51,15 +52,17 @@ class HttpError extends Error {
 
 const gzipAsync = promisify(gzip)
 const MAX_BODY = 16 * 1024
-/** Loại tệp chữ nén được: điện thoại tải bản web nhanh hơn nhiều. */
+/** Compressible text file types: phones download the web build much faster. */
+/** Paths of the mini apps' card images (the server serves them from the web folder). */
+const CARD_IMAGES = new Set((Object.keys(SHARE_CARDS) as ShareKind[]).map(shareImage))
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.svg', '.json'])
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json; charset=utf-8', '.map': 'application/json'
 }
 
-/** Mã công khai của thiết bị: băm một chiều, nên biết mã này cũng không mạo danh được. */
-export const publicId = (deviceId: string): string => createHash('sha256').update(deviceId).digest('hex').slice(0, 8)
+/** Public device id: a one-way hash, so knowing it cannot be used to impersonate the device. */
+const publicId = (deviceId: string): string => createHash('sha256').update(deviceId).digest('hex').slice(0, 8)
 
 const deviceId = (raw: unknown): string => {
   if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(raw)) throw new HttpError(400, 'bad-device')
@@ -72,7 +75,7 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 }
 
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
-  // Bắt buộc application/json: trang web lạ không gửi được kiểu này sang máy khác mà không qua kiểm tra CORS.
+  // application/json is required: a foreign web page cannot send this type to another machine without going through a CORS check.
   if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) throw new HttpError(415, 'bad-type')
   const chunks: Buffer[] = []
   let size = 0
@@ -85,7 +88,7 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
     const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>
   } catch {
-    // rơi xuống lỗi bên dưới
+    // fall through to the error below
   }
   throw new HttpError(400, 'bad-json')
 }
@@ -100,7 +103,7 @@ const hostOf = (origin: string): string | null => {
   }
 }
 
-/** Máy chủ phòng nội bộ: chat nhiều thiết bị qua SSE (không cần thư viện), mỗi mạng một phòng. */
+/** Internal room server: multi-device chat over SSE (no library needed), one room per network. */
 export class LanHub {
   private server: Server | null = null
   private port: number | null = null
@@ -119,7 +122,7 @@ export class LanHub {
 
   private now = () => (this.deps.now ?? Date.now)()
 
-  /** Nạp phòng và thiết bị đã lưu. */
+  /** Loads saved rooms and devices. */
   async load(): Promise<void> {
     for (const room of await this.deps.store.rooms()) this.rooms.set(room.id, { room, members: new Map() })
     for (const device of await this.deps.store.devices()) this.devices.set(device.id, device)
@@ -130,7 +133,7 @@ export class LanHub {
     return this.server !== null
   }
 
-  /** Mở máy chủ; cổng bận thì thử cổng kế tiếp. Trả về cổng đang dùng. */
+  /** Opens the server; if the port is busy, tries the next one. Returns the port in use. */
   async start(port: number): Promise<number> {
     if (this.server && this.port !== null) return this.port
     this.error = null
@@ -179,7 +182,7 @@ export class LanHub {
     this.changed()
   }
 
-  /** Cập nhật các mạng đang kết nối. Mạng mới thì có thêm một phòng. */
+  /** Updates the connected networks. A new network gets a new room. */
   async setNetworks(networks: LanNetwork[]): Promise<void> {
     this.networks = networks
     for (const network of networks) {
@@ -191,9 +194,9 @@ export class LanHub {
     this.changed()
   }
 
-  /** Các phòng đang vào được (mạng đang kết nối và máy chủ đang chạy). */
+  /** Rooms that can currently be joined (network connected and server running). */
   onlineRooms(): LanRoom[] {
-    // Wi‑Fi và dây cắm cùng một router là cùng một phòng.
+    // Wi‑Fi and a cable on the same router are the same room.
     return this.running ? [...new Set(this.networks.map((n) => n.id))].flatMap((id) => this.rooms.get(id)?.room ?? []) : []
   }
 
@@ -215,7 +218,7 @@ export class LanHub {
     return this.deps.store.messages(roomId, null, LAN_LIMITS.history)
   }
 
-  /** Host nhắn vào phòng (không cần mở trang web). */
+  /** The host posts into the room (no need to open the web page). */
   async say(roomId: string, rawText: string): Promise<void> {
     const state = this.rooms.get(roomId)
     const text = cleanText(rawText)
@@ -233,13 +236,13 @@ export class LanHub {
     this.changed()
   }
 
-  /** Tên của host đổi thì báo cho mọi phòng. */
+  /** When the host's name changes, tell every room. */
   hostRenamed(): void {
     for (const state of this.rooms.values()) this.broadcast(state, 'members', this.membersOf(state))
     this.changed()
   }
 
-  /** Mời một thiết bị ra khỏi phòng (vào lại được). */
+  /** Kicks a device out of the room (it can rejoin). */
   kick(roomId: string, memberId: string): void {
     const state = this.rooms.get(roomId)
     const member = [...(state?.members.values() ?? [])].find((m) => publicId(m.deviceId) === memberId)
@@ -247,7 +250,7 @@ export class LanHub {
     this.remove(state, member, true)
   }
 
-  /** Chặn hẳn một thiết bị (ở mọi phòng) cho tới khi bỏ chặn. Cùng địa chỉ MAC thì chặn luôn, nên đổi mã trình duyệt cũng vô ích. */
+  /** Blocks a device outright (in every room) until unblocked. Same MAC address is blocked too, so changing the browser id does not help. */
   async block(memberId: string): Promise<void> {
     const device = [...this.devices.values()].find((d) => publicId(d.id) === memberId)
     if (!device) return
@@ -262,7 +265,7 @@ export class LanHub {
   async unblock(memberId: string): Promise<void> {
     const device = [...this.devices.values()].find((d) => publicId(d.id) === memberId)
     if (!device) return
-    // Cùng một máy có thể có nhiều mã trình duyệt đã bị chặn: bỏ chặn cả nhóm.
+    // The same machine may have several blocked browser ids: unblock the whole group.
     for (const other of this.devices.values()) {
       if (other.blocked && (other.id === device.id || (device.mac && other.mac === device.mac))) {
         other.blocked = false
@@ -272,22 +275,23 @@ export class LanHub {
     this.changed()
   }
 
-  /** Thiết bị bị chặn, hoặc cùng địa chỉ MAC với một thiết bị bị chặn. */
+  /** A device that is blocked, or shares a MAC address with a blocked device. */
   private isBlocked(device: StoredDevice | undefined): boolean {
     if (!device) return false
     if (device.blocked) return true
     return !!device.mac && [...this.devices.values()].some((d) => d.blocked && d.mac === device.mac)
   }
 
-  /** Mini app đăng ký cách xử lý một loại chia sẻ. Trả về hàm huỷ đăng ký. */
+  /** A mini app registers how to handle one kind of share. Returns an unregister function. */
   registerShare(handler: LanShareHandler): () => void {
+    if (!isShareKind(handler.kind)) throw new Error(`Chưa có thiệp cho loại chia sẻ "${String(handler.kind)}" (thêm vào core/shared/share-cards.ts)`)
     this.handlers.set(handler.kind, handler)
     return () => {
       if (this.handlers.get(handler.kind) === handler) this.handlers.delete(handler.kind)
     }
   }
 
-  /** Các mục đang chia sẻ (lọc theo loại nếu cần), kèm tên phòng. */
+  /** Items currently shared (filtered by kind if needed), with the room name. */
   shareList(kind?: string): (LanShareInfo & { key: string; roomId: string; roomName: string; createdAt: number })[] {
     return [...this.shares.values()]
       .filter((s) => (!kind || s.kind === kind) && this.rooms.has(s.roomId))
@@ -296,15 +300,16 @@ export class LanHub {
   }
 
   /**
-   * Chia sẻ một mục vào phòng: mỗi (phòng, loại, khoá) chỉ có một mục, chia sẻ lại thì dùng lại link cũ.
-   * Lần đầu thì đăng thẻ mời vào chat để mọi người trong phòng bấm mở; chia sẻ lại không đăng thêm.
+   * Shares an item into a room: each (room, kind, key) has only one item, sharing again reuses the old link.
+   * The first time it posts an invite card into the chat so everyone in the room can open it; sharing again does not post another.
    */
-  async shareTo(roomId: string, part: { kind: string; title: string; key?: string }): Promise<LanShareInfo> {
+  async shareTo(roomId: string, part: { kind: ShareKind; title: string; key?: string }): Promise<LanShareInfo> {
     const state = this.rooms.get(roomId)
     if (!state) throw new Error('Không có phòng này')
-    if (!this.handlers.has(part.kind)) throw new Error('Mini app này chưa sẵn sàng để chia sẻ')
+    if (!isShareKind(part.kind) || !this.handlers.has(part.kind)) throw new Error('Mini app này chưa sẵn sàng để chia sẻ')
+    const title = shareHeadline(part.kind, part.title)
     const before = [...this.shares.values()].find((s) => s.roomId === roomId && s.kind === part.kind && s.key === (part.key ?? ''))
-    const share: StoredShare = { id: before?.id ?? randomBytes(9).toString('base64url'), roomId, kind: part.kind, key: part.key ?? '', title: part.title, createdAt: before?.createdAt ?? this.now() }
+    const share: StoredShare = { id: before?.id ?? randomBytes(9).toString('base64url'), roomId, kind: part.kind, key: part.key ?? '', title, createdAt: before?.createdAt ?? this.now() }
     this.shares.set(share.id, share)
     await this.deps.store.saveShare(share)
     const info = { id: share.id, kind: share.kind, title: share.title }
@@ -313,14 +318,14 @@ export class LanHub {
     return info
   }
 
-  /** Dừng chia sẻ: link cũ không mở được nữa. */
+  /** Stops sharing: the old link no longer opens. */
   async unshare(shareId: string): Promise<void> {
     if (!this.shares.delete(shareId)) return
     await this.deps.store.deleteShare(shareId)
     this.changed()
   }
 
-  // ---- bên trong ----
+  // ---- internals ----
 
   private changed(): void {
     this.deps.onChange({ type: 'status', status: this.status() })
@@ -340,11 +345,11 @@ export class LanHub {
     try {
       res.write(frame)
     } catch {
-      // Kết nối đã đứt: sự kiện close sẽ dọn.
+      // The connection is already gone: the close event will clean up.
     }
   }
 
-  /** Giữ các kết nối chat không bị router hay iOS cắt vì im lặng quá lâu. */
+  /** Keeps chat connections from being cut by routers or iOS for being silent too long. */
   private ping(): void {
     for (const { members } of this.rooms.values()) for (const member of members.values()) for (const res of member.streams) this.write(res, ': ping\n\n')
   }
@@ -368,7 +373,7 @@ export class LanHub {
 
   private roomOf(req: IncomingMessage): RoomState | null {
     const local = plainAddress(req.socket.localAddress ?? '')
-    // Máy chủ tự mở trang của mình (localhost) thì vào phòng của mạng chính.
+    // When the server opens its own page (localhost) it joins the primary network's room.
     const network = isLoopback(local) ? this.networks[0] : this.networks.find((n) => n.address === local)
     return network ? this.rooms.get(network.id) ?? null : null
   }
@@ -403,7 +408,7 @@ export class LanHub {
     const state = this.roomOf(req)
     if (!state) throw new HttpError(404, 'no-room')
 
-    // Hỏi "mục này còn không" khi chưa vào phòng: link đã dừng thì hiện trang lạc đường ngay, khỏi bắt nhập tên.
+    // Asks "does this item still exist" before joining a room: if the link was stopped, show the lost page right away without asking for a name.
     const exists = url.pathname.match(/^\/api\/share\/([A-Za-z0-9_-]{6,40})\/exists$/)
     if (exists) {
       const share = this.shares.get(exists[1]!)
@@ -424,7 +429,7 @@ export class LanHub {
         const address = plainAddress(req.socket.remoteAddress ?? '')
         const now = this.now()
         const device: StoredDevice = { id, name: cleanName(body.name, before?.name ?? 'Khách'), address, mac: before?.mac ?? '', blocked: before?.blocked ?? false, firstSeen: before?.firstSeen ?? now, lastSeen: now }
-        // MAC đọc lại mỗi lần vào: điện thoại có thể đã đổi địa chỉ Wi‑Fi riêng tư.
+        // MAC is re-read on every join: a phone may have changed its private Wi‑Fi address.
         device.mac = (await this.deps.resolveMac?.(address)) ?? device.mac
         this.devices.set(id, device)
         if (this.isBlocked(device)) throw new HttpError(403, 'blocked')
@@ -467,10 +472,10 @@ export class LanHub {
     }
   }
 
-  /** Khách xem (GET) hoặc làm việc (POST /act) trong một mục chia sẻ; việc thật do bộ xử lý của mini app làm. */
+  /** A guest views (GET) or acts (POST /act) on a shared item; the real work is done by the mini app's handler. */
   private async shareApi(req: IncomingMessage, res: ServerResponse, url: URL, state: RoomState, id: string, act: boolean, fileId?: string): Promise<void> {
     const share = this.shares.get(id)
-    // Mục của phòng khác (mạng khác) thì coi như không có.
+    // An item from another room (another network) is treated as nonexistent.
     if (!share || share.roomId !== state.room.id) throw new HttpError(404, 'no-share')
     const handler = this.handlers.get(share.kind)
     if (!handler) throw new HttpError(503, 'unavailable')
@@ -525,7 +530,7 @@ export class LanHub {
       }, this.deps.graceMs ?? 6000)
     })
 
-    // Điện thoại nối lại sau khi khoá màn hình gửi kèm mã tin cuối đã nhận, nên chỉ phát bù phần còn thiếu.
+    // A phone reconnecting after the screen was locked sends the last message id it received, so only the missing part is replayed.
     const last = Number(req.headers['last-event-id'])
     const messages = await this.deps.store.messages(state.room.id, Number.isFinite(last) && last > 0 ? last : null, LAN_LIMITS.replay)
     this.write(res, `retry: 3000\n\nevent: hello\ndata: ${JSON.stringify({ room: state.room, me: { id: publicId(device.id), name: device.name }, members: this.membersOf(state), messages })}\n\n`)
@@ -540,9 +545,9 @@ export class LanHub {
     } catch {
       throw new HttpError(400, 'bad-path')
     }
-    // Trang web chạy ở nhiều địa chỉ (/, /s/<id>…) nên chỉ lấy phần từ "assets/" trở đi.
+    // The web page runs at several addresses (/, /s/<id>…) so only the part from "assets/" onward is used.
     const at = path.lastIndexOf('/assets/')
-    const file = at >= 0 ? path.slice(at + 1) : path === LAN_CARD.image ? LAN_CARD.image.slice(1) : 'web.html'
+    const file = at >= 0 ? path.slice(at + 1) : CARD_IMAGES.has(path) ? path.slice(1) : 'web.html'
     const root = normalize(this.deps.webRoot)
     const full = normalize(join(root, file))
     if (!full.startsWith(root + sep)) throw new HttpError(403, 'forbidden')
@@ -554,8 +559,8 @@ export class LanHub {
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' })
       return void res.end('Chưa có bản web của Our Globe. Hãy chạy "npm run build" rồi mở lại app.')
     }
-    // Thiệp mời: điền tên phòng và địa chỉ vào các thẻ og: để dán link ra chat là hiện thiệp.
-    if (file === 'web.html') body = Buffer.from(this.withCard(body.toString('utf8'), req))
+    // Invite card: fills the room name and address into the og: tags so pasting the link in a chat shows a card.
+    if (file === 'web.html') body = Buffer.from(this.withCard(body.toString('utf8'), req, path))
     const type = extname(full)
     const headers: Record<string, string> = {
       'Content-Type': MIME[type] ?? 'application/octet-stream',
@@ -570,20 +575,24 @@ export class LanHub {
       headers['Content-Encoding'] = 'gzip'
       headers.Vary = 'Accept-Encoding'
     }
-    // Địa chỉ lạ vẫn nhận trang web (để hiện trang "lạc đường" dễ thương) nhưng với mã 404 cho trình duyệt và công cụ tìm kiếm biết.
+    // Unknown addresses still get the web page (to show the cute "lost" page) but with a 404 code so browsers and search engines know.
     const known = path === '/' || shareIdOf(path) !== null
     res.writeHead(file === 'web.html' && !known ? 404 : 200, headers)
     res.end(body)
   }
 
-  /** Thay các chỗ giữ chỗ `__OG_…__` của web.html bằng thông tin thật của phòng này. */
-  private withCard(html: string, req: IncomingMessage): string {
+  /** Replaces the `__OG_…__` placeholders in web.html: a shared item's link uses that mini app's card, everything else uses the room card. */
+  private withCard(html: string, req: IncomingMessage, path: string): string {
     const origin = `http://${req.headers.host ?? 'localhost'}`
-    const room = this.roomOf(req)?.room.name
+    const state = this.roomOf(req)
+    const shareId = shareIdOf(path)
+    const share = shareId ? this.shares.get(shareId) : undefined
+    const kind: ShareKind = share && state && share.roomId === state.room.id && isShareKind(share.kind) ? share.kind : 'room'
+    const title = kind !== 'room' && share ? share.title : state ? roomCardTitle(state.room.name) : 'Our Globe'
     return html
       .replaceAll('__OG_URL__', escapeHtml(`${origin}${req.url ?? '/'}`))
-      .replaceAll('__OG_IMAGE__', escapeHtml(`${origin}${LAN_CARD.image}`))
-      .replaceAll('__OG_TITLE__', escapeHtml(room ? LAN_CARD.title(room) : 'Our Globe'))
-      .replaceAll('__OG_DESCRIPTION__', escapeHtml(LAN_CARD.description))
+      .replaceAll('__OG_IMAGE__', escapeHtml(`${origin}${shareImage(kind)}`))
+      .replaceAll('__OG_TITLE__', escapeHtml(title))
+      .replaceAll('__OG_DESCRIPTION__', escapeHtml(SHARE_CARDS[kind].description))
   }
 }

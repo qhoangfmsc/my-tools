@@ -1,22 +1,22 @@
 export type MediaKind = 'none' | 'youtube' | 'file'
-/** Bài mới ghi ý tưởng, rồi đang viết, rồi xong. */
-/** Nháp, hoàn thành, xuất bản. */
+/** A new song holds an idea, then is being written, then finished. */
+/** Draft, completed, published. */
 export const STATUSES = ['draft', 'done', 'published'] as const
 export type SongStatus = (typeof STATUSES)[number]
 
 export interface Song {
   id: string
   title: string
-  /** HTML đã lọc: chỉ còn các thẻ định dạng cho phép. */
+  /** Filtered HTML: only the allowed formatting tags remain. */
   content: string
   mediaKind: MediaKind
   mediaRef: string
   mediaName: string
-  /** Số nửa cung đổi tone của nhạc từ file. */
+  /** Number of semitones to shift the key of music from a file. */
   semitones: number
   status: SongStatus
   pinned: boolean
-  /** Khóa của câu → giây trong nhạc nơi câu bắt đầu. */
+  /** Line key → second in the music where the line starts. */
   marks: Record<string, number>
   createdAt: string
   updatedAt: string
@@ -29,7 +29,7 @@ export interface Take {
   songId: string
   label: string
   seconds: number
-  /** Bản hay nhất của câu (mỗi câu một bản). */
+  /** A line's best take (one per line). */
   best: boolean
   createdAt: string
 }
@@ -37,20 +37,20 @@ export interface Take {
 export const LIMITS = {
   title: 120,
   content: 200_000,
-  /** Chữ của câu hát đi cùng bản ghi. */
+  /** The text of the sung line that goes with a take. */
   label: 200,
   url: 300,
-  /** Nhạc từ file (byte). */
+  /** Music from a file (bytes). */
   media: 200 * 1024 * 1024,
-  /** Một đoạn ghi âm (giây, byte). */
+  /** One recording (seconds, bytes). */
   takeSeconds: 600,
   takeBytes: 120 * 1024 * 1024,
   semitones: 12,
-  /** Số câu được gắn mốc trong một bài. */
+  /** Number of lines with a mark in a song. */
   marks: 500,
-  /** Số âm tiết tối đa của chữ tô đen để gợi ý vần. */
+  /** Maximum syllables of highlighted text for rhyme suggestions. */
   rhymeSyllables: 4
 } as const
 
-/** Định dạng Chromium giải mã được. */
+/** Formats Chromium can decode. */
 export const AUDIO_TYPES = ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'oga', 'opus', 'weba', 'aif', 'aiff', 'mp4'] as const

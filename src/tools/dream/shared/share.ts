@@ -1,40 +1,40 @@
-/** Chia sẻ truyện cho thiết bị khác trong phòng: khách chỉ đọc ("Trình chiếu"), không sửa, không có ghi chú riêng hay ảnh gốc. */
+/** Shares a story with other devices in the room: guests only read ("Slideshow"), cannot edit, and get no private notes or original photos. */
 import { paperChoices } from './paper'
 import { fileId } from './sound'
 import type { Dream, Page, Role, SoundFile } from './types'
 
-/** Tên loại chia sẻ, dùng chung cho máy chủ và trang web. */
+/** Name of the share kind, shared by the server and the web page. */
 export const DREAM_SHARE_KIND = 'dream'
 
-export interface SharedPage {
+interface SharedPage {
   key: string
   page: Page
-  /** Ngoại hình nhân vật lúc vẽ trang này. */
+  /** The characters' appearance when this page was drawn. */
   cast: Role[]
 }
 
-/** Những gì khách nhận: các trang và màu nền của từng khung (theo thứ tự khung nối liền cả truyện). */
+/** What guests receive: the pages and the background colour of each frame (in frame order across the whole story). */
 export interface DreamShareView {
   title: string
-  /** Lời giới thiệu do chủ truyện viết (không phải ghi chú riêng). */
+  /** Introduction written by the story's owner (not the private notes). */
   blurb?: string
-  /** Ảnh bìa dạng data URL; bỏ trống thì trang web dùng logo. */
+  /** Cover image as a data URL; if empty the web page uses the logo. */
   cover?: string
-  /** Nhạc của đoạn đầu truyện (nếu chủ truyện chọn). */
+  /** Music of the story's first segment (if the owner chose one). */
   music?: string
-  /** File nhạc, tiếng của người dùng mà truyện dùng; khách tải qua `/file/<id>`. */
+  /** Music and sound files of the user that the story uses; guests download them via `/file/<id>`. */
   files: SoundFile[]
   pages: SharedPage[]
   papers: string[]
 }
 
-/** Gom truyện thành dãy trang để chiếu; phần nào chưa vẽ thì bỏ qua. */
+/** Gathers the story into a sequence of pages to show; any part not yet drawn is skipped. */
 export function shareView(dream: Dream): DreamShareView {
   const pages = dream.parts.flatMap((part) => part.pages.map((page, i) => ({ key: `${part.id}-${i}`, page, cast: part.looks ?? [] })))
   return { title: dream.title, blurb: dream.blurb, music: dream.music, files: usedFiles(dream), pages, papers: paperChoices(pages.flatMap((p) => p.page.panels)) }
 }
 
-/** Mã các file âm thanh mà truyện đang dùng (nhạc cả truyện, nhạc và tiếng từng khung). Chỉ những file này được gửi cho khách. */
+/** Ids of the audio files the story uses (music for the whole story, music and sounds of each frame). Only these files are sent to guests. */
 export function usedFileIds(dream: Dream): Set<string> {
   const refs = [dream.music, ...dream.parts.flatMap((p) => p.pages.flatMap((page) => page.panels.flatMap((panel) => [panel.audio?.music, ...(panel.audio?.sounds ?? [])])))]
   return new Set(refs.flatMap((ref) => (ref ? [fileId(ref) ?? []].flat() : [])))

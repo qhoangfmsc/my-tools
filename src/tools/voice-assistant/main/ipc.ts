@@ -84,8 +84,8 @@ export function registerIpc(c: Context): void {
       filters: [{ name: 'Audio / Video', extensions: ['mp3', 'm4a', 'wav', 'aac', 'flac', 'ogg', 'opus', 'mp4', 'mov', 'mkv', 'webm', 'avi'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return false
-    // Chạy nền; tiến độ và lỗi đi qua event.
-    c.recorder.importFile(sessionId, ffmpeg, picked.filePaths[0]).catch((e) => c.emit({ type: 'error', message: e.message }))
+    // Runs in the background; progress and errors go through events.
+    c.recorder.importFile(sessionId, ffmpeg, picked.filePaths[0]).catch((e) => c.emit({ type: 'error', message: (e as Error).message }))
     return true
   })
   handle('audio:cancelImport', [], () => c.recorder.cancelImport())

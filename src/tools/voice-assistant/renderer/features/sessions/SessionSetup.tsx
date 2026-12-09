@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVoice } from '../../store'
 
-/** Bối cảnh riêng của phiên nghe đang mở. */
+/** Context specific to the listening session that is open. */
 export function SessionSetup() {
   const { sessions, currentId, configureSession } = useVoice()
   const session = sessions.find((s) => s.id === currentId)
@@ -14,7 +14,7 @@ export function SessionSetup() {
     const { id, context: value, saved } = draft.current
     if (id && value !== saved) void configureSession(id, { context: value })
   }
-  // Đóng bảng bằng phím tắt thì ô nhập không kịp blur, nên lưu thêm lúc gỡ.
+  // Closing the panel with a shortcut does not let the input blur in time, so also save on unmount.
   useEffect(() => save, [])
 
   if (!session) return null

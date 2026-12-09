@@ -61,7 +61,7 @@ function Pots() {
   )
 }
 
-/** Sổ sưu tầm: cây là món chính, chậu là món thứ hai. */
+/** Collection book: plants are the main item, pots the second. */
 export function Album() {
   const garden = useGarden((s) => s.garden)
   const [tab, setTab] = useState<'plant' | 'pot'>('plant')

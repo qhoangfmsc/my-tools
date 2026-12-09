@@ -1,9 +1,9 @@
-/** Mức đã dùng của gói Claude, đọc từ lệnh /usage của CLI. */
+/** Claude plan usage, read from the CLI's /usage command. */
 export interface UsageWindow {
   label: string
-  /** Phần trăm đã dùng, 0 đến 100. */
+  /** Percent used, 0 to 100. */
   percent: number
-  /** Lúc làm mới, giữ nguyên chữ CLI in ra. */
+  /** When refreshing, keep the text the CLI printed as is. */
   resets: string
 }
 

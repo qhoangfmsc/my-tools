@@ -38,7 +38,7 @@ model VoiceMessage {
   status    String         @default("done")
   error     String?
   prompt    String?
-  /// Model Claude soạn câu trả lời này.
+  /// The Claude model that wrote this reply.
   model     String?
   createdAt DateTime       @default(now())
   segments  VoiceSegment[]

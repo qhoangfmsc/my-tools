@@ -1,9 +1,9 @@
-/** Chép lời một đoạn ghi ngắn bằng whisper.cpp trên máy: dành cho mini app chỉ thỉnh thoảng mới cần. */
+/** Transcribes a short recording with whisper.cpp on the machine: for mini apps that only need it occasionally. */
 import { rms, SAMPLE_RATE } from '../../shared/audio'
 import { findBinary, whisperModel } from '../env'
 import { WhisperServer } from './whisper'
 
-/** Không dùng một lúc thì tắt whisper-server để trả RAM. */
+/** When not used for a while, shut down whisper-server to give back RAM. */
 const IDLE_MS = 5 * 60_000
 
 export function createTranscriber(language: string) {
@@ -11,9 +11,9 @@ export function createTranscriber(language: string) {
   let idle: NodeJS.Timeout | undefined
   let queue: Promise<unknown> = Promise.resolve()
   return {
-    /** `samples`: PCM một kênh ở `SAMPLE_RATE`. Trả về chuỗi rỗng nếu không nghe thấy gì. */
+    /** `samples`: single-channel PCM at `SAMPLE_RATE`. Returns an empty string if nothing was heard. */
     transcribe(samples: Float32Array): Promise<string> {
-      // Quá ngắn hoặc gần như im lặng: Whisper hay "bịa" ra câu.
+      // Too short or nearly silent: Whisper tends to "invent" sentences.
       if (samples.length < SAMPLE_RATE * 0.4 || rms(samples) < 0.003) return Promise.resolve('')
       clearTimeout(idle)
       const result = queue.then(async () => (await whisper.transcribe(samples, language)).text)
