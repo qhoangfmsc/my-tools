@@ -9,10 +9,20 @@ BUILD="$PWD/out/widget"
 
 skip() { echo "Bỏ qua widget Vườn cây: $1" >&2; exit 3; }
 xcodebuild -version >/dev/null 2>&1 || skip "chưa có Xcode (cài từ App Store rồi mở một lần)."
-IDENTITY="$(security find-identity -v -p codesigning | awk '/"Apple Development:/ { print $2; exit }')"
-[ -n "$IDENTITY" ] || skip "chưa có chứng chỉ Apple Development hợp lệ (Xcode → Settings → Accounts → Manage Certificates; đã tạo rồi thì cài thêm https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer)."
-NAME="$(security find-identity -v -p codesigning | sed -n "s/.*$IDENTITY \"\(.*\)\"/\1/p" | head -1)"
-TEAM="$(security find-certificate -c "$NAME" -p | openssl x509 -noout -subject -nameopt sep_multiline | sed -n 's/^ *OU=//p')"
+
+# Chứng chỉ bị Apple thu hồi vẫn nằm trong danh sách "hợp lệ" của Keychain, nhưng app ký bằng nó
+# bị macOS coi là mã độc và ném vào Thùng rác. Phải hỏi lại Apple rồi mới dùng.
+CERT="$(mktemp)"
+trap 'rm -f "$CERT"' EXIT
+IDENTITY=""
+for candidate in $(security find-identity -v -p codesigning | awk '/"Apple Development:/ { print $2 }'); do
+  security find-certificate -a -c "Apple Development" -Z -p |
+    awk -v id="$candidate" '/^SHA-1 hash:/ { found = ($3 == id) } found && /BEGIN/ { on = 1 } on { print } /END/ { on = 0 }' >"$CERT"
+  result="$(security verify-cert -c "$CERT" -p codeSign -R ocsp 2>&1 || true)"
+  [[ "$result" == *CERT_REVOKED* ]] || { IDENTITY="$candidate"; break; }
+done
+[ -n "$IDENTITY" ] || skip "không có chứng chỉ Apple Development dùng được (chưa có hoặc đã bị thu hồi). Tạo ở Xcode → Settings → Accounts → Manage Certificates; đã tạo rồi thì cài thêm https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
+TEAM="$(openssl x509 -in "$CERT" -noout -subject -nameopt sep_multiline | sed -n 's/^ *OU=//p')"
 [ -n "$TEAM" ] || skip "không đọc được mã nhóm trong chứng chỉ."
 GROUP="$TEAM.local.my-tools"
 

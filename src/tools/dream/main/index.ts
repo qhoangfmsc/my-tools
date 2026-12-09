@@ -12,7 +12,7 @@ import { dreams, images, newPart, partOf, sounds } from './repository'
 const id = z.string().uuid()
 // Nhân vật tự tạo không có phần phụ kiện kỳ ảo.
 const ownLook = lookSchema.transform((look) => ({ ...look, extra: 'khong' as const }))
-const role = z.object({ id: z.string().regex(/^nv-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook })
+const role = z.object({ id: z.string().regex(/^nv-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook, art: z.string().max(LIMITS.art).optional(), about: z.string().max(LIMITS.about).optional() })
 const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS), sound: z.boolean(), files: z.array(z.object({ id, name: z.string().max(120) })).max(LIMITS.files) })
 const audioRef = z.string().regex(/^(file:[0-9a-f-]{36}|[a-z-]{2,20})$/)
 const panelAudio = z.object({ music: audioRef.optional(), sounds: z.array(audioRef).max(LIMITS.panelSounds).optional(), hold: z.number().min(LIMITS.holdMin).max(LIMITS.holdMax).optional() }).strict()
@@ -114,6 +114,15 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     }
   })
   handle('parts:cancel', [], () => artist.cancel())
+  handle('characters:portrait', [z.string().max(LIMITS.imageChars), z.string().trim().max(LIMITS.note)], async (image, note) => {
+    tool.assertNotUpdating()
+    tool.setActivity('processing')
+    try {
+      return await artist.portrait(image, note, store.current.model)
+    } finally {
+      tool.setActivity('idle')
+    }
+  })
 
   handle('images:add', [id, id, z.string().max(LIMITS.imageChars)], async (dreamId, partId, data) => {
     const imageId = await images.save(data)

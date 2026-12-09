@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseUsage } from '../src/core/shared/claude-usage'
 import { burstOut, faceBox, placeBubbles } from '../src/tools/dream/shared/bubbles'
 import { LAYOUTS, layoutFor } from '../src/tools/dream/shared/layouts'
-import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot } from '../src/tools/dream/shared/story'
+import { library, lookSchema, mergeCast, parsePortrait, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot } from '../src/tools/dream/shared/story'
 import { paperChoices, pagePapers } from '../src/tools/dream/shared/paper'
 import { applyRange, markersOf, segments } from '../src/tools/dream/shared/ranges'
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs, soundsOf } from '../src/tools/dream/shared/sound'
@@ -219,5 +219,27 @@ describe('gắn thẻ nhân vật và vẽ lại vài khung', () => {
   it('nhân vật lưu từ trước chưa có râu, kính thì mặc định không có', () => {
     const { beard: _, glasses: __, beardColor: ___, glassesColor: ____, blush: _____, ...old } = DEFAULT_LOOK
     expect(lookSchema.parse(old)).toEqual(DEFAULT_LOOK)
+  })
+})
+
+describe('nhân vật vẽ từ ảnh', () => {
+  const reply = (svg: string) => JSON.stringify({ moTa: 'Mèo mun', svg })
+
+  it('nhận hình có nét vẽ, bỏ kết quả rỗng hoặc chỉ có thẻ cấm', () => {
+    expect(parsePortrait(reply("<circle r='9'/>"))).toEqual({ art: "<circle r='9'/>", about: 'Mèo mun' })
+    expect(() => parsePortrait(reply('<script>alert(1)</script>'))).toThrow('sai định dạng')
+  })
+
+  it('giữ bản vẽ riêng theo dáng của từng khung', () => {
+    const story = parseStory(JSON.stringify({ pages: [{ panels: [{ actors: [{ who: 'nv-meo', pose: 'chay', art: "<circle r='9'/>" }] }] }] }))
+    expect(story.pages[0]!.panels[0]!.actors[0]!.art).toBe("<circle r='9'/>")
+  })
+})
+
+describe('diễn tự do', () => {
+  it('nhận tay chân tự đặt và chuyển động, bỏ giá trị hỏng mà vẫn giữ nhân vật', () => {
+    const arms = [[[-30, -100], [-40, -130]], [[30, -100], [40, -130]]]
+    const story = parseStory(JSON.stringify({ pages: [{ panels: [{ actors: [{ who: 'toi', arms, legs: [[1]], spin: 9999, move: 'lan', act: 'gat-dau' }] }] }] }))
+    expect(story.pages[0]!.panels[0]!.actors[0]).toMatchObject({ who: 'toi', arms, move: 'lan', act: 'gat-dau', legs: undefined, spin: undefined })
   })
 })

@@ -11,7 +11,8 @@ const walk = (dir: string): string[] =>
     return statSync(join(root, path)).isDirectory() ? walk(path) : [path]
   })
 
-const tools = readdirSync(join(root, 'src/tools')).filter((name) => statSync(join(root, 'src/tools', name)).isDirectory())
+// Thư mục rỗng còn sót lại (git không theo dõi) thì không tính là app.
+const tools = readdirSync(join(root, 'src/tools')).filter((name) => statSync(join(root, 'src/tools', name)).isDirectory() && walk(`src/tools/${name}`).length > 0)
 const sources = walk('src/tools').filter((file) => /\.tsx?$/.test(file))
 
 /** Chỗ mượn chéo đã chấp nhận: nhân vật Globe của app Nhân vật được app Tiếng Anh dùng lại. */

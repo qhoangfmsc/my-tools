@@ -1,6 +1,6 @@
 import type { UsageWindow } from '../../../core/shared/claude-usage'
 import type { FrameRef } from './story'
-import type { Dream, PanelAudio, Settings } from './types'
+import type { Dream, PanelAudio, Portrait, Settings } from './types'
 
 export interface DrawProgress { partId: string; panels: number }
 
@@ -22,6 +22,8 @@ export interface DreamApi {
     draw(dreamId: string, partId: string, fix: string, frames: FrameRef[]): Promise<Dream>
     cancel(): Promise<void>
   }
+  /** Vẽ nhân vật theo ảnh (JPEG base64); chưa lưu gì. Dừng bằng `parts.cancel`. */
+  portrait(image: string, note: string): Promise<Portrait>
   images: {
     /** `data` là JPEG dạng base64. */
     add(dreamId: string, partId: string, data: string): Promise<Dream>

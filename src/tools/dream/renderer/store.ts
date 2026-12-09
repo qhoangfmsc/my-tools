@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { reportError } from '../../../core/renderer/store'
 import type { FrameRef } from '../shared/story'
-import { DEFAULT_SETTINGS, type Dream, type Settings } from '../shared/types'
+import { DEFAULT_SETTINGS, ME, type Dream, type Portrait, type Settings } from '../shared/types'
 import { api } from './api'
 import { shrink } from './images'
 
@@ -9,16 +9,28 @@ import { shrink } from './images'
 export interface Draft { kind: 'music' | 'paper'; from: number; to: number; value: string; was?: { from: number; to: number } }
 
 interface Store {
+  /** Nhân vật đang chọn ở tab Nhân vật. */
+  person: string
+  pickPerson(id: string): void
+  /** Popup vẽ nhân vật từ ảnh; `result` có khi đã vẽ xong và chờ lưu. */
+  portrait: { image: string; busy: boolean; result?: Portrait } | null
+  openPortrait(file: File): Promise<void>
+  drawPortrait(note: string): Promise<void>
+  closePortrait(): void
+  savePortrait(name: string): Promise<void>
   dreams: Dream[]
   settings: Settings
   dreamId: string | null
   query: string
-  tab: 'dreams' | 'people'
+  tab: 'dreams' | 'people' | 'poses'
   /** Chỗ bắt đầu xem (phần và trang trong phần); null là không mở truyện. */
   reading: { partId: string; page: number } | null
   /** Popup chọn đoạn đang mở; null là không mở. */
   picking: Draft | null
   setPicking(picking: Draft | null): void
+  /** Ảnh tham chiếu đang mở trong popup. */
+  viewing: { partId: string; imageId: string } | null
+  setViewing(viewing: Store['viewing']): void
   /** Phần đang được vẽ và số khung Claude đã viết tới. */
   drawing: { partId: string; panels: number } | null
   /** Tăng sau mỗi lần vẽ để đọc lại mức dùng Claude. */
@@ -42,17 +54,58 @@ interface Store {
 }
 
 export const useDream = create<Store>((set, get) => ({
-  dreams: [], settings: DEFAULT_SETTINGS, dreamId: null, query: '', tab: 'dreams', reading: null, picking: null, drawing: null, usageVersion: 0,
+  person: ME,
+  portrait: null,
+  pickPerson: (person) => set({ person }),
+  async openPortrait(file) {
+    try {
+      set({ portrait: { image: await shrink(file), busy: false } })
+    } catch (error) {
+      reportError(error)
+    }
+  },
+  async drawPortrait(note) {
+    const { portrait, drawing } = get()
+    if (!portrait || drawing) return
+    const { image } = portrait
+    // Đánh dấu đang vẽ để các nút vẽ truyện khóa lại.
+    set({ drawing: { partId: 'portrait', panels: 0 }, portrait: { ...portrait, busy: true } })
+    try {
+      const result = await api.portrait(image, note)
+      if (get().portrait?.image === image) set({ portrait: { image, busy: false, result } })
+    } catch (error) {
+      if (!(error as Error).message.includes('Đã hủy')) reportError(error)
+      if (get().portrait?.image === image) set({ portrait: { ...portrait, busy: false } })
+    } finally {
+      set((s) => ({ drawing: null, usageVersion: s.usageVersion + 1 }))
+    }
+  },
+  closePortrait() {
+    if (get().portrait?.busy) void api.parts.cancel()
+    set({ portrait: null })
+  },
+  async savePortrait(name) {
+    const { portrait, settings, saveSettings } = get()
+    if (!portrait?.result) return
+    const id = `nv-${crypto.randomUUID().slice(0, 8)}`
+    set({ portrait: null, person: id })
+    await saveSettings({ others: [...settings.others, { id, name: name.trim() || `Nhân vật ${settings.others.length + 1}`, look: DEFAULT_SETTINGS.me, ...portrait.result }] })
+  },
+  dreams: [], settings: DEFAULT_SETTINGS, dreamId: null, query: '', tab: 'dreams', reading: null, picking: null, viewing: null, drawing: null, usageVersion: 0,
   setPicking: (picking) => set({ picking }),
+  setViewing: (viewing) => set({ viewing }),
   async init() {
     api.onProgress(({ partId, panels }) => get().drawing?.partId === partId && set({ drawing: { partId, panels } }))
     const [dreams, settings] = await Promise.all([api.dreams.list(), api.settings.get()])
     set({ dreams, settings })
   },
-  select: (dreamId) => set({ dreamId, reading: null, picking: null }),
+  select: (dreamId) => set({ dreamId, reading: null, picking: null, viewing: null }),
   setQuery: (query) => set({ query }),
   read: (partId, page = 0) => set({ reading: partId ? { partId, page } : null, picking: null }),
-  openTab: (tab) => set({ tab, reading: null, picking: null }),
+  openTab: (tab) => {
+    get().closePortrait()
+    set({ tab, reading: null, picking: null, viewing: null })
+  },
   async create() {
     try {
       const dream = await api.dreams.create()

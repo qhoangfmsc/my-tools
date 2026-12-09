@@ -20,8 +20,16 @@ export const EXTRAS = ['khong', 'kinh', 'non', 'sung', 'tai-meo', 'canh'] as con
 export const BEARDS = ['khong', 'lun-phun', 'ria', 'de', 'quai-non', 'dai'] as const
 export const GLASSES = ['khong', 'bo-goc', 'tron', 'vuong', 'mat-meo', 'ram'] as const
 export const BLUSHES = ['co', 'khong'] as const
-export const POSES = ['dung', 'ngoi', 'nam', 'chay', 'bay', 'nga', 'chi', 'vay-tay'] as const
-export const FACES = ['binh-thuong', 'vui', 'so', 'buon', 'gian', 'ngac-nhien', 'nham', 'dau', 'khoc', 'ngau'] as const
+export const POSES = ['dung', 'ngoi', 'nam', 'chay', 'bay', 'nga', 'chi', 'vay-tay', 'nhay', 'quy', 'lan', 'om-dau', 'gio-tay', 'nhay-mua',
+  'len-lut', 'chay-nhanh', 'dang-tay', 'voi-tay', 'ngoi-bet', 'nam-sap', 'suy-nghi', 'che-mat', 'chong-nanh', 'khoanh-tay', 'cui-chao', 'da', 'dam', 'om', 'tu-choi', 'nhon-chan', 'quyet-tam', 'ngoi-thien', 'guc-nga', 'that-vong', 'gong-suc', 'nghieng-dau'] as const
+export const FACES = ['binh-thuong', 'vui', 'so', 'buon', 'gian', 'ngac-nhien', 'nham', 'dau', 'khoc', 'ngau', 'cuoi-lon', 'khoc-to', 'choang', 'yeu', 'xau-ho', 'buon-ngu', 'nhay-mat', 'le-luoi', 'nghi-ngo', 'do', 'long-lanh', 'gian-xao',
+  'meme-dieu', 'meme-cuoi-khay', 'meme-che', 'meme-kho-hieu', 'meme-ngao', 'tuc-dien', 'cam-thu', 'khinh-bi', 'hung-huc', 'chan-nan', 'nghien-rang'] as const
+/** Dáng động: từng bộ phận cử động vài nhịp rồi nghỉ, lặp lại. Tách khỏi dáng tĩnh `POSES`. */
+export const ACTS = ['noi-chuyen', 'bam-dien-thoai', 'gat-dau', 'lac-dau', 'ngo-quanh', 'ngu-gat', 'vay-chao', 'vo-tay', 'nhun-vai', 'cuoi-rung', 'nhay-mung', 'giam-chan', 'dam-lien-tuc', 'lac-hong', 'tho-dai'] as const
+/** Chuyển động lặp của cả người khi khung đang hiện. */
+export const MOVES = ['yen', 'nhay', 'lan', 'run', 'lac', 'chay', 'bay'] as const
+/** [khớp giữa, đầu chi] của bên trái và bên phải, trên nhân vật cao 200. */
+export type Limbs = [[[number, number], [number, number]], [[number, number], [number, number]]]
 export const BUBBLES = ['noi', 'het', 'nghi', 'thi-tham'] as const
 export const EFFECTS = ['khong', 'rung', 'zoom', 'mua', 'tuyet', 'toc-do', 'chop', 'toi', 'mo'] as const
 /** Không khí của khung, quyết định nhạc nền. */
@@ -66,8 +74,29 @@ export const DEFAULT_LOOK: Look = {
 /** Nhân vật của người kể: luôn có, không xóa được. */
 export const ME = 'toi'
 
-export interface Role { id: string; name: string; look: Look }
-export interface Actor { who: string; x: number; y: number; h: number; pose: (typeof POSES)[number]; face: (typeof FACES)[number]; flip: boolean; out?: boolean }
+export interface Role {
+  id: string
+  name: string
+  look: Look
+  /** Nhân vật vẽ từ ảnh: hình SVG vẽ sẵn thay cho `look`, không chỉnh được. */
+  art?: string
+  /** Mô tả ngắn của nhân vật vẽ từ ảnh, để người vẽ truyện biết nó là gì. */
+  about?: string
+}
+/** Hình một nhân vật Claude vừa vẽ từ ảnh. */
+export interface Portrait { art: string; about: string }
+export interface Actor { who: string; x: number; y: number; h: number; pose: (typeof POSES)[number]; face: (typeof FACES)[number]; flip: boolean; out?: boolean
+  /** Đặt tay chân tùy ý thay cho dáng có sẵn: [khuỷu, bàn tay] và [đầu gối, cổ chân]. */
+  arms?: Limbs
+  legs?: Limbs
+  /** Xoay cả người, độ. */
+  spin?: number
+  move?: (typeof MOVES)[number]
+  /** Dáng động; có thì thay cho tay chân của `pose`. */
+  act?: (typeof ACTS)[number]
+  /** Chỉ cho nhân vật vẽ từ ảnh: hình vẽ lại theo đúng dáng và nét mặt của khung này. */
+  art?: string
+}
 export interface Line { who: string; text: string; x: number; y: number; kind?: (typeof BUBBLES)[number] }
 /** Chữ tượng thanh to, kiểu "RẦM!", "THÌNH THỊCH". */
 export interface Sfx { text: string; x: number; y: number; size: number; angle: number; color: string }
@@ -145,4 +174,4 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { me: DEFAULT_LOOK, others: [], model: 'sonnet', sound: true, files: [] }
 
-export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, redraw: 24, holdMin: 1, holdMax: 60 }
+export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, art: 30_000, about: 200, redraw: 24, holdMin: 1, holdMax: 60 }

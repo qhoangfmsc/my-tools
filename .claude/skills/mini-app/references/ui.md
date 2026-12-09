@@ -30,6 +30,7 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 | `IconButton.tsx` | nút chỉ có icon | `tip={{ title, hint, keys }}`, `toggle`, `active` |
 | `Tooltip.tsx` | gợi ý khi rê chuột | tự né mép màn hình (`fit.ts`) |
 | `Action.tsx` | nút cho việc chậm | `busy` thì xoay và khoá |
+| `Switch.tsx` | công tắc gạt Bật/Tắt, Có/Không | lớp mặc định `.switch`; `className` để đổi kiểu (mẫu: Vườn cây) |
 | `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; `width` để rộng hơn; khung cha `relative`; Esc xử lý ở `escape()` |
 | `UsagePanel.tsx` | xem app tốn CPU/GPU/RAM | xem `effects.md` |
 | `AutoIcon.tsx` | icon bật/tắt chế độ tự động | |

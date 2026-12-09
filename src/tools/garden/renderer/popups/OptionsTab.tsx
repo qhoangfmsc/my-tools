@@ -1,5 +1,6 @@
 /** Ngăn "Tuỳ chỉnh": thông báo, độ mượt, nhạc nền, hướng dẫn widget macOS. */
 import type { ReactNode } from 'react'
+import { Switch } from '../../../../core/renderer/components/ui/Switch'
 import { FPS_CHOICES } from '../../shared/options'
 import { TRACKS } from '../Music'
 import { useGarden } from '../store'
@@ -7,14 +8,14 @@ import { MacWidgetGuide } from './MacWidgetGuide'
 
 const Card = ({ children }: { children: ReactNode }) => <div className="mb-2 rounded-2xl bg-white px-3 py-2.5 text-[12px] shadow-sm">{children}</div>
 
-function Switch({ title, hint, checked, onChange }: { title: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
+function SwitchRow({ title, hint, checked, onChange }: { title: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3">
       <span>
         <span className="block font-bold">{title}</span>
         {hint && <span className="block text-[11px] text-neutral-400">{hint}</span>}
       </span>
-      <input type="checkbox" role="switch" checked={checked} className="garden-switch" onChange={(e) => onChange(e.target.checked)} />
+      <Switch className="garden-switch" checked={checked} onChange={onChange} />
     </label>
   )
 }
@@ -25,7 +26,7 @@ export function OptionsTab() {
   return (
     <>
       <Card>
-        <Switch title="Thông báo" hint="Nhắc tưới cây, ghé thăm, điểm danh" checked={options.notify} onChange={(notify) => void change({ notify })} />
+        <SwitchRow title="Thông báo" hint="Nhắc tưới cây, ghé thăm, điểm danh" checked={options.notify} onChange={(notify) => void change({ notify })} />
       </Card>
       <Card>
         <p className="font-bold">Độ mượt (FPS)</p>
@@ -37,7 +38,7 @@ export function OptionsTab() {
         <p className="text-[11px] text-neutral-400">Càng cao càng mượt và càng tốn máy. Xem ở ngăn “Máy”.</p>
       </Card>
       <Card>
-        <Switch title="Nhạc nền" hint={TRACKS.length ? undefined : 'Chưa có bài nhạc nào'} checked={options.music && TRACKS.length > 0} onChange={(music) => void change({ music })} />
+        <SwitchRow title="Nhạc nền" hint={TRACKS.length ? undefined : 'Chưa có bài nhạc nào'} checked={options.music && TRACKS.length > 0} onChange={(music) => void change({ music })} />
         {TRACKS.length > 1 && (
           <select aria-label="Bài nhạc" className="field mt-2 w-full" value={track} onChange={(e) => void change({ track: e.target.value })}>
             <option value="">Tất cả bài</option>

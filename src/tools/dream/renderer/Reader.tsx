@@ -14,9 +14,11 @@ import { MusicDialog } from './MusicDialog'
 import { PaperDialog } from './PaperDialog'
 import { Soundscape } from './soundscape'
 import { useDream } from './store'
+import { useSmooth } from './useSmooth'
 
 /** Đọc truyện: bấm vào trang để hiện khung tiếp theo, hết trang thì lật. */
 export function Reader({ dream, from }: { dream: Dream; from: { partId: string; page: number } }) {
+  useSmooth()
   const close = useDream((s) => s.read)
   const pages = useMemo(() => dream.parts.flatMap((part) => part.pages.map((page, i) => ({ page, index: i, partId: part.id, cast: part.looks, key: `${part.id}-${i}` }))), [dream])
   // Mở ở đúng trang được chọn; vẫn lật lui lật tới được cả truyện.
@@ -124,7 +126,7 @@ export function Reader({ dream, from }: { dream: Dream; from: { partId: string; 
   if (!current) return null
   const comic = (
     <button type="button" className={`min-h-0 min-w-0 flex-1 ${showing && !moved ? 'cursor-none' : 'cursor-pointer'}`} aria-label="Khung tiếp theo" onClick={next}>
-      <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} paper={papers[frame]} className="dm-turn mx-auto h-full w-full" />
+      <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} paper={papers[frame]} live className="dm-turn mx-auto h-full w-full" />
     </button>
   )
   return (

@@ -61,6 +61,9 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
   .btn-soft { @apply bg-leaf-soft text-leaf; }
   .chip { @apply cursor-pointer rounded-full border border-black/10 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-500; }
   .chip-on { @apply border-brand/30 bg-blush text-brand; }
+  .switch { @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-neutral-300 transition-colors checked:bg-brand; }
+  .switch::before { content: ''; @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-md transition-transform; }
+  .switch:checked::before { @apply translate-x-5; }
   .panel { @apply space-y-2 rounded-[20px] bg-petal p-3; }
 
   .tip {

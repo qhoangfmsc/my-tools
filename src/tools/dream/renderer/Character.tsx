@@ -2,7 +2,9 @@
  * Nhân vật chibi: cao 200 đơn vị, gốc ở giữa hai bàn chân. Tô kiểu hoạt hình: màu nền, mảng tối, ánh sáng,
  * viền mảnh. Tay chân dựng từ các khớp nên đổi dáng không cần vẽ lại.
  */
-import type { Actor, Look } from '../shared/types'
+import { useId, useMemo, type ReactNode } from 'react'
+import { cleanSvg } from '../shared/svg'
+import type { Actor, Limbs, Look, Role } from '../shared/types'
 
 type P = [number, number]
 type Pose = Actor['pose']
@@ -43,7 +45,35 @@ const ARMS: Record<Pose, [[P, P], [P, P]]> = {
   bay: [[[-36, -98], [-55, -112]], [[36, -98], [55, -112]]],
   nga: [[[-33, -112], [-44, -134]], [[37, -94], [56, -106]]],
   chi: [[[-27, -80], [-28, -60]], [[38, -101], [58, -119]]],
-  'vay-tay': [[[-27, -80], [-28, -60]], [[39, -92], [43, -119]]]
+  'vay-tay': [[[-27, -80], [-28, -60]], [[39, -92], [43, -119]]],
+  nhay: [[[-34, -108], [-40, -132]], [[34, -108], [40, -132]]],
+  quy: [[[-24, -76], [-10, -66]], [[24, -76], [10, -66]]],
+  lan: [[[-30, -78], [-12, -56]], [[30, -78], [12, -56]]],
+  'om-dau': [[[-44, -106], [-36, -138]], [[44, -106], [36, -138]]],
+  'gio-tay': [[[-30, -114], [-42, -138]], [[30, -114], [42, -138]]],
+  'nhay-mua': [[[-37, -90], [-46, -114]], [[35, -80], [52, -70]]],
+  'len-lut': [[[-6, -76], [14, -88]], [[34, -80], [46, -94]]],
+  'chay-nhanh': [[[-36, -88], [-56, -78]], [[-12, -80], [-34, -66]]],
+  'dang-tay': [[[-37, -97], [-60, -98]], [[37, -97], [60, -98]]],
+  'voi-tay': [[[-36, -84], [-48, -70]], [[38, -112], [60, -132]]],
+  'ngoi-bet': [[[-30, -76], [-38, -56]], [[30, -76], [38, -56]]],
+  'nam-sap': [[[-34, -108], [-26, -132]], [[34, -108], [26, -132]]],
+  'suy-nghi': [[[-6, -74], [18, -78]], [[28, -82], [14, -105]]],
+  'che-mat': [[[-34, -92], [-17, -126]], [[34, -92], [17, -126]]],
+  'chong-nanh': [[[-36, -80], [-18, -66]], [[36, -80], [18, -66]]],
+  'khoanh-tay': [[[-26, -76], [6, -80]], [[26, -76], [-6, -84]]],
+  'cui-chao': [[[-22, -76], [-10, -58]], [[22, -76], [10, -58]]],
+  da: [[[-38, -94], [-54, -86]], [[32, -108], [44, -126]]],
+  dam: [[[-28, -86], [-12, -98]], [[38, -98], [62, -98]]],
+  om: [[[6, -82], [34, -88]], [[36, -86], [54, -102]]],
+  'tu-choi': [[[-27, -80], [-28, -60]], [[24, -74], [46, -104]]],
+  'nhon-chan': [[[-24, -74], [-20, -56]], [[24, -74], [20, -56]]],
+  'quyet-tam': [[[-36, -80], [-18, -66]], [[42, -88], [52, -114]]],
+  'ngoi-thien': [[[-32, -76], [-34, -54]], [[32, -76], [34, -54]]],
+  'guc-nga': [[[-6, -70], [8, -46]], [[32, -72], [38, -48]]],
+  'that-vong': [[[-20, -74], [-14, -52]], [[24, -74], [20, -52]]],
+  'gong-suc': [[[-40, -82], [-36, -108]], [[40, -82], [36, -108]]],
+  'nghieng-dau': [[[-27, -80], [-28, -60]], [[27, -80], [28, -60]]]
 }
 /** [đầu gối, cổ chân] của chân trái và chân phải. */
 const STAND: [[P, P], [P, P]] = [[[-11, -35], [-13, -10]], [[11, -35], [13, -10]]]
@@ -52,10 +82,103 @@ const LEGS: Record<Pose, [[P, P], [P, P]]> = {
   ngoi: [[[-29, -43], [-27, -12]], [[29, -43], [27, -12]]],
   chay: [[[-27, -40], [-47, -31]], [[21, -37], [19, -10]]],
   bay: [[[-15, -35], [-30, -20]], [[8, -35], [-3, -13]]],
-  nga: [[[-22, -39], [-33, -19]], [[26, -45], [33, -20]]]
+  nga: [[[-22, -39], [-33, -19]], [[26, -45], [33, -20]]],
+  nhay: [[[-26, -42], [-18, -22]], [[26, -42], [18, -22]]],
+  quy: [[[6, -32], [-22, -30]], [[22, -33], [-4, -27]]],
+  lan: [[[-27, -60], [-14, -36]], [[27, -60], [14, -36]]],
+  'om-dau': STAND, 'gio-tay': STAND,
+  'nhay-mua': [[[-12, -35], [-14, -10]], [[32, -50], [46, -34]]],
+  'len-lut': [[[-6, -36], [-26, -16]], [[32, -46], [28, -20]]],
+  'chay-nhanh': [[[-32, -50], [-58, -48]], [[34, -48], [30, -20]]],
+  'dang-tay': STAND, 'voi-tay': STAND, 'suy-nghi': STAND, 'che-mat': STAND, 'chong-nanh': STAND, 'khoanh-tay': STAND, 'cui-chao': STAND, om: STAND, 'tu-choi': STAND,
+  'ngoi-bet': [[[-30, -50], [-52, -36]], [[30, -50], [52, -36]]],
+  'nam-sap': [[[-12, -35], [-16, -10]], [[20, -38], [34, -58]]],
+  da: [[[-10, -35], [-14, -10]], [[34, -56], [60, -62]]],
+  dam: [[[-22, -36], [-32, -10]], [[24, -38], [28, -10]]],
+  'nhon-chan': [[[-8, -36], [-7, -12]], [[8, -36], [7, -12]]],
+  'quyet-tam': [[[-20, -36], [-26, -10]], [[20, -36], [26, -10]]],
+  'ngoi-thien': [[[-36, -44], [-6, -36]], [[36, -44], [6, -36]]],
+  'guc-nga': [[[4, -26], [-26, -22]], [[18, -28], [-10, -20]]],
+  'that-vong': [[[-6, -35], [-12, -10]], [[8, -35], [12, -10]]],
+  'gong-suc': [[[-28, -38], [-30, -10]], [[28, -38], [30, -10]]],
+  'nghieng-dau': STAND
+}
+/**
+ * Hướng mặt của dáng: [ngang, dọc] ngũ quan lệch đi. Ngang dương là quay về phía đang đi (bên phải, "flip" thì
+ * thành trái), âm là ngoảnh đi; dọc dương là cúi, âm là ngước.
+ */
+const GAZE: Partial<Record<Pose, [number, number]>> = {
+  chay: [11, 0], 'chay-nhanh': [13, 2], bay: [10, -3], 'len-lut': [12, 3], dam: [11, 0], da: [10, 0], chi: [9, -3], 'voi-tay': [10, -6], om: [10, 1],
+  'cui-chao': [8, 9], 'that-vong': [6, 10], 'guc-nga': [8, 11], 'tu-choi': [-9, 0], 'suy-nghi': [-6, -5], 'quyet-tam': [7, -2], 'nhay-mua': [-7, 0]
+}
+/** Vệt gió phía sau lưng khi chạy. */
+const WIND: Partial<Record<Pose, string>> = { chay: 'M-62 -92h18M-70 -62h24', 'chay-nhanh': 'M-92 -118h34M-100 -88h44M-96 -56h36M-80 -26h22' }
+
+/** Tay chân của từng dáng động; phần cử động nằm trong dream.css. */
+const ACT_LIMBS: Partial<Record<NonNullable<Actor['act']>, { pose?: Pose; arms?: Limbs }>> = {
+  'noi-chuyen': { arms: [[[-27, -80], [-28, -60]], [[34, -78], [46, -94]]] },
+  'bam-dien-thoai': { arms: [[[-27, -76], [-8, -80]], [[27, -76], [8, -80]]] },
+  'vay-chao': { pose: 'vay-tay' },
+  'vo-tay': { arms: [[[-26, -78], [-5, -86]], [[26, -78], [5, -86]]] },
+  'nhun-vai': { arms: [[[-30, -78], [-48, -86]], [[30, -78], [48, -86]]] },
+  'cuoi-rung': { arms: [[[-31, -76], [-8, -72]], [[31, -76], [8, -72]]] },
+  'nhay-mung': { pose: 'gio-tay' },
+  'giam-chan': { pose: 'chong-nanh' },
+  'dam-lien-tuc': { pose: 'dam' },
+  'lac-hong': { pose: 'chong-nanh' }
+}
+
+/** Ngôi sao va chạm, dùng cho cú đấm và cú giậm. */
+const BANG = 'M0 -17L4 -6L15 -10L8 0L17 7L5 7L3 18L-3 7L-14 12L-8 1L-17 -6L-5 -6Z'
+const puff = (x: number, s: number) => <path d={`M${x} 2q${s * 4} -14 ${s * 14} -7q${s * 12} -4 ${s * 10} 9z`} />
+
+/** Chi tiết nhỏ đi kèm vài dáng động. Chỉ dùng hình, không dùng chữ, vì nhân vật có thể bị lật ngang. */
+const FX: Partial<Record<NonNullable<Actor['act']>, ReactNode>> = {
+  'noi-chuyen': <path className="dm-fx" d="M42 -122l12 -5M44 -111h14M42 -100l12 5" fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" />,
+  'cuoi-rung': <path className="dm-fx" d="M-52 -168q-9 8 -7 20M-64 -176q-14 14 -11 34M52 -168q9 8 7 20M64 -176q14 14 11 34" fill="none" stroke={INK} strokeWidth={2.8} strokeLinecap="round" />,
+  'giam-chan': (
+    <g className="dm-fx">
+      <g fill="#e9e2d6" {...line}>{puff(24, 1)}{puff(2, -1)}</g>
+      <path d={BANG} transform="translate(46 -16) scale(0.8)" fill="#ffd23f" {...line} />
+      <path d="M-38 8l-12 3M38 10l16 4M14 8l3 9" fill="none" {...line} strokeWidth={2.6} />
+    </g>
+  ),
+  'dam-lien-tuc': (
+    <g className="dm-fx">
+      <path d={BANG} transform="translate(84 -96)" fill="#ffd23f" {...line} />
+      <path d={BANG} transform="translate(72 -124) scale(0.5)" fill="#ff8a3d" {...line} />
+      <path d="M24 -112h30M18 -80h34M70 -70l10 8" fill="none" {...line} strokeWidth={2.8} />
+    </g>
+  ),
+  'lac-hong': (
+    <g className="dm-fx" fill={INK} stroke={INK} strokeWidth={2.4} strokeLinecap="round">
+      <path d="M-66 -150v-22l14 -4v20" fill="none" />
+      <ellipse cx={-70} cy={-149} rx={5} ry={4} /><ellipse cx={-56} cy={-155} rx={5} ry={4} />
+      <path d="M64 -128v-24q9 3 9 12" fill="none" />
+      <ellipse cx={60} cy={-127} rx={5} ry={4} />
+    </g>
+  ),
+  'tho-dai': <path className="dm-fx" d="M36 -108q4 -9 13 -5q6 -9 15 -2q12 -2 11 8q-2 9 -13 7q-8 7 -16 0q-12 3 -10 -8z" fill="#fff" {...line} />
+}
+
+/** Đầu cúi xuống bao nhiêu ở các dáng ủ rũ. */
+const DROOP: Partial<Record<Pose, string>> = { 'guc-nga': 'translate(4 10) rotate(18 0 -105)', 'that-vong': 'translate(2 7) rotate(11 0 -105)', 'nghieng-dau': 'rotate(17 0 -105)' }
+/** Dáng có tay đưa lên trước mặt: tay đó vẽ lại sau đầu để không bị đầu che. */
+const OVER: Partial<Record<Pose, (-1 | 1)[]>> = { 'che-mat': [-1, 1], 'suy-nghi': [1], 'om-dau': [-1, 1], 'tu-choi': [1] }
+/** Kéo khớp về trong tầm với, để tay chân tự đặt không dài ngoằng. */
+const reach = (from: P, to: P, max: number): P => {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1])
+  return length <= max ? to : between(from, to, max / length)
+}
+const fit = ([[a, b], [c, d]]: Limbs, x: number, y: number, max: number): Limbs => {
+  const limb = (root: P, mid: P, end: P): [P, P] => {
+    const joint = reach(root, mid, max)
+    return [joint, reach(joint, end, max)]
+  }
+  return [limb([-x, y], a, b), limb([x, y], c, d)]
 }
 /** Xoay cả người quanh giữa thân; "nam" đặt giữa thân đúng vào (x, y). */
-const TILT: Partial<Record<Pose, string>> = { ngoi: 'translate(0 14)', nam: 'rotate(-90) translate(0 88)', chay: 'rotate(11 0 -55)', bay: 'rotate(15 0 -90)', nga: 'rotate(140 0 -95)' }
+const TILT: Partial<Record<Pose, string>> = { ngoi: 'translate(0 14)', quy: 'translate(0 20)', 'len-lut': 'translate(0 8) rotate(12 0 -40)', 'chay-nhanh': 'rotate(24 0 -55)', 'ngoi-bet': 'translate(0 30)', 'nam-sap': 'rotate(90) translate(0 88)', 'cui-chao': 'rotate(26 0 -60)', 'voi-tay': 'rotate(10 0 -10)', om: 'rotate(6 0 -30)', da: 'rotate(-12 0 -40)', dam: 'rotate(7 0 -50)', 'nhon-chan': 'translate(0 -9)', 'ngoi-thien': 'translate(0 28)', 'guc-nga': 'translate(0 22) rotate(28 0 -30)', 'that-vong': 'rotate(8 0 -20)', lan: 'rotate(100 0 -75)', nhay: 'translate(0 -16)', 'nhay-mua': 'rotate(-8 0 -55)', nam: 'rotate(-90) translate(0 88)', chay: 'rotate(11 0 -55)', bay: 'rotate(15 0 -90)', nga: 'rotate(140 0 -95)' }
 
 const LONG_SLEEVE: Look['top'][] = ['khoac', 'hoodie', 'ao-choang', 'so-mi', 'han-quoc', 'vest', 'the-thao', 'cardigan']
 /** Đồ mặc váy: để chân trần, đi giày bệt. */
@@ -182,8 +305,8 @@ const EYE_FORM: Record<Look['eyeShape'], [number, number, number]> = { tron: [1,
 function Eye({ x, face, look }: { x: number; face: Actor['face']; look: Look }) {
   const color = look.eyes
   const [sx, sy, slant] = EYE_FORM[look.eyeShape] ?? EYE_FORM.tron
-  const small = face === 'so' || face === 'ngac-nhien'
-  const narrow = face === 'ngau' || face === 'gian'
+  const small = face === 'so' || face === 'ngac-nhien' || face === 'tuc-dien' || face === 'cam-thu'
+  const narrow = face === 'ngau' || face === 'gian' || face === 'cam-thu' || face === 'nghien-rang'
   const s = x < 0 ? -1 : 1
   const ry = narrow ? 6.5 : small ? 11 : 10
   return (
@@ -212,7 +335,27 @@ const BROWS: Record<Actor['face'], string> = {
   ngau: 'M-27 -150L-8 -145M27 -152L8 -147',
   'ngac-nhien': 'M-25 -155Q-17 -162 -9 -156M25 -155Q17 -162 9 -156',
   nham: 'M-25 -149Q-17 -153 -9 -150M25 -149Q17 -153 9 -150',
-  dau: 'M-26 -152L-9 -147M26 -152L9 -147'
+  dau: 'M-26 -152L-9 -147M26 -152L9 -147',
+  'cuoi-lon': 'M-25 -150Q-17 -158 -9 -153M25 -150Q17 -158 9 -153',
+  'khoc-to': 'M-26 -146L-9 -158M26 -146L9 -158',
+  choang: 'M-26 -152Q-18 -156 -9 -149M26 -149Q18 -156 9 -152',
+  yeu: 'M-25 -153Q-17 -159 -9 -154M25 -153Q17 -159 9 -154',
+  'xau-ho': 'M-26 -149L-9 -154M26 -149L9 -154',
+  'buon-ngu': 'M-25 -147Q-17 -150 -9 -148M25 -147Q17 -150 9 -148',
+  'nhay-mat': 'M-25 -150Q-17 -156 -9 -152M25 -148Q17 -150 9 -148',
+  'le-luoi': 'M-25 -150Q-17 -156 -9 -152M25 -150Q17 -156 9 -152',
+  'nghi-ngo': 'M-26 -146L-8 -147M26 -158Q17 -162 9 -153',
+  do: 'M-25 -150h16M9 -150h16',
+  'long-lanh': 'M-26 -149Q-18 -156 -9 -157M26 -149Q18 -156 9 -157',
+  'gian-xao': 'M-27 -155Q-18 -150 -8 -145M27 -155Q18 -150 8 -145',
+  // Mặt meme vẽ lông mày riêng.
+  'meme-dieu': '', 'meme-cuoi-khay': '', 'meme-che': '', 'meme-kho-hieu': '', 'meme-ngao': '',
+  'tuc-dien': 'M-30 -161L-6 -143M30 -161L6 -143',
+  'cam-thu': 'M-30 -152L-5 -141M30 -152L5 -141M-3 -150l2 7M4 -150l-2 7',
+  'khinh-bi': 'M-26 -149h17M26 -159Q17 -164 9 -154',
+  'hung-huc': 'M-29 -158L-7 -147M29 -158L7 -147',
+  'chan-nan': 'M-26 -146Q-18 -148 -9 -155M26 -146Q18 -148 9 -155',
+  'nghien-rang': 'M-28 -154L-8 -146M28 -154L8 -146'
 }
 const MOUTHS: Record<Actor['face'], string> = {
   'binh-thuong': 'M-5 -115Q0 -111 5 -115',
@@ -224,8 +367,41 @@ const MOUTHS: Record<Actor['face'], string> = {
   ngau: 'M-6 -113Q2 -112 9 -118',
   'ngac-nhien': 'M0 -119C7 -119 7 -107 0 -107C-7 -107 -7 -119 0 -119Z',
   nham: 'M-4 -113h8',
-  dau: 'M-8 -111l4 -4l4 4l4 -4l4 4'
+  dau: 'M-8 -111l4 -4l4 4l4 -4l4 4',
+  'cuoi-lon': 'M-14 -120Q0 -118 14 -120Q11 -101 0 -101Q-11 -101 -14 -120Z',
+  'khoc-to': 'M-12 -105Q-10 -121 0 -121Q10 -121 12 -105Q0 -110 -12 -105Z',
+  choang: 'M-9 -112q4.5 -6 9 0t9 0',
+  yeu: 'M-10 -118Q0 -116 10 -118Q7 -107 0 -107Q-7 -107 -10 -118Z',
+  'xau-ho': 'M-4 -113q4 -3 8 0',
+  'buon-ngu': 'M0 -116C4 -116 4 -109 0 -109C-4 -109 -4 -116 0 -116Z',
+  'nhay-mat': 'M-9 -118Q0 -106 11 -119',
+  'le-luoi': 'M-11 -117Q0 -112 11 -117',
+  'nghi-ngo': 'M-7 -112L8 -115',
+  do: 'M-8 -113h16',
+  'long-lanh': 'M-5 -112q5 -4 10 0',
+  'gian-xao': 'M-14 -121Q0 -101 14 -121Q0 -112 -14 -121Z',
+  'meme-dieu': '', 'meme-cuoi-khay': '', 'meme-che': '', 'meme-kho-hieu': '', 'meme-ngao': '',
+  'tuc-dien': 'M-14 -104Q-12 -122 0 -121Q12 -122 14 -104Q0 -111 -14 -104Z',
+  'cam-thu': 'M-12 -108Q0 -118 12 -108L9 -107Q0 -111 -9 -107Z',
+  'khinh-bi': 'M-8 -111Q2 -112 10 -118M10 -118q3 0 3 3',
+  'hung-huc': 'M-10 -117Q0 -115 10 -117Q7 -107 0 -107Q-7 -107 -10 -117Z',
+  'chan-nan': 'M-7 -108Q0 -116 7 -108',
+  'nghien-rang': 'M-12 -117H12Q13 -108 8 -108H-8Q-13 -108 -12 -117Z'
 }
+/** Mắt nhắm theo cảm xúc. */
+const SHUT: Partial<Record<Actor['face'], string>> = {
+  vui: 'M-26 -132Q-17 -143 -8 -132M8 -132Q17 -143 26 -132',
+  'cuoi-lon': 'M-26 -132Q-17 -145 -8 -132M8 -132Q17 -145 26 -132',
+  nham: 'M-26 -134Q-17 -127 -8 -134M8 -134Q17 -127 26 -134',
+  'buon-ngu': 'M-26 -133h18M8 -133h18',
+  dau: 'M-26 -140L-10 -133L-26 -127M26 -140L10 -133L26 -127',
+  'khoc-to': 'M-26 -140L-10 -133L-26 -127M26 -140L10 -133L26 -127',
+  choang: 'M-24 -140l14 14M-10 -140l-14 14M10 -140l14 14M24 -140l-14 14',
+  'le-luoi': 'M-26 -132Q-17 -143 -8 -132M8 -132Q17 -143 26 -132',
+  'chan-nan': 'M-26 -135Q-17 -129 -8 -135M8 -135Q17 -129 26 -135',
+  'khinh-bi': 'M-27 -134h20M7 -134h20M-19 -134q3 5 7 0M15 -134q3 5 7 0'
+}
+const HEART = 'M0 7C-14 -2 -10 -13 -4 -10Q0 -8 0 -5Q0 -8 4 -10C10 -13 14 -2 0 7Z'
 
 const NOSE: Record<Look['nose'], string> = { nho: 'M1 -124q2 2 0 3.5', cao: 'M0 -132Q1 -126 3.5 -121.5L0 -120.5', tron: 'M-3 -121.5q3 3.5 6 0' }
 /** Miệng khi mặt bình thường; các cảm xúc khác dùng miệng riêng. */
@@ -236,26 +412,104 @@ const CALM: Record<Look['mouth'], string> = {
   meo: 'M-8 -116Q-4 -111 0 -115Q4 -111 8 -116'
 }
 
+/** Một con mắt kiểu meme: mí trên đậm, tròng đen liếc, nếp bọng bên dưới. */
+const memeEye = (x: number, open: number, look: number) => (
+  <g transform={`translate(${x} -133)`}>
+    <path d={`M-11 0Q0 ${-open * 1.5} 11 -1Q0 ${open} -11 0Z`} fill="#fff" {...line} strokeWidth={1.6} />
+    <ellipse cx={look} rx={3.6} ry={Math.min(3.6, open * 0.7)} fill="#120a16" />
+    <path d={`M-13 0Q0 ${-open * 1.7} 13 -2M-8 ${open * 0.7 + 3}Q0 ${open * 0.7 + 6} 9 ${open * 0.7 + 2}`} fill="none" {...line} strokeWidth={2.2} />
+  </g>
+)
+const NOSTRILS = 'M-3 -134Q-3 -126 -9 -121Q-9 -116 -3 -119Q0 -116 3 -119Q9 -116 9 -121Q3 -126 3 -134'
+const MEME: Partial<Record<Actor['face'], ReactNode>> = {
+  'meme-dieu': (
+    <>
+      {memeEye(-17, 4.5, 5)}{memeEye(17, 4.5, 5)}
+      <path d="M-30 -146Q-18 -150 -6 -141M30 -151Q18 -155 6 -141" fill="none" {...line} strokeWidth={3} />
+      <path d="M-18 -116Q-2 -104 20 -120M-18 -116Q0 -112 20 -120M-21 -121q-1 5 4 8M23 -125q1 6 -5 9" fill="none" {...line} strokeWidth={2} />
+    </>
+  ),
+  'meme-cuoi-khay': (
+    <>
+      {memeEye(-17, 3.5, 2)}{memeEye(17, 5, -2)}
+      <path d="M-29 -143Q-18 -147 -7 -156M29 -143Q18 -147 7 -156M-3 -154q2 4 0 8M4 -154q-2 4 0 8" fill="none" {...line} strokeWidth={2.4} />
+      <path d="M-17 -118Q0 -122 17 -118Q14 -100 0 -100Q-14 -100 -17 -118Z" fill="#5e1c2e" {...line} />
+      <path d="M-15 -117Q0 -120 15 -117L13 -112Q0 -115 -13 -112Z" fill="#fff" {...line} strokeWidth={1.2} />
+      <path d="M-20 -126Q-27 -118 -22 -108M20 -126Q27 -118 22 -108" fill="none" {...line} strokeWidth={1.4} />
+    </>
+  ),
+  'meme-che': (
+    <>
+      {memeEye(-17, 4, 4)}{memeEye(17, 6, 4)}
+      <path d="M-29 -146Q-18 -148 -7 -151M29 -156Q18 -158 7 -147" fill="none" {...line} strokeWidth={2.8} />
+      <path d="M-13 -108Q-8 -119 2 -118Q11 -117 13 -111Q0 -112 -13 -108Z" fill="#5e1c2e" {...line} />
+      <path d="M-9 -113Q0 -118 8 -114" fill="none" stroke="#fff" strokeWidth={2.4} />
+      <path d="M-8 -103q8 3 15 0" fill="none" {...line} strokeWidth={1.4} />
+    </>
+  ),
+  'meme-kho-hieu': (
+    <>
+      {memeEye(-17, 2.5, 3)}{memeEye(17, 9, -1)}
+      <path d="M-30 -149L-6 -141M29 -154Q18 -162 7 -148M6 -145q4 -3 8 -2" fill="none" {...line} strokeWidth={3} />
+      <path d="M-11 -108Q-6 -118 3 -117Q11 -115 10 -108Q0 -113 -11 -108Z" fill="#5e1c2e" {...line} />
+    </>
+  ),
+  'meme-ngao': (
+    <>
+      {memeEye(-17, 6, -4)}{memeEye(17, 6, 5)}
+      <path d="M-28 -148Q-18 -157 -8 -151M28 -144Q18 -150 8 -147" fill="none" {...line} strokeWidth={2.4} />
+      <path d="M-10 -117Q0 -122 11 -115Q10 -101 0 -102Q-10 -104 -10 -117Z" fill="#5e1c2e" {...line} />
+      <path d="M-5 -106Q1 -111 7 -106Q4 -96 -1 -97Q-5 -99 -5 -106Z" fill="#ff8f9f" {...line} strokeWidth={1.4} />
+    </>
+  )
+}
+
 function Face({ face, look }: { face: Actor['face']; look: Look }) {
   const calm = face === 'binh-thuong'
   const lips = calm && look.mouth === 'day'
-  const shut = face === 'vui' || face === 'nham' || face === 'dau'
-  const open = face === 'vui' || face === 'so' || face === 'khoc' || face === 'gian' || face === 'ngac-nhien'
+  const open = ['vui', 'so', 'khoc', 'gian', 'ngac-nhien', 'cuoi-lon', 'khoc-to', 'yeu', 'buon-ngu', 'gian-xao', 'tuc-dien', 'cam-thu', 'hung-huc'].includes(face)
+  const rosy = face === 'xau-ho' ? 0.8 : face === 'vui' || face === 'cuoi-lon' || face === 'yeu' ? 0.5 : 0.28
+  if (MEME[face]) {
+    return (
+      <g>
+        <g fill="#ff7d8e" opacity={0.35}><circle cx={-27} cy={-118} r={6} /><circle cx={27} cy={-118} r={6} /></g>
+        <path d={NOSTRILS} fill="none" {...line} strokeWidth={1.6} />
+        {MEME[face]}
+      </g>
+    )
+  }
   return (
     <g>
       {/* Râu rậm che má thì thôi má hồng. */}
-      {look.blush !== 'khong' && look.beard !== 'quai-non' && look.beard !== 'dai' && <g fill="#ff7d8e" opacity={face === 'vui' ? 0.5 : 0.28}><ellipse cx={-24} cy={-119} rx={7.5} ry={4} /><ellipse cx={24} cy={-119} rx={7.5} ry={4} /></g>}
-      {shut ? (
-        <path d={face === 'vui' ? 'M-26 -132Q-17 -143 -8 -132M8 -132Q17 -143 26 -132' : face === 'dau' ? 'M-26 -140L-10 -133L-26 -127M26 -140L10 -133L26 -127' : 'M-26 -134Q-17 -127 -8 -134M8 -134Q17 -127 26 -134'} fill="none" {...line} strokeWidth={3} />
+      {(look.blush !== 'khong' || face === 'xau-ho') && look.beard !== 'quai-non' && look.beard !== 'dai' && <g fill="#ff7d8e" opacity={rosy}><ellipse cx={-24} cy={-119} rx={7.5} ry={4} /><ellipse cx={24} cy={-119} rx={7.5} ry={4} /></g>}
+      {face === 'yeu' ? (
+        <g fill="#ff4d6d" {...line} strokeWidth={1.6}><path d={HEART} transform="translate(-17 -133)" /><path d={HEART} transform="translate(17 -133)" /></g>
+      ) : face === 'do' ? (
+        <g fill={INK}><circle cx={-17} cy={-133} r={3} /><circle cx={17} cy={-133} r={3} /></g>
+      ) : face === 'nhay-mat' ? (
+        <><g className="dm-blink"><Eye x={-17} face={face} look={look} /></g><path d="M8 -132Q17 -142 26 -132" fill="none" {...line} strokeWidth={3} /></>
+      ) : SHUT[face] ? (
+        <path d={SHUT[face]} fill="none" {...line} strokeWidth={3} />
       ) : (
         <g className="dm-blink"><Eye x={-17} face={face} look={look} /><Eye x={17} face={face} look={look} /></g>
       )}
       <path d={BROWS[face]} fill="none" {...line} strokeWidth={look.gender === 'nu' ? 1.7 : 3} />
       <path d={NOSE[look.nose] ?? NOSE.nho} fill="none" {...line} strokeWidth={1.4} />
-      <path d={calm ? (CALM[look.mouth] ?? CALM.nho) : MOUTHS[face]} fill={open ? '#8a2f45' : lips ? '#d9606f' : 'none'} {...line} strokeWidth={lips ? 1.3 : 1.9} />
+      <path d={calm ? (CALM[look.mouth] ?? CALM.nho) : MOUTHS[face]} fill={face === 'nghien-rang' ? '#fff' : open ? '#8a2f45' : lips ? '#d9606f' : 'none'} {...line} strokeWidth={lips ? 1.3 : 1.9} />
       {face === 'vui' && <path d="M-6 -108Q0 -113 6 -108Q0 -104 -6 -108Z" fill="#ff8f9f" />}
       {face === 'so' && <path d="M31 -158q8 12 0 15q-8 -3 0 -15z" fill="#aee3ff" {...line} strokeWidth={1.4} />}
       {face === 'khoc' && <path d="M-25 -124q-6 12 0 14q6 -2 0 -14zM25 -124q-6 12 0 14q6 -2 0 -14z" fill="#9fdcff" {...line} strokeWidth={1.2} />}
+      {face === 'khoc-to' && <path d="M-24 -128q-9 20 -4 32q6 2 7 -2q-4 -14 3 -29zM24 -128q9 20 4 32q-6 2 -7 -2q4 -14 -3 -29z" fill="#9fdcff" {...line} strokeWidth={1.2} />}
+      {face === 'cuoi-lon' && <path d="M-9 -106Q0 -113 9 -106Q0 -101 -9 -106Z" fill="#ff8f9f" />}
+      {face === 'buon-ngu' && <path d="M40 -172h10l-10 11h10M54 -190h7l-7 8h7" fill="none" stroke="#4a63c8" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />}
+      {face === 'tuc-dien' && <><path d="M-36 -150C-36 -189 36 -189 36 -150Q0 -140 -36 -150Z" fill="#e5484d" opacity={0.35} /><path d="M22 -172l6 6l6 -6M36 -160l-6 -6l-6 6M-52 -170q-8 -8 0 -14q-2 8 6 9M52 -176q8 -8 0 -14q2 8 -6 9" fill="none" stroke="#e5484d" strokeWidth={3} strokeLinecap="round" /></>}
+      {face === 'cam-thu' && <><path d="M-35 -152Q0 -168 35 -152L33 -134Q0 -150 -33 -134Z" fill="#2a1040" opacity={0.45} /><g fill="#ff2d3d"><circle cx={-16} cy={-132} r={2.4} /><circle cx={16} cy={-132} r={2.4} /></g></>}
+      {face === 'hung-huc' && <g fill="#ff7a1a" stroke="#c43b00" strokeWidth={1}><path d="M-17 -125c-8 -2 -7 -10 -3 -14q0 5 3 5q-1 -6 4 -10q-1 6 3 9q4 8 -7 10zM17 -125c-8 -2 -7 -10 -3 -14q0 5 3 5q-1 -6 4 -10q-1 6 3 9q4 8 -7 10z" /></g>}
+      {face === 'chan-nan' && <path d="M-30 -172v14M-23 -175v18M-16 -176v14" stroke="#5b6fb5" strokeWidth={2.2} strokeLinecap="round" opacity={0.8} />}
+      {face === 'nghien-rang' && <><path d="M-12 -112.5H12M-6 -117v9M0 -117v9M6 -117v9" stroke={INK} strokeWidth={1.2} /><path d="M31 -158q8 12 0 15q-8 -3 0 -15z" fill="#aee3ff" {...line} strokeWidth={1.4} /></>}
+      {face === 'le-luoi' && <path d="M-6 -114Q-7 -101 0 -101Q7 -101 6 -114ZM0 -113v7" fill="#ff8f9f" {...line} strokeWidth={1.5} />}
+      {face === 'long-lanh' && <g fill="#fff"><circle cx={-20} cy={-130} r={3.4} /><circle cx={14} cy={-130} r={3.4} /><circle cx={-12} cy={-138} r={2} /><circle cx={22} cy={-138} r={2} /></g>}
+      {face === 'nghi-ngo' && <path d="M-27 -139h20M7 -139h20" stroke={look.skin} strokeWidth={7} />}
       {face === 'gian' && <path d="M24 -170l5 5l5 -5M34 -160l-5 -5l-5 5" fill="none" stroke="#e5484d" strokeWidth={2.6} strokeLinecap="round" />}
     </g>
   )
@@ -377,53 +631,103 @@ const WIDE: Record<Look['build'], number> = { manh: 0.86, vua: 1, dam: 1.24 }
 
 const WING = 'M10 -86C40 -138 86 -138 96 -108C86 -110 82 -104 84 -96C74 -102 68 -96 70 -86C60 -92 52 -86 54 -76C40 -82 22 -74 10 -68Z'
 
-function Body({ look, pose, face }: { look: Look; pose: Pose; face: Actor['face'] }) {
-  const [leftArm, rightArm] = ARMS[pose]
-  const [leftLeg, rightLeg] = LEGS[pose]
+function Body({ look, actor }: { look: Look; actor: Actor }) {
+  const { face, act } = actor
+  const acting = act ? ACT_LIMBS[act] : undefined
+  const pose = act ? (acting?.pose ?? 'dung') : actor.pose
+  const free = act ? acting?.arms : actor.arms
+  const [leftArm, rightArm] = free ? fit(free, 15, -96, 28) : ARMS[pose]
+  const [leftLeg, rightLeg] = actor.legs && !act ? fit(actor.legs, 9, -60, 32) : LEGS[pose]
   const skinShade = tint(look.skin, -0.2)
   const tall = TALL[look.height] ?? 1
   const body = `scale(${WIDE[look.build] ?? 1} ${tall})`
   // Chiều cao chỉ kéo thân và chân; đầu giữ nguyên cỡ, nâng theo cổ.
   const head = `translate(0 ${-105 * (tall - 1)})`
+  const [turn, nod] = act === 'bam-dien-thoai' ? [0, 8] : (GAZE[pose] ?? [0, 0])
+  // Quay ngang thì ngũ quan dồn sang một bên và hẹp lại một chút.
+  const gaze = turn || nod ? `translate(${turn} ${nod}) scale(${turn ? 0.88 : 1} 1)` : undefined
+  const ear = (s: number, x: number) => <g key={s}><ellipse cx={x} cy={-132} rx={6.5} ry={9} fill={look.skin} {...line} /><path d={`M${x} -136q${s * 3} 4 0 8`} fill="none" stroke={skinShade} strokeWidth={1.5} /></g>
   return (
+    <g className={act && `dm-act-${act}`}>
+    <g className="dm-whole">
     <g transform={TILT[pose]}>
       {look.extra === 'canh' && <g fill="#fdfbff" {...line} transform={body}><path d={WING} /><path d={WING} transform="scale(-1 1)" /></g>}
-      {BEHIND[look.hair] && <path d={BEHIND[look.hair]} transform={head} fill={tint(look.hairColor, -0.2)} {...line} />}
+      {BEHIND[look.hair] && <g className="dm-head"><path d={BEHIND[look.hair]} transform={head} fill={tint(look.hairColor, -0.2)} {...line} /></g>}
       <g transform={body}>
       <Leg side={-1} knee={leftLeg[0]} ankle={leftLeg[1]} look={look} />
-      <Leg side={1} knee={rightLeg[0]} ankle={rightLeg[1]} look={look} />
+      <g className="dm-leg-r"><Leg side={1} knee={rightLeg[0]} ankle={rightLeg[1]} look={look} /></g>
       {!SKIRTS.includes(look.top) && look.top !== 'ao-choang' && <path d="M-17 -62Q0 -58 17 -62L17 -52Q8 -48 0 -54Q-8 -48 -17 -52Z" fill={look.bottomColor} {...line} />}
       <path d="M-6 -112h12v11q-6 5 -12 0Z" fill={skinShade} {...line} strokeWidth={1.6} />
       <Torso look={look} />
-      <Arm side={-1} elbow={leftArm[0]} hand={leftArm[1]} look={look} />
-      <Arm side={1} elbow={rightArm[0]} hand={rightArm[1]} look={look} pointing={pose === 'chi'} />
+      <g className="dm-arm-l"><Arm side={-1} elbow={leftArm[0]} hand={leftArm[1]} look={look} /></g>
+      <g className="dm-arm-r"><Arm side={1} elbow={rightArm[0]} hand={rightArm[1]} look={look} pointing={pose === 'chi' && !free} /></g>
       </g>
       {/* Đầu */}
-      <g transform={head}>
-      {[-1, 1].map((s) => <g key={s}><ellipse cx={s * 36} cy={-132} rx={6.5} ry={9} fill={look.skin} {...line} /><path d={`M${s * 36} -136q${s * 3} 4 0 8`} fill="none" stroke={skinShade} strokeWidth={1.5} /></g>)}
+      <g transform={`${head} ${DROOP[pose] ?? ''}`}>
+      <g className="dm-head">
+      {!turn && [-1, 1].map((s) => ear(s, s * 36))}
       <path d="M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z" fill={look.skin} {...line} />
       {look.hair !== 'troc' && <path d="M-35 -150C-34 -182 34 -182 35 -150L28 -146Q18 -158 4 -154Q-12 -142 -30 -145Z" fill={skinShade} opacity={0.55} />}
       <path d="M33 -136Q32 -116 12 -106Q26 -118 27 -134Z" fill={skinShade} opacity={0.5} />
-      <Beard look={look} />
-      <Face face={face} look={look} />
-      <Mustache look={look} />
+      {/* Mặt nghiêng chỉ còn thấy tai phía sau, lùi vào trong. */}
+      {turn !== 0 && ear(-Math.sign(turn), -Math.sign(turn) * 29)}
+      <g transform={gaze}>
+        <Beard look={look} />
+        <Face face={face} look={look} />
+        <Mustache look={look} />
+        {act === 'noi-chuyen' && <ellipse className="dm-mouth" cy={-113} rx={7} ry={6.5} fill="#8a2f45" {...line} strokeWidth={1.8} />}
+      </g>
       <Hair look={look} />
-      <Glasses look={look} />
+      <g transform={gaze}><Glasses look={look} /></g>
       <Extra look={look} />
       </g>
+      </g>
+      {act === 'bam-dien-thoai' && (
+        <g transform={body}>
+          <rect x={-10} y={-98} width={20} height={30} rx={4} fill="#2f3650" {...line} />
+          <rect className="dm-screen" x={-7} y={-95} width={14} height={23} rx={2} fill="#bfe6ff" />
+          <g className="dm-thumb-l"><ellipse cx={-8} cy={-77} rx={5} ry={4} fill={look.skin} {...line} strokeWidth={1.5} /></g>
+          <g className="dm-thumb-r"><ellipse cx={8} cy={-77} rx={5} ry={4} fill={look.skin} {...line} strokeWidth={1.5} /></g>
+        </g>
+      )}
+      {!free && OVER[pose] && (
+        <g transform={body}>{OVER[pose].map((side) => <Arm key={side} side={side} elbow={(side < 0 ? leftArm : rightArm)[0]} hand={(side < 0 ? leftArm : rightArm)[1]} look={look} />)}</g>
+      )}
+    </g>
+    </g>
     </g>
   )
 }
 
-export function Character({ actor, look, delay = 0 }: { actor: Actor; look: Look; delay?: number }) {
+/** Khung không có bản vẽ riêng thì dùng hình đứng đã lưu: dáng nằm, ngã, chạy thì nghiêng cả hình. */
+const ART_TILT: Partial<Record<Pose, string>> = { nam: 'translate(100 0) rotate(-90)', nga: 'rotate(25 0 -100)', chay: 'rotate(8 0 -100)' }
+
+function Drawn({ art, tilt }: { art: string; tilt?: string }) {
+  // Mỗi bản sao có id riêng để dải màu không đụng nhau.
+  const prefix = `c${useId().replace(/\W/g, '')}-`
+  const html = useMemo(() => cleanSvg(art, prefix), [art, prefix])
+  return <g transform={tilt} dangerouslySetInnerHTML={{ __html: html }} />
+}
+
+/** Dáng không chạm đất thì không có bóng dưới chân. */
+const AIRBORNE: Pose[] = ['bay', 'nga', 'nam', 'nam-sap', 'nhay', 'lan']
+const MOVE_OF: Partial<Record<Pose, Actor['move']>> = { bay: 'bay', nga: 'bay', chay: 'chay', nhay: 'nhay', lan: 'lan', 'nhay-mua': 'lac', 'chay-nhanh': 'chay', 'gong-suc': 'run' }
+/** "yen" là đứng yên hẳn: thứ gì không cần cử động thì không chạy hoạt ảnh. */
+const MOVE_CLASS: Record<NonNullable<Actor['move']>, string> = { yen: '', nhay: 'dm-hop', lan: 'dm-roll', run: 'dm-shake', lac: 'dm-dance', chay: 'dm-run', bay: 'dm-bay' }
+
+export function Character({ actor, role, delay = 0 }: { actor: Actor; role: Pick<Role, 'look' | 'art'>; delay?: number }) {
   const scale = actor.h / 200
-  const grounded = actor.pose === 'dung' || actor.pose === 'chi' || actor.pose === 'vay-tay' || actor.pose === 'chay' || actor.pose === 'ngoi'
+  const move = actor.act ? 'yen' : (actor.move ?? MOVE_OF[actor.pose] ?? 'yen')
   return (
     <g transform={`translate(${actor.x} ${actor.y}) scale(${actor.flip ? -scale : scale} ${scale})`}>
-      {grounded && !actor.out && <ellipse cy={2} rx={34} ry={6} fill="#14081f" opacity={0.28} />}
-      <g className={actor.pose === 'bay' || actor.pose === 'nga' ? 'dm-bay' : actor.pose === 'chay' ? 'dm-run' : 'dm-breathe'} style={{ animationDelay: `${delay}s` }}>
-        <Body look={look} pose={actor.pose} face={actor.face} />
+      {(actor.act || !AIRBORNE.includes(actor.pose)) && !actor.out && <ellipse cy={2} rx={34} ry={6} fill="#14081f" opacity={0.28} />}
+      {!actor.act && WIND[actor.pose] && <path d={WIND[actor.pose]} className="dm-nhap" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.85} style={{ filter: 'drop-shadow(0 0 1.5px #2a1c2e)' }} />}
+      <g className={MOVE_CLASS[move]} style={{ animationDelay: `${delay}s` }}>
+        <g transform={actor.spin ? `rotate(${actor.spin} 0 -90)` : undefined}>
+          {role.art ? <Drawn art={actor.art || role.art} tilt={actor.art ? undefined : ART_TILT[actor.pose]} /> : <Body look={role.look} actor={actor} />}
+        </g>
       </g>
+      {actor.act && FX[actor.act] && <g className={`dm-act-${actor.act}`}>{FX[actor.act]}</g>}
     </g>
   )
 }

@@ -9,6 +9,11 @@
 .dm-popout { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(3px 6px 4px rgb(20 10 36 / 0.45)); }
 
 .dm-bay, .dm-troi, .dm-nhap, .dm-quay, .dm-lac, .dm-breathe, .dm-run, .dm-blink { transform-box: fill-box; transform-origin: center; }
+.dm-hop, .dm-roll, .dm-shake, .dm-dance { transform-box: fill-box; transform-origin: bottom; }
+.dm-hop { animation: dm-hop 0.9s ease-in-out infinite; }
+.dm-roll { transform-origin: center; animation: dm-roll 1.8s linear infinite; }
+.dm-shake { animation: dm-shake 0.18s linear infinite; }
+.dm-dance { animation: dm-dance 1.1s ease-in-out infinite; }
 .dm-bay { animation: dm-bay 3s ease-in-out infinite; }
 .dm-troi { animation: dm-troi 7s ease-in-out infinite alternate; }
 .dm-nhap { animation: dm-nhap 1.6s ease-in-out infinite; }
@@ -24,8 +29,19 @@
 .dm-flash { animation: dm-flash 1.4s ease-out 2 both; }
 .dm-haze { opacity: 0.25; animation: dm-haze 4s ease-in-out infinite alternate; }
 
+/* Các lớp của trang đang đọc, chồng khít lên nhau; mỗi lớp được card đồ họa giữ riêng. */
+.dm-layer { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
+.dm-enter { animation: dm-enter 0.45s ease both; }
+@keyframes dm-enter { from { opacity: 0; translate: 0 14px; } }
+/* Viền trắng của hình tràn khung đang cử động. */
+.dm-rim * { fill: #fff !important; stroke: #fff !important; stroke-width: 8px !important; vector-effect: non-scaling-stroke; }
+
 /* Ảnh thu nhỏ và khung chưa hiện đứng yên, đỡ tốn máy. */
-.dm-still *, .dm-hidden * { animation: none !important; }
+.dm-still *, .dm-hidden *, :not(.dm-all) > * > .dm-hover:not(:hover) * { animation: none !important; }
+/* Lớp nền đứng yên, riêng khung vừa hiện vẫn trượt vào cùng nhịp với lớp trên. */
+@media (prefers-reduced-motion: no-preference) {
+  .dm-layer.dm-still .dm-enter { animation: dm-enter 0.45s ease both !important; }
+}
 .dm-still .dm-flash, .dm-hidden .dm-flash { opacity: 0; }
 
 /* Thanh kéo hai đầu: hai thanh trượt chồng nhau, chỉ hai nút tròn bắt chuột. */
@@ -45,6 +61,10 @@
 @keyframes dm-quay { to { rotate: 360deg; } }
 @keyframes dm-lac { 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
 @keyframes dm-breathe { 50% { scale: 1 1.015; } }
+@keyframes dm-hop { 0%, 100% { translate: 0 0; scale: 1.06 0.92; } 50% { translate: 0 -34px; scale: 0.97 1.05; } }
+@keyframes dm-roll { to { rotate: 360deg; } }
+@keyframes dm-shake { 25% { translate: -2.5px 0; } 75% { translate: 2.5px 0; } }
+@keyframes dm-dance { 25% { rotate: -9deg; translate: -6px -4px; } 75% { rotate: 9deg; translate: 6px -4px; } }
 @keyframes dm-run { 50% { translate: 0 -6px; } }
 @keyframes dm-blink { 0%, 93%, 100% { scale: 1 1; } 96% { scale: 1 0.1; } }
 @keyframes dm-rung { 20% { translate: -7px 3px; } 40% { translate: 6px -4px; } 60% { translate: -5px -2px; } 80% { translate: 4px 3px; } }
@@ -53,6 +73,74 @@
 @keyframes dm-snow { from { translate: 0 -40px; } to { translate: 14px 40px; } }
 @keyframes dm-flash { 0%, 100% { opacity: 0; } 12% { opacity: 0.85; } }
 @keyframes dm-haze { to { opacity: 0.05; } }
+
+/*
+ * Dáng động: mỗi chu kỳ cử động ở nửa đầu rồi đứng yên, lặp lại. Tâm xoay tính theo tọa độ nhân vật
+ * (cổ, vai, hông, bàn chân).
+ */
+.dm-head, .dm-arm-l, .dm-arm-r, .dm-leg-r, .dm-whole { transform-box: view-box; }
+.dm-head { transform-origin: 0px -105px; }
+.dm-arm-l { transform-origin: -15px -96px; }
+.dm-arm-r { transform-origin: 15px -96px; }
+.dm-leg-r { transform-origin: 9px -60px; }
+.dm-whole { transform-origin: 0px 0px; }
+.dm-act-gat-dau .dm-head { animation: dm-gat 2.8s ease-in-out infinite; }
+.dm-act-lac-dau .dm-head { animation: dm-lacdau 2.8s ease-in-out infinite; }
+.dm-act-ngo-quanh .dm-head { animation: dm-ngo 4s ease-in-out infinite; }
+.dm-act-ngu-gat .dm-head { animation: dm-ngugat 3.6s ease-in infinite; }
+.dm-act-vay-chao .dm-arm-r { animation: dm-vay 2.8s ease-in-out infinite; }
+.dm-act-vo-tay .dm-arm-l { animation: dm-vo 2.4s ease-in-out infinite; }
+.dm-act-vo-tay .dm-arm-r { animation: dm-vo-r 2.4s ease-in-out infinite; }
+.dm-act-nhun-vai .dm-arm-l, .dm-act-nhun-vai .dm-arm-r { animation: dm-nhun 3s ease-in-out infinite; }
+.dm-act-nhun-vai .dm-head { animation: dm-nghieng 3s ease-in-out infinite; }
+.dm-act-cuoi-rung .dm-whole { animation: dm-cuoirung 2.6s linear infinite; }
+.dm-act-nhay-mung .dm-whole { animation: dm-mung 2.6s ease-in-out infinite; }
+.dm-act-giam-chan .dm-leg-r { animation: dm-giam 2.4s ease-in infinite; }
+.dm-act-giam-chan .dm-whole { animation: dm-chan-dong 2.4s linear infinite; }
+.dm-act-dam-lien-tuc .dm-arm-r { animation: dm-dam 2.4s linear infinite; }
+.dm-act-lac-hong .dm-whole { animation: dm-hong 3.2s ease-in-out infinite; }
+.dm-act-tho-dai .dm-whole { animation: dm-thodai 4s ease-in-out infinite; }
+.dm-act-tho-dai .dm-head { animation: dm-thodai-dau 4s ease-in-out infinite; }
+/* Nói chuyện, bấm điện thoại và các chi tiết nhỏ đi kèm; chu kỳ khớp với cử động của dáng. */
+.dm-fx, .dm-mouth { transform-box: fill-box; transform-origin: center; }
+.dm-act-noi-chuyen .dm-mouth { animation: dm-noi 2.6s linear infinite; }
+.dm-act-noi-chuyen .dm-fx { animation: dm-noi-vach 2.6s linear infinite; }
+.dm-act-noi-chuyen .dm-arm-r { animation: dm-tay-noi 2.6s ease-in-out infinite; }
+.dm-act-bam-dien-thoai .dm-thumb-l { animation: dm-bam 1.9s linear infinite; }
+.dm-act-bam-dien-thoai .dm-thumb-r { animation: dm-bam 1.9s linear 0.13s infinite; }
+.dm-act-bam-dien-thoai .dm-screen { animation: dm-man-hinh 1.9s linear infinite; }
+.dm-act-cuoi-rung .dm-fx { animation: dm-rung-vach 2.6s linear infinite; }
+.dm-act-giam-chan .dm-fx { animation: dm-dung 2.4s ease-out infinite; }
+.dm-act-dam-lien-tuc .dm-fx { animation: dm-trung 2.4s linear infinite; }
+.dm-act-lac-hong .dm-fx { animation: dm-not 3.2s ease-in-out infinite; }
+.dm-act-tho-dai .dm-fx { animation: dm-hoi 4s ease-out infinite; }
+@keyframes dm-noi { 0%, 60%, 100% { opacity: 0; scale: 1 0.2; } 4%, 20%, 36%, 50% { opacity: 1; scale: 1 1; } 12%, 28%, 44%, 56% { opacity: 1; scale: 0.8 0.3; } }
+@keyframes dm-noi-vach { 0%, 62%, 100% { opacity: 0; } 6%, 20%, 38%, 52% { opacity: 1; } 13%, 29%, 45% { opacity: 0.2; } }
+@keyframes dm-tay-noi { 0%, 60%, 100% { rotate: 0deg; } 15%, 40% { rotate: -14deg; } 28%, 52% { rotate: 6deg; } }
+@keyframes dm-bam { 0%, 14%, 28%, 42%, 56%, 100% { translate: 0 0; } 7%, 21%, 35%, 49% { translate: 0 -5px; } }
+@keyframes dm-man-hinh { 0%, 60%, 100% { opacity: 1; } 22%, 50% { opacity: 0.65; } }
+@keyframes dm-rung-vach { 0%, 55%, 100% { opacity: 0; scale: 0.9 0.9; } 5%, 25%, 45% { opacity: 1; scale: 1.08 1.08; } 15%, 35% { opacity: 0.3; scale: 0.96 0.96; } }
+@keyframes dm-dung { 0%, 16%, 30%, 36%, 52%, 100% { opacity: 0; scale: 0.5 0.5; } 18%, 38% { opacity: 1; scale: 1 1; } 26%, 46% { opacity: 0.7; scale: 1.15 1.15; } }
+@keyframes dm-trung { 0%, 8%, 18%, 24%, 34%, 40%, 50%, 100% { opacity: 0; scale: 0.4 0.4; } 12%, 28%, 44% { opacity: 1; scale: 1.1 1.1; } }
+@keyframes dm-not { 0%, 100% { opacity: 0; translate: 0 8px; } 15%, 45% { opacity: 1; } 62% { opacity: 0; translate: 0 -18px; } }
+@keyframes dm-hoi { 0%, 45%, 100% { opacity: 0; translate: -8px 0; scale: 0.3 0.3; } 58% { opacity: 1; translate: 0 0; scale: 1 1; } 85% { opacity: 0; translate: 24px 4px; scale: 1.35 1.35; } }
+@keyframes dm-gat { 0%, 45%, 100% { translate: 0 0; scale: 1 1; } 7%, 22%, 37% { translate: 0 9px; scale: 1 0.94; } 14%, 30% { translate: 0 -1px; scale: 1 1; } }
+@keyframes dm-lacdau { 0%, 48%, 100% { rotate: 0deg; translate: 0 0; } 8%, 28% { rotate: -9deg; translate: -7px 0; } 18%, 38% { rotate: 9deg; translate: 7px 0; } }
+@keyframes dm-nghieng { 0%, 10%, 65%, 100% { rotate: 0deg; } 20%, 55% { rotate: 17deg; } }
+@keyframes dm-ngo { 0%, 10%, 80%, 100% { translate: 0 0; rotate: 0deg; } 20%, 36% { translate: -9px 0; rotate: -6deg; } 50%, 68% { translate: 9px 0; rotate: 6deg; } }
+@keyframes dm-ngugat { 0%, 12% { rotate: 0deg; translate: 0 0; } 55%, 62% { rotate: 20deg; translate: 0 9px; } 68% { rotate: -4deg; translate: 0 -3px; } 76%, 100% { rotate: 0deg; translate: 0 0; } }
+@keyframes dm-vay { 0%, 50%, 100% { rotate: 0deg; } 8%, 24%, 40% { rotate: -22deg; } 16%, 32% { rotate: 12deg; } }
+@keyframes dm-vo { 0%, 55%, 100% { rotate: 0deg; } 8%, 24%, 40% { rotate: 22deg; } 16%, 32% { rotate: -4deg; } }
+@keyframes dm-vo-r { 0%, 55%, 100% { rotate: 0deg; } 8%, 24%, 40% { rotate: -22deg; } 16%, 32% { rotate: 4deg; } }
+@keyframes dm-nhun { 0%, 10%, 65%, 100% { translate: 0 0; } 22%, 52% { translate: 0 -9px; } }
+@keyframes dm-cuoirung { 0%, 55%, 100% { translate: 0 0; rotate: 0deg; } 5%, 15%, 25%, 35%, 45% { translate: 0 -7px; rotate: -3deg; } 10%, 20%, 30%, 40%, 50% { translate: 0 0; rotate: 3deg; } }
+@keyframes dm-mung { 0%, 50%, 100% { translate: 0 0; scale: 1 1; } 6%, 30% { translate: 0 0; scale: 1.08 0.9; } 16%, 40% { translate: 0 -34px; scale: 0.97 1.05; } }
+@keyframes dm-giam { 0%, 50%, 100% { rotate: 0deg; } 10%, 30% { rotate: -38deg; } 17%, 37% { rotate: 0deg; } }
+@keyframes dm-chan-dong { 0%, 16%, 24%, 36%, 44%, 100% { translate: 0 0; } 18%, 38% { translate: -3px 2px; } 21%, 41% { translate: 3px 0; } }
+@keyframes dm-dam { 0%, 55%, 100% { translate: 0 0; } 6%, 22%, 38% { translate: -20px 3px; } 12%, 28%, 44% { translate: 9px -1px; } }
+@keyframes dm-hong { 0%, 62%, 100% { rotate: 0deg; } 10%, 34% { rotate: -9deg; } 22%, 46% { rotate: 9deg; } }
+@keyframes dm-thodai { 0%, 8%, 100% { scale: 1 1; } 30% { scale: 1.03 1.05; } 50%, 85% { scale: 1.02 0.95; } }
+@keyframes dm-thodai-dau { 0%, 38%, 100% { rotate: 0deg; translate: 0 0; } 55%, 85% { rotate: 10deg; translate: 0 6px; } }
 
 @media (prefers-reduced-motion: reduce) {
   [class*='dm-'] { animation: none !important; }

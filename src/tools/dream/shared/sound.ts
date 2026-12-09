@@ -58,11 +58,11 @@ export const soundRefs = (panel: Panel, files: SoundFile[]): string[] =>
 export function moodOf(panel: Panel): Mood | null {
   if (panel.mood) return panel.mood
   const faces = new Set(panel.actors.map((a) => a.face))
-  if (panel.effect === 'toc-do' || panel.effect === 'rung' || faces.has('gian')) return 'gay-can'
+  if (panel.effect === 'toc-do' || panel.effect === 'rung' || ['gian', 'tuc-dien', 'cam-thu', 'hung-huc', 'nghien-rang'].some((x) => faces.has(x as never))) return 'gay-can'
   if (panel.effect === 'toi' || faces.has('so') || faces.has('dau')) return 'so'
-  if (faces.has('khoc') || faces.has('buon')) return 'buon'
-  if (panel.effect === 'mo' || faces.has('ngac-nhien')) return 'ky-ao'
-  return faces.has('vui') ? 'vui' : null
+  if (faces.has('khoc') || faces.has('khoc-to') || faces.has('buon') || faces.has('chan-nan')) return 'buon'
+  if (panel.effect === 'mo' || faces.has('ngac-nhien') || faces.has('choang')) return 'ky-ao'
+  return faces.has('vui') || faces.has('cuoi-lon') || faces.has('yeu') || [...faces].some((x) => x.startsWith('meme-')) ? 'vui' : null
 }
 
 /** Nhạc của mọi khung: khung không có dấu hiệu thì giữ nhạc đang phát, đỡ đổi qua đổi lại. */

@@ -45,11 +45,15 @@ function measure(text: string, kind: NonNullable<Line['kind']>, room: number) {
 }
 
 /** Tâm đầu so với bàn chân theo từng dáng (đã tính độ nghiêng), trên nhân vật cao 200. */
-const HEAD: Partial<Record<Actor['pose'], [number, number]>> = { nam: [-52, 0], ngoi: [0, -126], chay: [16, -138], bay: [13, -138], nga: [29, -61] }
+const HEAD: Partial<Record<Actor['pose'], [number, number]>> = { nam: [-52, 0], ngoi: [0, -126], chay: [16, -138], bay: [13, -138], nga: [29, -61], quy: [0, -122], lan: [48, -90], 'len-lut': [24, -128], 'chay-nhanh': [34, -126], 'ngoi-bet': [0, -112], 'nam-sap': [52, 0], 'cui-chao': [38, -112], da: [-18, -136], dam: [10, -138], 'nhon-chan': [0, -150], 'ngoi-thien': [0, -112], 'guc-nga': [44, -82], 'that-vong': [12, -128] }
 
 /** Mặt nhân vật theo tọa độ trang, để chữ tránh ra. */
 export function faceBox(actor: Actor, slot: Slot): Box {
-  const [dx, dy] = HEAD[actor.pose] ?? [0, -140]
+  const [x, y] = HEAD[actor.pose] ?? [0, -140]
+  // Xoay cả người quanh giữa thân thì đầu cũng đi theo.
+  const turn = ((actor.spin ?? 0) * Math.PI) / 180
+  const dx = x * Math.cos(turn) - (y + 90) * Math.sin(turn)
+  const dy = x * Math.sin(turn) + (y + 90) * Math.cos(turn) - 90
   const k = actor.h / 200
   const cx = slot.x + actor.x + dx * k * (actor.flip ? -1 : 1)
   const cy = slot.y + actor.y + dy * k
@@ -64,7 +68,7 @@ const BURST = 34
  * hoặc xuống dưới nếu khung nằm sát đầu trang.
  */
 export function burstOut(actor: Actor, slot: Slot): Actor {
-  if (!actor.out || actor.pose === 'nam') return actor
+  if (!actor.out || actor.pose === 'nam' || actor.pose === 'nam-sap') return actor
   const top = actor.y - actor.h
   const crosses = top < -20 || actor.y > slot.h + 20 || actor.x - actor.h * 0.3 < -20 || actor.x + actor.h * 0.3 > slot.w + 20
   if (crosses) return actor

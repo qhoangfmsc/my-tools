@@ -22,6 +22,7 @@ export const dreamBridge: DreamApi = {
     draw: (dreamId, partId, fix, frames) => invoke('parts:draw', dreamId, partId, fix, frames),
     cancel: () => invoke('parts:cancel')
   },
+  portrait: (image, note) => invoke('characters:portrait', image, note),
   images: {
     add: (dreamId, partId, data) => invoke('images:add', dreamId, partId, data),
     note: (dreamId, partId, imageId, note) => invoke('images:note', dreamId, partId, imageId, note),
