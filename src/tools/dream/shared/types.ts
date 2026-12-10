@@ -1,18 +1,20 @@
 export const GENDERS = ['male', 'female'] as const
 export const HEIGHTS = ['short', 'medium', 'tall'] as const
 export const BUILDS = ['slim', 'medium', 'stocky'] as const
+/** Bust size, drawn only on female characters. */
+export const BUSTS = ['small', 'medium', 'large'] as const
 /** Hairstyles by gender, so the character editor only suggests suitable styles. */
 export const HAIR_BY_GENDER = {
-  male: ['ivy-league', 'side-part', 'two-block', 'undercut', 'mullet', 'curly', 'messy', 'quiff', 'bald'],
-  female: ['layer', 'hime', 'wolf', 'wavy', 'long', 'bob', 'pixie', 'ponytail', 'pigtails', 'bun']
+  male: ['ivy-league', 'side-part', 'comma', 'middle-part', 'two-block', 'textured-crop', 'undercut', 'mullet', 'curly', 'messy', 'quiff', 'buzz', 'bald'],
+  female: ['layer', 'curtain', 'hime', 'wolf', 'wavy', 'long', 'half-up', 'braid', 'bob', 'pixie', 'ponytail', 'pigtails', 'bun', 'twin-buns']
 } as const
 export const HAIRS = [...HAIR_BY_GENDER.male, ...HAIR_BY_GENDER.female] as const
 export const TOPS_BY_GENDER = {
-  male: ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty'],
-  female: ['tshirt', 'dress', 'skirt', 'cardigan', 'croptop', 'korean', 'hiphop', 'hoodie', 'vest', 'sporty']
+  male: ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'tank-set'],
+  female: ['tshirt', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'deep-v-set', 'skirt', 'cardigan', 'croptop', 'korean', 'hiphop', 'hoodie', 'vest', 'sporty']
 } as const
 /** "cloak" is only for AI-created characters in a dream. */
-export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'skirt', 'cardigan', 'croptop', 'cloak'] as const
+export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'skirt', 'cardigan', 'croptop', 'cloak'] as const
 export const EYE_SHAPES = ['round', 'almond', 'monolid', 'upturned', 'droopy'] as const
 export const NOSES = ['small', 'high', 'round'] as const
 export const LIPS = ['small', 'wide', 'full', 'cat'] as const
@@ -44,6 +46,7 @@ export interface Look {
   gender: (typeof GENDERS)[number]
   height: (typeof HEIGHTS)[number]
   build: (typeof BUILDS)[number]
+  bust: (typeof BUSTS)[number]
   hair: (typeof HAIRS)[number]
   hairColor: string
   skin: string
@@ -66,7 +69,7 @@ export interface Look {
 }
 
 export const DEFAULT_LOOK: Look = {
-  gender: 'male', height: 'medium', build: 'medium', hair: 'side-part', hairColor: '#2b2b33', skin: '#f6d3b8', eyes: '#3a2f2a',
+  gender: 'male', height: 'medium', build: 'medium', bust: 'medium', hair: 'side-part', hairColor: '#2b2b33', skin: '#f6d3b8', eyes: '#3a2f2a',
   eyeShape: 'round', nose: 'small', mouth: 'small', top: 'tshirt', topColor: '#479fd8', bottomColor: '#3b4256', extra: 'none',
   beard: 'none', beardColor: '#2b2b33', glasses: 'none', glassesColor: '#2a1c2e', blush: 'on'
 }

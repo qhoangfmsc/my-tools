@@ -23,6 +23,8 @@ export interface CoreSettings {
   effect: Effect
   /** Notifications also show on the device (over other apps) while Our Globe is not in front; in-app cards always show. */
   deviceNotices: boolean
+  /** The mini app whose side panel is open on the right (see `ToolInfo.panel`); null when closed. */
+  sidePanel: string | null
 }
 
 export const DEFAULT_CORE_SETTINGS: CoreSettings = {
@@ -32,8 +34,12 @@ export const DEFAULT_CORE_SETTINGS: CoreSettings = {
   folders: [],
   appPlaces: {},
   effect: 'none',
-  deviceNotices: false
+  deviceNotices: false,
+  sidePanel: null
 }
+
+/** Width (px) of the side panel docked to the right of every screen (see `ToolInfo.panel`). */
+export const SIDE_PANEL_WIDTH = 500
 
 export interface Diagnostic {
   name: string

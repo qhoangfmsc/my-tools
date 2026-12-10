@@ -58,7 +58,7 @@ export function AnalysisInput() {
         <summary className="cursor-pointer">Tùy chọn AI</summary>
         <div className="mt-2 flex flex-wrap gap-2">
           <select aria-label="Model Claude" className="field" value={s.settings.model} onChange={(e) => s.updateSettings({ model: e.target.value })}>
-            {CLAUDE_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label} · {m.hint}</option>)}
+            {CLAUDE_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
           <select aria-label="Ngôn ngữ câu hỏi và đáp án" className="field" value={s.settings.language} onChange={(e) => s.updateSettings({ language: e.target.value as Language })}>
             <option value="vi">Câu hỏi: Tiếng Việt</option>

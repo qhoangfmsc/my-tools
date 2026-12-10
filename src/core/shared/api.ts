@@ -39,6 +39,8 @@ export interface CoreApi {
     hide(): Promise<void>
     /** Enlarges the normal window to this size (never shrinks); null restores the old size. */
     fit(size: { width: number; height: number } | null): Promise<void>
+    /** Grows the normal window to make room for the side panel (true) or gives that room back (false); resolves after the resize, true if the window changed. */
+    sidePanel(open: boolean): Promise<boolean>
   }
   permissions: {
     openSettings(pane: PermissionPane): Promise<void>

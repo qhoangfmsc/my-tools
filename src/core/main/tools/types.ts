@@ -13,6 +13,8 @@ export interface ToolContext {
   emit(event: unknown): void
   setActivity(state: Activity): void
   setShortcuts(bindings: ShortcutBinding[]): void
+  /** Same as `BackgroundContext.notify`: in-app card, plus a device notification when Our Globe is not in front. */
+  notify: BackgroundContext['notify']
   /** Throws if the app is updating (no new work should start). */
   assertNotUpdating(): void
   /** Internal room server: chat and sharing for other devices on the same network. */

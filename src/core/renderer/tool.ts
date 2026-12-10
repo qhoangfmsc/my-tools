@@ -8,6 +8,8 @@ export interface ToolModule {
   start(): Promise<void>
   /** Esc key: returns true if the tool handled it itself (e.g. going back to the previous screen). */
   escape?(): boolean
+  /** The side panel declared by `ToolInfo.panel`: fills the docked pane on the right, below the pane's own top edge. */
+  Panel?: ComponentType
 }
 
 export interface RendererTool {

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { rendererTools } from '../../tools/renderer'
 import { isLocked, NO_LOCK, type LockState } from '../shared/lock'
-import { DEFAULT_CORE_SETTINGS, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
+import { DEFAULT_CORE_SETTINGS, SIDE_PANEL_WIDTH, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
 import { core } from './api'
 import { playChime } from './notice/chime'
 import { useNotices } from './notice/notices'
@@ -23,9 +23,19 @@ interface State {
   /** What a clicked notification asked a tool to show (e.g. which chat room); `at` tells repeated clicks apart. */
   opened: { toolId: string; detail: string; at: number } | null
   errors: string[]
+  /** While the side panel opens or closes: the page keeps this width (px) so it does not jump as the window resizes. */
+  frozen: number | null
+  /** The side panel is sliding out. */
+  panelLeaving: boolean
+  /** The side panel is already drawn but hidden while the window grows; it slides in once there is room. */
+  panelArriving: boolean
   init(): Promise<void>
   go(screen: Screen): void
   openTool(id: string, detail?: string): Promise<void>
+  /** Starts a tool's background part and loads its UI without leaving the current screen; false if it failed or is locked. */
+  loadTool(id: string): Promise<boolean>
+  /** Opens or closes a tool's side panel (`ToolInfo.panel`); a locked tool goes to its lock screen instead. */
+  togglePanel(id: string): Promise<void>
   updateSettings(patch: Partial<CoreSettings>): Promise<void>
   report(error: unknown): void
   dismiss(index: number): void
@@ -41,6 +51,12 @@ const FLIGHT_MS = 1600
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const starting = new Map<string, Promise<ToolModule>>()
+
+/** How long the side panel takes to slide out (matches `.side-panel-out` in index.css). */
+const PANEL_OUT_MS = 180
+/** A frame this narrow (overlay) has no room beside the page: the panel covers it (matches index.css). */
+const PANEL_COVERS = '(max-width: 760px)'
+let panelMoving = false
 
 async function startTool(id: string): Promise<ToolModule> {
   const tool = rendererTools.find((t) => t.info.id === id)
@@ -62,10 +78,17 @@ export const useCore = create<State>((set, get) => ({
   opening: null,
   opened: null,
   errors: [],
+  frozen: null,
+  panelLeaving: false,
+  panelArriving: false,
 
   async init() {
     try {
       set({ lock: await core.lock.state(), settings: await core.settings.get(), activity: await core.tools.activity(), update: await core.update.check() })
+      // The side panel left open last time comes back (unless its tool is locked now).
+      const panel = get().settings.sidePanel
+      if (panel && !(await get().loadTool(panel))) await get().updateSettings({ sidePanel: null })
+      else if (panel) void core.window.sidePanel(true).catch(() => {})
     } catch (error) {
       get().report(error)
     }
@@ -95,6 +118,50 @@ export const useCore = create<State>((set, get) => ({
     } finally {
       set({ opening: null })
     }
+  },
+
+  async loadTool(id) {
+    if (get().modules[id]) return true
+    if (isLocked(get().lock, id)) return false
+    try {
+      let work = starting.get(id)
+      if (!work) starting.set(id, (work = startTool(id)))
+      const module = await work
+      set((s) => ({ modules: { ...s.modules, [id]: module } }))
+      return true
+    } catch (error) {
+      starting.delete(id)
+      get().report(error)
+      return false
+    }
+  },
+
+  async togglePanel(id) {
+    if (panelMoving) return
+    const open = get().settings.sidePanel === id
+    if (!open && isLocked(get().lock, id)) return get().openTool(id)
+    if (!open && !(await get().loadTool(id))) return
+    panelMoving = true
+    try {
+      // The page keeps its width while the window resizes, so only the panel moves: in on opening, out before closing.
+      const overlay = window.matchMedia(PANEL_COVERS).matches
+      if (!open) {
+        // Drawn (hidden) first, so building it does not compete with the window animation; it slides in afterwards.
+        set((s) => ({ frozen: window.innerWidth, panelArriving: true, settings: { ...s.settings, sidePanel: id } }))
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await core.window.sidePanel(true).catch(() => false)
+      } else {
+        set({ panelLeaving: true })
+        await pause(PANEL_OUT_MS)
+        set({ frozen: window.innerWidth - (overlay ? 0 : SIDE_PANEL_WIDTH) })
+        await core.window.sidePanel(false).catch(() => false)
+        set((s) => ({ settings: { ...s.settings, sidePanel: null }, panelLeaving: false }))
+      }
+    } finally {
+      set({ frozen: null, panelLeaving: false, panelArriving: false })
+      panelMoving = false
+    }
+    await get().updateSettings({ sidePanel: open ? null : id })
   },
 
   async updateSettings(patch) {

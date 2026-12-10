@@ -12,7 +12,7 @@ export const LEGACY = {
   height: { thap: 'short', vua: 'medium', cao: 'tall' },
   build: { manh: 'slim', vua: 'medium', dam: 'stocky' },
   hair: { xoan: 'curly', ngan: 'messy', dung: 'quiff', troc: 'bald', 'uon-song': 'wavy', dai: 'long', 'duoi-ngua': 'ponytail', 'hai-bim': 'pigtails', bui: 'bun' },
-  top: { 'ao-thun': 'tshirt', 'so-mi': 'shirt', khoac: 'jacket', 'han-quoc': 'korean', 'the-thao': 'sporty', vay: 'dress', 'chan-vay': 'skirt', 'ao-choang': 'cloak' },
+  top: { 'ao-thun': 'tshirt', 'so-mi': 'shirt', khoac: 'jacket', 'han-quoc': 'korean', 'the-thao': 'sporty', vay: 'dress', 'chan-vay': 'skirt', 'ao-choang': 'cloak', 'plunge-set': 'nightgown' },
   eyeShape: { tron: 'round', 'hanh-nhan': 'almond', 'mot-mi': 'monolid', xech: 'upturned', cup: 'droopy' },
   nose: { nho: 'small', cao: 'high', tron: 'round' },
   mouth: { nho: 'small', rong: 'wide', day: 'full', meo: 'cat' },

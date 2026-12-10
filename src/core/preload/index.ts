@@ -24,7 +24,7 @@ const core: CoreApi = {
   storage: { size: () => call('core:storage:size'), tools: () => call('core:storage:tools') },
   update: { check: () => call('core:update:check'), install: (rebuild) => call('core:update:install', rebuild) },
   system: { usage: () => call('core:system:usage') },
-  window: { hide: () => call('core:window:hide'), fit: (size) => call('core:window:fit', size) },
+  window: { hide: () => call('core:window:hide'), fit: (size) => call('core:window:fit', size), sidePanel: (open) => call('core:window:side-panel', open) },
   permissions: { openSettings: (pane) => call('core:permissions:open', pane), askMicrophone: () => call('core:permissions:microphone'), testNotification: () => call('core:notifications:test') },
   onEvent: (listener) => subscribe('core:event', listener)
 }

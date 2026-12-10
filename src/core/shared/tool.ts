@@ -8,6 +8,11 @@ export interface ToolInfo {
   windowSize?: { width: number; height: number }
   /** What this tool notifies about (text shown to the user, in Vietnamese); opening the tool then offers to turn on device notifications. */
   notices?: string
+  /**
+   * The tool also offers a side panel docked to the right of every screen (like an IDE's chat pane), toggled by a button in the
+   * top bar and by ⌘/Ctrl + `key`. Its UI is `ToolModule.Panel`. Text is shown to the user (Vietnamese).
+   */
+  panel?: { title: string; hint: string; key: string }
 }
 
 export const toolChannel = (toolId: string, name: string) => `tool:${toolId}:${name}`

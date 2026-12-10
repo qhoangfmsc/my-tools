@@ -2,7 +2,8 @@
 
 ```
 src/tools/<mã>/
-  info.ts          ToolInfo: id, name, description, windowSize? (cửa sổ tự nới khi vào app), notices? (app có thông báo: mở app mà chưa bật thông báo trên máy thì hiện popup mời bật)
+  info.ts          ToolInfo: id, name, description, windowSize? (cửa sổ tự nới khi vào app), notices? (app có thông báo: mở app mà chưa bật thông báo trên máy thì hiện popup mời bật),
+                   panel? (khung bên phải dùng ở mọi màn hình, xem ui.md mục "Khung bên hông")
   main/index.ts    MainTool { info, activate(tool), background?(context) }
   preload.ts       <tên>Bridge: cầu IPC, thành window.<tên>
   shared/          kiểu dữ liệu, luật thuần (không đụng Electron/DOM) để test được
@@ -15,12 +16,14 @@ src/tools/<mã>/
 - `Screen`: cả màn hình, tự đặt `<AppHeader>` trên cùng.
 - `start()`: chạy một lần khi mở app lần đầu.
 - `escape()`: trả `true` nếu đã tự xử lý Esc (đóng popup, quay lại màn trước).
+- `Panel`: giao diện khung bên hông, chỉ khi `info.panel` có khai (ui.md, mục "Khung bên hông").
 
 ## ToolContext (phần chạy nền, chỉ khởi động khi người dùng mở app)
 - `ipc.handle('ten:viec', [zodSchema, …], fn)`: mọi tham số đều phải qua schema.
 - `emit(event)`: đẩy sự kiện lên giao diện (preload dùng `subscribe`).
 - `setActivity('recording' | 'processing' | 'idle')`: đang bận thì Home hiện nhãn và app không tự cập nhật.
 - `setShortcuts([{ action, accelerator, run }])`, `window()`, `assertNotUpdating()`.
+- `notify(message, options)`: như `BackgroundContext.notify` (reminders.md, mục "Thẻ thông báo trong app"), dùng khi app đang chạy, ví dụ báo việc chạy lâu đã xong.
 - Trả về `{ dispose() }`: tắt hết timer, tiến trình con.
 
 ## Widget macOS (WidgetKit)
@@ -61,6 +64,9 @@ ai.dispose()
 ```
 Gửi kèm ảnh: `images: [{ mediaType, data }]` (base64). Số token của lượt: `usage` trong kết quả.
 Mức đã dùng của gói: `claudeUsage()` (`core/main/ai/claude-usage.ts`).
+Claude có công cụ (tìm web, đọc/sửa file, MCP, hỏi quyền người dùng qua stdio) và chế độ sửa chính mã nguồn Our Globe: xem `tools/assistant/main/agent.ts`.
+Mở Claude Desktop, chuyển phiên sang Claude Desktop (`claude --desktop --resume`), Remote Control (`claude --bg --remote-control --resume`): `tools/assistant/main/desktop.ts`. Tin cậy thư mục cho Claude Code (`~/.claude.json`): `tools/assistant/main/trust.ts`.
+Thư mục mã nguồn của app (bản cài nhớ nơi nó được build): `projectDir()` ở `core/main/env.ts`.
 
 ## Chạy thử cho người dùng xem
 Mở cửa sổ thật (không chạy ẩn), dùng dữ liệu giả ở thư mục riêng, báo trước khi mở hoặc cho script bấm:

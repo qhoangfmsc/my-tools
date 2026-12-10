@@ -39,7 +39,7 @@ export function ModelPicker() {
     <div ref={host} className="no-drag relative flex">
       {open ? button : <Tooltip align="right" tip={{ title: 'Model trả lời', hint: 'Đổi bất cứ lúc nào, áp dụng cho câu tiếp theo' }}>{button}</Tooltip>}
       {open && (
-        <ul role="listbox" aria-label="Chọn model" className="absolute right-0 bottom-full z-50 mb-2 w-44 rounded-[18px] border border-black/5 bg-white p-1 shadow-[0_12px_32px_rgb(0_0_0/0.18)]">
+        <ul role="listbox" aria-label="Chọn model" className="absolute right-0 bottom-full z-50 mb-2 w-32 rounded-[18px] border border-black/5 bg-white p-1 shadow-[0_12px_32px_rgb(0_0_0/0.18)]">
           {CLAUDE_MODELS.map((m) => (
             <li key={m.id}>
               <button type="button" role="option" aria-selected={selected === m.id}
@@ -48,10 +48,7 @@ export function ModelPicker() {
                   setOpen(false)
                   if (m.id !== selected) void selectModel(m.id)
                 }}>
-                <span className="flex-1">
-                  <span className="block text-[12px] font-medium">{m.label}</span>
-                  <span className="block text-[10px] text-neutral-500">{m.hint}</span>
-                </span>
+                <span className="flex-1 text-[12px] font-medium">{m.label}</span>
                 {selected === m.id && <Check size={14} className="text-brand" />}
               </button>
             </li>

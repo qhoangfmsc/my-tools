@@ -32,6 +32,18 @@ export function findBinary(name: string, override = ''): string | null {
   return null
 }
 
+/** Written into the app at build time (see electron.vite.config.ts). */
+declare const __BUILD__: { projectDir: string }
+
+/**
+ * The project folder holding Our Globe's source code (the installed app remembers where it was built from), or null when it is
+ * gone. Used to let Claude edit the app itself; the installed app then picks the change up through its local update.
+ */
+export function projectDir(): string | null {
+  const dir = app.isPackaged ? __BUILD__.projectDir : app.getAppPath()
+  return existsSync(join(dir, 'package.json')) && existsSync(join(dir, 'src/tools')) ? dir : null
+}
+
 export const claudeBinary = () => findBinary('claude', process.env.CLAUDE_PATH)
 
 export function claudeWorkdir(): string {

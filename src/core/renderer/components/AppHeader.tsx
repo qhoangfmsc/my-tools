@@ -3,6 +3,7 @@ import { isLocked } from '../../shared/lock'
 import { core } from '../api'
 import { useCore } from '../store'
 import { BrandMark } from './BrandMark'
+import { PanelButtons } from './SidePanel'
 import { IconButton } from './ui/IconButton'
 import { Tooltip } from './ui/Tooltip'
 import { UpdateBanner } from './UpdateBanner'
@@ -55,6 +56,7 @@ export function AppHeader({ tabs, current, onSelect, title }: Props) {
           <p className="flex h-11 items-center px-2 text-[13px] font-semibold">{title}</p>
         )}
         <div className="flex justify-end gap-1">
+          <PanelButtons />
           {lockable && (
             <IconButton icon={Lock} size={16} side="bottom" align="right" tip={{ title: 'Khoá ngay', hint: 'Lần sau phải nhập mật khẩu' }}
               onClick={() => void core.lock.lockNow(lockable).then((state) => useCore.setState({ lock: state }))} />

@@ -5,19 +5,13 @@
 import { useId, useMemo, type ReactNode } from 'react'
 import { cleanSvg } from '../shared/svg'
 import type { Actor, Limbs, Look, Role } from '../shared/types'
+import { Bust, bustShape, DeepVNeck, deepV, LaceHem, NightgownNeck, nightgownV, ScoopNeck } from './Bust'
+import { Hair, HairBehind } from './Hair'
+import { INK, line, tint } from './ink'
 
 type P = [number, number]
 type Pose = Actor['pose']
 
-const INK = '#2a1c2e'
-const line = { stroke: INK, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
-
-/** Mixes colour: negative `amount` darkens (towards purple), positive lightens. */
-function tint(color: string, amount: number) {
-  const target = amount < 0 ? [45, 20, 70] : [255, 250, 240]
-  const t = Math.abs(amount)
-  return `#${[0, 1, 2].map((i) => Math.round(parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * (1 - t) + target[i]! * t).toString(16).padStart(2, '0')).join('')}`
-}
 
 /** The outline of an arm or leg segment through its joints, widening or narrowing by `widths`. */
 function tube(joints: P[], widths: number[]) {
@@ -180,9 +174,27 @@ const fit = ([[a, b], [c, d]]: Limbs, x: number, y: number, max: number): Limbs 
 /** Rotates the whole body around the middle of the torso; the "male" figure puts the middle of the torso exactly at (x, y). */
 const TILT: Partial<Record<Pose, string>> = { sit: 'translate(0 14)', kneel: 'translate(0 20)', 'sneak': 'translate(0 8) rotate(12 0 -40)', 'sprint': 'rotate(24 0 -55)', 'sit-floor': 'translate(0 30)', 'lie-prone': 'rotate(90) translate(0 88)', 'bow': 'rotate(26 0 -60)', 'reach': 'rotate(10 0 -10)', hug: 'rotate(6 0 -30)', kick: 'rotate(-12 0 -40)', punch: 'rotate(7 0 -50)', 'tiptoe': 'translate(0 -9)', 'meditate': 'translate(0 28)', 'collapse': 'translate(0 22) rotate(28 0 -30)', 'dejected': 'rotate(8 0 -20)', roll: 'rotate(100 0 -75)', jump: 'translate(0 -16)', 'dance': 'rotate(-8 0 -55)', lie: 'rotate(-90) translate(0 88)', run: 'rotate(11 0 -55)', fly: 'rotate(15 0 -90)', fall: 'rotate(140 0 -95)' }
 
+/** How each build reshapes the body, not just stretches it: overall width, limb thickness, belly bulge. */
+const BUILD: Record<Look['build'], { wide: number; limb: number; belly: number }> = {
+  slim: { wide: 0.86, limb: 0.66, belly: 0 },
+  medium: { wide: 1, limb: 1, belly: 0 },
+  stocky: { wide: 1.14, limb: 1.45, belly: 12 }
+}
+const buildOf = (look: Look) => BUILD[look.build] ?? BUILD.medium
+/** Face outline of each build: slim has a narrow V jaw, stocky full round cheeks. */
+const HEAD: Record<Look['build'], string> = {
+  slim: 'M-35 -150C-35 -128 -25 -112 -10 -105Q0 -101 10 -105C25 -112 35 -128 35 -150C35 -189 -35 -189 -35 -150Z',
+  medium: 'M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z',
+  stocky: 'M-37 -150C-41 -122 -31 -104 -12 -100Q0 -97 12 -100C31 -104 41 -122 37 -150C37 -190 -37 -190 -37 -150Z'
+}
+const BUST: Record<Look['bust'], number> = { small: 0.7, medium: 1.7, large: 3.6 }
+
 const LONG_SLEEVE: Look['top'][] = ['jacket', 'hoodie', 'cloak', 'shirt', 'korean', 'vest', 'sporty', 'cardigan']
 /** Skirt outfits: bare legs, flat shoes. */
-const SKIRTS: Look['top'][] = ['dress', 'skirt', 'cardigan']
+const SKIRTS: Look['top'][] = ['dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'skirt', 'cardigan']
+/** One-piece dresses: long flared hem, no trousers. */
+const DRESSES: Look['top'][] = ['dress', 'scoop-dress']
+const SLEEVELESS: Look['top'][] = [...DRESSES, 'bodycon', 'nightgown', 'tank-set', 'deep-v-set']
 
 function Hand({ at, from, skin }: { at: P; from: P; skin: string }) {
   const angle = (Math.atan2(at[1] - from[1], at[0] - from[0]) * 180) / Math.PI
@@ -199,13 +211,14 @@ function Arm({ side, elbow, hand, look, pointing }: { side: -1 | 1; elbow: P; ha
   const longSleeve = LONG_SLEEVE.includes(look.top)
   const color = look.top === 'korean' ? '#f6f3ee' : look.topColor
   const cuff = longSleeve ? between(elbow, hand, 0.72) : between(shoulder, elbow, 0.8)
-  const sleeve = longSleeve ? tube([shoulder, elbow, cuff], [13, 11, look.top === 'cloak' ? 15 : 10]) : tube([shoulder, cuff], [13, 11.5])
+  const k = buildOf(look).limb
+  const sleeve = longSleeve ? tube([shoulder, elbow, cuff], [13 * k, 11 * k, look.top === 'cloak' ? 15 : 10 * k]) : tube([shoulder, cuff], [13 * k, 11.5 * k])
   return (
     <g>
-      <path d={tube([shoulder, elbow, hand], [9, 8, 6.5])} fill={look.skin} {...line} />
+      <path d={tube([shoulder, elbow, hand], [9 * k, 8 * k, 6.5 * Math.min(k, 1.15)])} fill={look.skin} {...line} />
       <Hand at={hand} from={elbow} skin={look.skin} />
       {pointing && <path d={tube([hand, between(elbow, hand, 1.55)], [4.5, 3.5])} fill={look.skin} {...line} strokeWidth={1.5} />}
-      {look.top !== 'dress' && <path d={sleeve} fill={color} {...line} />}
+      {!SLEEVELESS.includes(look.top) && <path d={sleeve} fill={color} {...line} />}
       {look.top === 'sporty' && <path d={`M${shoulder}L${elbow}L${cuff}`} fill="none" stroke="#fff" strokeWidth={2.4} />}
       {look.top === 'dress' && <ellipse cx={side * 18} cy={-94} rx={8} ry={7} fill={look.topColor} {...line} />}
     </g>
@@ -215,30 +228,64 @@ function Arm({ side, elbow, hand, look, pointing }: { side: -1 | 1; elbow: P; ha
 function Leg({ side, knee, ankle, look }: { side: -1 | 1; knee: P; ankle: P; look: Look }) {
   const hip: P = [side * 9, -60]
   const bare = SKIRTS.includes(look.top)
-  const widths = look.top === 'hiphop' ? [20, 20, 16] : look.top === 'korean' ? [18, 16.5, 15] : [17, 14.5, 12.5]
+  const k = buildOf(look).limb
+  const widths = (look.top === 'hiphop' ? [20, 20, 16] : look.top === 'korean' ? [18, 16.5, 15] : [17, 14.5, 12.5]).map((w) => w * k)
   const shin = (Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]) * 180) / Math.PI - 90
   return (
     <g>
-      <path d={tube([hip, knee, ankle], bare ? [11, 9, 7] : widths)} fill={bare ? look.skin : look.bottomColor} {...line} />
+      <path d={tube([hip, knee, ankle], bare ? [11 * k, 9 * k, 7 * Math.min(k, 1.2)] : widths)} fill={bare ? look.skin : look.bottomColor} {...line} />
       {!bare && <path d={`M${between(hip, knee, 0.75)}q${side * 4} 3 ${side * 6} 0M${between(knee, ankle, 0.7)}q${side * -3} 3 ${side * -6} 1`} fill="none" stroke={tint(look.bottomColor, -0.45)} strokeWidth={1.4} strokeLinecap="round" />}
       {look.top === 'sporty' && <path d={`M${hip}L${knee}L${ankle}`} fill="none" stroke="#fff" strokeWidth={2.4} />}
+      {look.top === 'deep-v-set' ? (
+        <g transform={`translate(${ankle}) rotate(${shin}) scale(${side} 1)`}>
+          <path d="M-6 -3Q0 -5 5 -2Q8 2 14 3.5Q17 5.5 15 8L-5 8Q-8 3 -6 -3Z" fill={look.skin} {...line} strokeWidth={1.6} />
+          <path d="M-7 7.5H17Q17 10.5 14 10.5H-5Q-7.5 10 -7 7.5Z" fill={tint(look.bottomColor, -0.45)} {...line} strokeWidth={1.4} />
+          <path d="M4 7.5Q6 1 10 3.5M-4 7Q-5 2 -3 -1" fill="none" stroke={tint(look.bottomColor, -0.45)} strokeWidth={2.2} strokeLinecap="round" />
+        </g>
+      ) : (
       <g transform={`translate(${ankle}) rotate(${shin}) scale(${side * (look.top === 'hiphop' ? 1.2 : 1)} ${look.top === 'hiphop' ? 1.2 : 1})`}>
         <path d="M-7 -3Q0 -6 6 -3Q8 1 14 2.5Q18 5 15 9L-6 9Q-9 4 -7 -3Z" fill={bare ? tint(look.topColor, -0.35) : '#ece7df'} {...line} />
         <path d="M-6.5 6H16Q15 9.5 12 9.5H-4Q-6.5 9 -6.5 6Z" fill={bare ? INK : '#b9b2ac'} {...line} strokeWidth={1.4} />
         {!bare && <path d="M2 -1.5l5 2M0 1.5l5 2" stroke={INK} strokeWidth={1.1} />}
       </g>
+      )}
     </g>
   )
 }
 
+/** Neck and armholes of the men's tank top, cut out of the torso (each is a closed hole). */
+const TANK_HOLES = 'M-8 -104Q-8 -92 0 -92Q8 -92 8 -104ZM-60 -115H-13Q-12 -88 -19 -80H-60ZM60 -115H13Q12 -88 19 -80H60Z'
+
 function Torso({ look }: { look: Look }) {
+  const clip = `cut${useId().replace(/\W/g, '')}`
   const base = look.topColor
   const dark = tint(base, -0.3)
   const female = look.gender === 'female'
-  const hem = look.top === 'cloak' ? -16 : look.top === 'dress' ? -30 : look.top === 'hiphop' ? -48 : look.top === 'croptop' ? -72 : -55
-  const wide = look.top === 'cloak' ? 32 : look.top === 'dress' ? 31 : look.top === 'hiphop' ? 25 : female ? 17 : 19
-  const waist = look.top === 'hiphop' ? 20 : female ? 12.5 : 16
+  const { belly } = buildOf(look)
+  const bust = female && look.top !== 'cloak' ? (BUST[look.bust] ?? 1) : 0
+  const waist = (look.top === 'hiphop' ? 20 : female ? 12.5 : 16) + (look.build === 'slim' ? -1.5 : belly * 0.4)
   const shoulder = look.top === 'hiphop' ? 23 : female ? 16.5 : 20
+  // A bust pushes the side outline out round it and the waist line down below it.
+  const shape = bustShape(bust)
+  const side = Math.max(shape.x + shape.r + 1, shoulder + bust * 1.2)
+  const waistY = bust ? Math.max(-78, shape.y + shape.r + 1) : -78
+  const hem = look.top === 'cloak' || look.top === 'nightgown' ? -16 : DRESSES.includes(look.top) ? -30 : look.top === 'bodycon' ? -36 : look.top === 'hiphop' ? -48 : look.top === 'croptop' ? Math.max(-72, waistY + 5) : -55
+  const wide = look.top === 'cloak' ? 32 : look.top === 'nightgown' ? 24 : DRESSES.includes(look.top) ? 31 : look.top === 'bodycon' ? 14.5 : look.top === 'hiphop' ? 25 : female ? 17 : 19
+  const chest = (s: number, to: string) => (bust ? `Q${s * side} ${shape.y - shape.r} ${s * side} ${shape.y}Q${s * side} ${shape.y + shape.r} ${to}` : `L${to}`)
+  const chestUp = (s: number) => (bust ? `Q${s * side} ${shape.y + shape.r} ${s * side} ${shape.y}Q${s * side} ${shape.y - shape.r} ${s * shoulder} -94` : `L${s * shoulder} -94`)
+  // Shoulder, chest (curving out for a bust), waist, then the belly or hips bulging out; down the left, up the right.
+  const round = belly > 0 && hem > -50 && look.top !== 'bodycon'
+  const hips = look.top === 'bodycon' ? 6 : 0
+  const plunge = look.top === 'nightgown'
+  const tank = look.top === 'tank-set'
+  const vset = look.top === 'deep-v-set'
+  // Shorts of the V-neck set curve out over full hips, a little more on heavier builds.
+  const hipsOut = belly * 0.3
+  // Sleepwear tops are the body outline in skin with the top cut out of it: a V down to the navel, or a tank top's neck and armholes.
+  const cut = plunge ? `M-60 -96L${nightgownV(shape.y).slice(1)}L60 -96V0H-60Z` : vset ? `M-60 -96L${deepV.slice(1)}L60 -96V0H-60Z` : tank ? `M-60 -120H60V0H-60Z${TANK_HOLES}` : null
+  const tummy = (s: number, to: string) => (round || hips ? `Q${s * (wide + Math.max(belly, hips))} ${(hem + waistY) / 2} ${to}` : `L${to}`)
+  const outline = `M-6 -103Q${1 - shoulder} -101 ${-shoulder} -94${chest(-1, `${-waist} ${waistY}`)}${tummy(-1, `${-wide} ${hem}`)}Q0 ${hem + 7} ${wide} ${hem}`
+    + `${tummy(1, `${waist} ${waistY}`)}${chestUp(1)}Q${shoulder - 1} -101 6 -103Q0 -99 -6 -103Z`
   return (
     <g>
       {look.top === 'croptop' && <path d="M-13 -76Q0 -72 13 -76L16 -58Q0 -54 -16 -58Z" fill={look.skin} {...line} />}
@@ -248,12 +295,18 @@ function Torso({ look }: { look: Look }) {
           <path d="M-8 -60L-15 -31M0 -59V-29M8 -60L15 -31" fill="none" stroke={tint(look.bottomColor, -0.4)} strokeWidth={1.5} />
         </g>
       )}
-      <path d={`M-6 -103Q${1 - shoulder} -101 ${-shoulder} -94L${-waist} -78L${-wide} ${hem}Q0 ${hem + 7} ${wide} ${hem}L${waist} -78L${shoulder} -94Q${shoulder - 1} -101 6 -103Q0 -99 -6 -103Z`} fill={look.top === 'korean' ? '#f6f3ee' : base} {...line} />
+      {vset && <path d={`M-17 -62Q0 -58 17 -62Q${23 + hipsOut} -55 ${21 + hipsOut} -44Q12 -40 3 -43L0 -50L-3 -43Q-12 -40 ${-21 - hipsOut} -44Q${-23 - hipsOut} -55 -17 -62Z`} fill={look.bottomColor} {...line} />}
+      {tank && <path d="M-18 -62Q0 -58 18 -62L20 -44Q11 -42 3 -44L0 -52L-3 -44Q-11 -42 -20 -44Z" fill={look.bottomColor} {...line} />}
+      {cut && <><clipPath id={clip}><path d={cut} clipRule="evenodd" /></clipPath><path d={outline} fill={look.skin} {...line} /></>}
+      <g clipPath={cut ? `url(#${clip})` : undefined}>
+      <path d={outline} fill={look.top === 'korean' ? '#f6f3ee' : base} {...(cut ? {} : line)} />
       {/* Dark patch on the right and under the chin. */}
-      <path d={`M9 -98L${shoulder} -94L${waist} -78L${wide} ${hem}Q${wide / 2} ${hem + 4} ${wide * 0.35} ${hem + 3}L8 -76Z`} fill={dark} opacity={0.4} />
+      <path d={`M9 -98L${shoulder} -94${chest(1, `${waist} ${waistY}`)}${tummy(1, `${wide} ${hem}`)}Q${wide / 2} ${hem + 4} ${wide * 0.35} ${hem + 3}L8 -76Z`} fill={dark} opacity={0.4} />
+      {(plunge || vset) && bust > 0 && <Bust size={bust} color={base} />}
+      </g>
       <path d="M-9 -101Q0 -88 9 -101Q0 -97 -9 -101Z" fill={dark} opacity={0.6} />
-      <path d={`M-12 ${hem - 6}q6 -2 11 1M-10 -80q4 4 9 4`} fill="none" stroke={tint(base, -0.45)} strokeWidth={1.4} strokeLinecap="round" />
-      {look.top === 'tshirt' && <path d="M-7 -102.5Q0 -95 7 -102.5M5 -87h8v8q-4 2 -8 0Z" fill="none" {...line} strokeWidth={1.4} />}
+      <path d={`M-12 ${hem - 6}q6 -2 11 1${bust ? '' : 'M-10 -80q4 4 9 4'}`} fill="none" stroke={tint(base, -0.45)} strokeWidth={1.4} strokeLinecap="round" />
+      {look.top === 'tshirt' && <path d={`M-7 -102.5Q0 -95 7 -102.5${bust ? '' : 'M5 -87h8v8q-4 2 -8 0Z'}`} fill="none" {...line} strokeWidth={1.4} />}
       {look.top === 'jacket' && (
         <>
           <path d={`M-6 -101L0 -80L6 -101V${hem + 4}H-6Z`} fill="#f4f1ec" {...line} strokeWidth={1.5} />
@@ -261,7 +314,7 @@ function Torso({ look }: { look: Look }) {
         </>
       )}
       {look.top === 'hoodie' && <path d="M-13 -102Q0 -80 13 -102Q0 -94 -13 -102ZM-4 -89v14M4 -89v14M-11 -64h22l-3 -9h-16Z" fill={dark} {...line} strokeWidth={1.5} />}
-      {look.top === 'dress' && <path d="M-16 -72Q0 -66 16 -72M-12 -66L-18 -33M0 -66V-27M12 -66L18 -33" fill="none" stroke={tint(base, -0.4)} strokeWidth={1.6} strokeLinecap="round" />}
+      {DRESSES.includes(look.top) && <path d="M-16 -72Q0 -66 16 -72M-12 -66L-18 -33M0 -66V-27M12 -66L18 -33" fill="none" stroke={tint(base, -0.4)} strokeWidth={1.6} strokeLinecap="round" />}
       {look.top === 'shirt' && <path d={`M-7 -103L-11 -93L0 -97L11 -93L7 -103M0 -97V${hem + 3}M-1 -89h2M-1 -80h2M-1 -71h2`} fill={tint(base, 0.2)} {...line} strokeWidth={1.6} />}
       {look.top === 'korean' && (
         <g>
@@ -295,6 +348,21 @@ function Torso({ look }: { look: Look }) {
       )}
       {look.top === 'croptop' && <path d="M-12 -74Q0 -70 12 -74" fill="none" stroke={tint(base, -0.4)} strokeWidth={2} />}
       {look.top === 'cloak' && <path d="M0 -99V-14M-17 -68H17" fill="none" stroke={tint(base, 0.45)} strokeWidth={3} />}
+      {round && <path d={`M${-wide * 0.55} ${hem - 9}Q0 ${hem - 1} ${wide * 0.55} ${hem - 9}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={1.5} strokeLinecap="round" />}
+      {bust > 0 && !plunge && !vset && <Bust size={bust} color={look.top === 'korean' ? '#f6f3ee' : base} />}
+      {tank && <path d="M-8 -103Q-8 -92 0 -92Q8 -92 8 -103M-13 -103Q-12 -88 -19 -80M13 -103Q12 -88 19 -80" fill="none" stroke={tint(base, -0.4)} strokeWidth={1.8} strokeLinejoin="round" />}
+      {plunge && <path d={`M${-wide + 2} ${hem - 4}Q0 ${hem + 2} ${wide - 2} ${hem - 4}M-6 -60L-9 ${hem - 2}M6 -60L9 ${hem - 2}`} fill="none" stroke={tint(base, 0.35)} strokeWidth={1.6} strokeLinecap="round" />}
+      {plunge && <LaceHem wide={wide} hem={hem} color={base} />}
+      {plunge && <NightgownNeck shape={bustShape(bust)} skin={look.skin} trim={tint(base, -0.35)} strap={base} />}
+      {look.top === 'bodycon' && (
+        <g>
+          <path d={`M-12 -101.5V${bust ? shape.y - shape.r * 0.7 : -94}Q0 ${bust ? shape.y - shape.r * 0.2 : -91} 12 ${bust ? shape.y - shape.r * 0.7 : -94}V-101.5Q0 -98 -12 -101.5Z`} fill={look.skin} />
+          <path d={`M-12 -101.5V${bust ? shape.y - shape.r * 0.7 : -94}Q0 ${bust ? shape.y - shape.r * 0.2 : -91} 12 ${bust ? shape.y - shape.r * 0.7 : -94}V-101.5`} fill="none" stroke={tint(base, -0.35)} strokeWidth={2} strokeLinecap="round" />
+          <path d={`M${-waist + 3} ${waistY + 6}Q0 ${waistY + 9} ${waist - 3} ${waistY + 6}M${-wide + 4} ${hem - 10}Q0 ${hem - 6} ${wide - 4} ${hem - 10}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={1.3} strokeLinecap="round" />
+        </g>
+      )}
+      {vset && <DeepVNeck skin={look.skin} trim={tint(base, -0.35)} strap={base} />}
+      {look.top === 'scoop-dress' && <ScoopNeck skin={look.skin} trim={tint(base, -0.35)} bust={bust} />}
     </g>
   )
 }
@@ -515,55 +583,6 @@ function Face({ face, look }: { face: Actor['face']; look: Look }) {
   )
 }
 
-const BANGS: Record<Exclude<Look['hair'], 'bald'>, string> = {
-  messy: 'M-37 -128C-50 -168 -30 -188 -8 -188L-3 -197L3 -189L12 -194L13 -187C36 -184 48 -162 37 -128L33 -144L29 -137C29 -150 24 -160 18 -164C16 -154 5 -147 -9 -147C-2 -152 2 -158 2 -163C-7 -154 -17 -151 -27 -152L-22 -157C-29 -153 -32 -143 -33 -134Z',
-  long: 'M-39 -100C-47 -140 -48 -190 0 -190C48 -190 47 -140 39 -100C34 -116 33 -128 31 -142C26 -152 12 -158 4 -172C0 -158 -12 -148 -29 -144C-31 -128 -33 -112 -39 -100Z',
-  bob: 'M-38 -112C-48 -150 -44 -189 0 -189C44 -189 48 -150 38 -112L31 -122L30 -148Q22 -145 16 -151Q10 -146 3 -150Q-6 -144 -13 -150Q-21 -145 -30 -148L-31 -122Z',
-  quiff: 'M-37 -130L-52 -156L-39 -157L-50 -182L-29 -177L-30 -200L-11 -187L-2 -208L9 -188L28 -203L26 -183L49 -186L39 -166L53 -154L37 -130L32 -150L24 -143L18 -164L8 -147L2 -166L-10 -148L-14 -165L-26 -145L-30 -157Z',
-  'ponytail': 'M-37 -126C-48 -170 -34 -189 0 -189C34 -189 48 -170 37 -126C33 -140 33 -150 26 -158C14 -148 -2 -146 -14 -150C-8 -154 -4 -158 -2 -163C-12 -154 -22 -152 -28 -153C-33 -146 -34 -136 -37 -126Z',
-  bun: 'M-36 -132C-46 -170 -30 -187 0 -187C30 -187 46 -170 36 -132C32 -154 20 -166 4 -168C-12 -166 -30 -154 -36 -132Z',
-  'ivy-league': 'M-36 -136C-42 -170 -32 -186 -8 -189C14 -198 42 -184 39 -158C40 -148 38 -142 36 -136L33 -153C27 -164 14 -168 0 -165C-12 -161 -21 -164 -23 -171C-26 -161 -31 -154 -33 -138Z',
-  'side-part': 'M-37 -130C-48 -176 -24 -192 4 -191C36 -193 49 -168 37 -130L33 -147C29 -155 22 -151 15 -148C3 -146 -11 -155 -19 -172C-22 -162 -28 -157 -32 -150L-33 -134Z',
-  'two-block': 'M-39 -136C-46 -180 -26 -193 0 -193C26 -193 46 -180 39 -136L32 -143C29 -147 25 -148 21 -146C13 -147 6 -155 4 -165C0 -153 -10 -143 -23 -143C-28 -143 -31 -141 -33 -139Z',
-  undercut: 'M-30 -158C-40 -190 -12 -206 14 -199C36 -197 42 -178 31 -158C22 -170 10 -174 -4 -172C-16 -172 -24 -166 -30 -158Z',
-  mullet: 'M-37 -128C-48 -170 -30 -190 0 -190C32 -190 48 -170 37 -128L32 -148L26 -140L20 -160L10 -146L4 -162L-8 -147L-12 -160L-24 -146L-28 -156L-33 -134Z',
-  curly: 'M-37 -134a10 10 0 0 1 -4 -18a11 11 0 0 1 6 -20a12 12 0 0 1 17 -13a13 13 0 0 1 22 -2a12 12 0 0 1 20 8a11 11 0 0 1 12 18a10 10 0 0 1 -1 27a9 9 0 0 1 -5 -13a9 9 0 0 1 -10 -11a10 10 0 0 1 -15 -2a10 10 0 0 1 -15 1a9 9 0 0 1 -13 5a9 9 0 0 1 -10 10a9 9 0 0 1 -4 10Z',
-  layer: 'M-40 -96C-50 -150 -46 -191 0 -191C46 -191 50 -150 40 -96C34 -108 37 -118 32 -126C33 -148 14 -153 2 -176C-8 -154 -32 -148 -32 -126C-37 -118 -34 -108 -40 -96Z',
-  wolf: 'M-40 -108C-52 -160 -40 -192 0 -192C40 -192 52 -160 40 -108L33 -128L36 -134L27 -156L19 -145L12 -162L3 -146L-5 -162L-14 -146L-21 -158L-31 -136L-33 -140L-33 -126Z',
-  hime: 'M-41 -104L-41 -150C-43 -193 43 -193 41 -150L41 -104L27 -104L28 -148Q0 -143 -28 -148L-27 -104Z',
-  'wavy': 'M-40 -98C-52 -108 -36 -118 -44 -132C-52 -176 -28 -192 4 -191C40 -192 52 -168 42 -136C50 -120 34 -112 40 -98C28 -104 36 -118 32 -130C34 -148 20 -150 10 -148C-4 -150 -12 -158 -17 -170C-22 -158 -34 -150 -32 -130C-28 -116 -40 -108 -40 -98Z',
-  pixie: 'M-38 -116C-52 -170 -30 -192 2 -191C36 -192 50 -166 38 -120L34 -142C31 -152 25 -155 17 -157C4 -146 -16 -145 -30 -141L-32 -128Z',
-  'pigtails': 'M-37 -130C-48 -174 -30 -189 0 -189C30 -189 48 -174 37 -130L32 -150Q22 -145 15 -152Q8 -146 0 -153Q-8 -146 -15 -152Q-22 -145 -32 -150Z'
-}
-const LONG_BACK = 'M-40 -150C-46 -196 46 -196 40 -150C48 -112 50 -86 44 -60Q22 -68 0 -64Q-22 -68 -44 -60C-50 -86 -48 -112 -40 -150Z'
-const BEHIND: Partial<Record<Look['hair'], string>> = {
-  layer: LONG_BACK,
-  hime: LONG_BACK,
-  mullet: 'M-36 -150C-44 -190 44 -190 36 -150L42 -108L52 -94L35 -100L30 -88L21 -108L-21 -108L-30 -88L-35 -100L-52 -94L-42 -108Z',
-  wolf: 'M-40 -150C-46 -196 46 -196 40 -150L46 -118L60 -104L45 -106L53 -76L35 -92L28 -70L17 -100L-17 -100L-28 -70L-35 -92L-53 -76L-45 -106L-60 -104L-46 -118Z',
-  'wavy': 'M-40 -150C-46 -196 46 -196 40 -150C58 -134 40 -120 52 -106C64 -92 44 -84 52 -66C40 -58 30 -70 22 -62C14 -72 6 -62 0 -66C-6 -62 -14 -72 -22 -62C-30 -70 -40 -58 -52 -66C-44 -84 -64 -92 -52 -106C-40 -120 -58 -134 -40 -150Z',
-  'pigtails': 'M-32 -150C-58 -146 -66 -116 -60 -92C-58 -82 -62 -74 -68 -68C-50 -66 -40 -84 -42 -98C-44 -118 -36 -132 -28 -136ZM32 -150C58 -146 66 -116 60 -92C58 -82 62 -74 68 -68C50 -66 40 -84 42 -98C44 -118 36 -132 28 -136Z',
-  long: 'M-40 -150C-46 -196 46 -196 40 -150C48 -112 52 -88 46 -62Q36 -70 34 -62Q28 -74 20 -68L-20 -68Q-28 -74 -34 -62Q-36 -70 -46 -62C-52 -88 -48 -112 -40 -150Z',
-  bob: 'M-40 -150C-46 -196 46 -196 40 -150L45 -112Q34 -101 22 -110L-22 -110Q-34 -101 -45 -112Z',
-  'ponytail': 'M26 -176C58 -190 72 -160 66 -132C63 -116 72 -102 78 -92C54 -96 46 -116 48 -134C50 -150 42 -158 32 -158Z'
-}
-
-function Hair({ look }: { look: Look }) {
-  if (look.hair === 'bald') return <path d="M-20 -171Q-6 -179 12 -175" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" opacity={0.6} />
-  return (
-    <g>
-      {/* Undercut: sides shaved close, leaving only a faint hairline. */}
-      {look.hair === 'undercut' && <path d="M-36 -138C-40 -166 -24 -178 0 -178C24 -178 40 -166 36 -138L31 -154Q16 -166 -2 -164Q-20 -164 -31 -154Z" fill={look.hairColor} opacity={0.45} />}
-      {look.hair === 'pigtails' && <path d="M-40 -140l-9 5M40 -140l9 5" stroke="#e5688a" strokeWidth={6} strokeLinecap="round" />}
-      {look.hair === 'bun' && <><circle cy={-195} r={17} fill={look.hairColor} {...line} /><path d="M-10 -201Q0 -209 10 -201" fill="none" stroke={tint(look.hairColor, 0.3)} strokeWidth={3} strokeLinecap="round" /></>}
-      <path d={BANGS[look.hair]} fill={look.hairColor} {...line} />
-      {/* Highlight streaks and hair strands. */}
-      <path d="M-27 -171Q-8 -185 14 -180M20 -177Q26 -173 29 -168" fill="none" stroke={tint(look.hairColor, 0.32)} strokeWidth={4.5} strokeLinecap="round" />
-      <path d="M-30 -160Q-24 -174 -10 -178M8 -176Q20 -168 24 -156M-2 -180Q2 -172 0 -166" fill="none" stroke={tint(look.hairColor, -0.5)} strokeWidth={1.3} strokeLinecap="round" />
-    </g>
-  )
-}
-
 /** The beard part below the mouth, drawn before the face. */
 const BEARD: Partial<Record<Look['beard'], string>> = {
   'chinstrap': 'M-36 -138C-36 -112 -20 -97 0 -96C20 -97 36 -112 36 -138C31 -124 24 -121 15 -123Q0 -127 -15 -123C-24 -121 -31 -124 -36 -138Z',
@@ -627,7 +646,6 @@ function Extra({ look }: { look: Look }) {
 }
 
 const TALL: Record<Look['height'], number> = { short: 0.86, medium: 1, tall: 1.17 }
-const WIDE: Record<Look['build'], number> = { slim: 0.86, medium: 1, stocky: 1.24 }
 
 const WING = 'M10 -86C40 -138 86 -138 96 -108C86 -110 82 -104 84 -96C74 -102 68 -96 70 -86C60 -92 52 -86 54 -76C40 -82 22 -74 10 -68Z'
 
@@ -640,7 +658,7 @@ function Body({ look, actor }: { look: Look; actor: Actor }) {
   const [leftLeg, rightLeg] = actor.legs && !act ? fit(actor.legs, 9, -60, 32) : LEGS[pose]
   const skinShade = tint(look.skin, -0.2)
   const tall = TALL[look.height] ?? 1
-  const body = `scale(${WIDE[look.build] ?? 1} ${tall})`
+  const body = `scale(${buildOf(look).wide} ${tall})`
   // Height only stretches the body and legs; the head keeps its size, raised along with the neck.
   const head = `translate(0 ${-105 * (tall - 1)})`
   const [turn, nod] = act === 'phone' ? [0, 8] : (GAZE[pose] ?? [0, 0])
@@ -652,7 +670,7 @@ function Body({ look, actor }: { look: Look; actor: Actor }) {
     <g className="dm-whole">
     <g transform={TILT[pose]}>
       {look.extra === 'wings' && <g fill="#fdfbff" {...line} transform={body}><path d={WING} /><path d={WING} transform="scale(-1 1)" /></g>}
-      {BEHIND[look.hair] && <g className="dm-head"><path d={BEHIND[look.hair]} transform={head} fill={tint(look.hairColor, -0.2)} {...line} /></g>}
+      <g className="dm-head"><g transform={head}><HairBehind look={look} /></g></g>
       <g transform={body}>
       <Leg side={-1} knee={leftLeg[0]} ankle={leftLeg[1]} look={look} />
       <g className="dm-leg-r"><Leg side={1} knee={rightLeg[0]} ankle={rightLeg[1]} look={look} /></g>
@@ -666,7 +684,8 @@ function Body({ look, actor }: { look: Look; actor: Actor }) {
       <g transform={`${head} ${DROOP[pose] ?? ''}`}>
       <g className="dm-head">
       {!turn && [-1, 1].map((s) => ear(s, s * 36))}
-      <path d="M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z" fill={look.skin} {...line} />
+      <path d={HEAD[look.build] ?? HEAD.medium} fill={look.skin} {...line} />
+      {look.build === 'stocky' && <path d="M-10 -97Q0 -93 10 -97" fill="none" stroke={skinShade} strokeWidth={1.6} strokeLinecap="round" />}
       {look.hair !== 'bald' && <path d="M-35 -150C-34 -182 34 -182 35 -150L28 -146Q18 -158 4 -154Q-12 -142 -30 -145Z" fill={skinShade} opacity={0.55} />}
       <path d="M33 -136Q32 -116 12 -106Q26 -118 27 -134Z" fill={skinShade} opacity={0.5} />
       {/* A side-turned face shows only the far ear, set back inside. */}

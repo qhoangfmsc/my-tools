@@ -43,6 +43,8 @@ export class MainWindow {
   private saveTimer: NodeJS.Timeout | undefined
   /** The window's previous size while a tool is enlarging it; null means not enlarged. */
   private restore: Electron.Rectangle | null = null
+  /** Width the window actually grew to make room for the side panel (0: not grown), given back when the panel closes. */
+  private grown = 0
 
   constructor(public mode: WindowMode, isQuitting: () => boolean, hold: Promise<void> = Promise.resolve(), onShown: () => void = () => {}) {
     nativeTheme.themeSource = 'light'
@@ -145,12 +147,41 @@ export class MainWindow {
     window.setBounds({ x, y, width, height }, true)
   }
 
+  /**
+   * Makes room for the side panel: the normal window grows by `width` to the right (shifting left at the screen edge) so the page keeps
+   * its size; `0` gives the room back. Overlay, fullscreen and zoomed windows do not change: the panel takes room from the page there.
+   * Resolves once the (animated) resize has finished, true if the window changed size.
+   */
+  async sidePanel(width: number): Promise<boolean> {
+    const window = this.window
+    if (this.mode !== 'window' || window.isFullScreen() || window.isMaximized()) {
+      if (!width) this.grown = 0
+      return false
+    }
+    if (width ? this.grown > 0 : this.grown === 0) return false
+    const current = window.getNormalBounds()
+    const area = screen.getDisplayMatching(current).workArea
+    const next = width
+      ? Math.min(current.width + width, area.width)
+      : Math.max(current.width - this.grown, MODES.window.min[0])
+    const change = next - current.width
+    this.grown = width ? change : 0
+    if (!change) return false
+    if (this.restore) this.restore = { ...this.restore, width: this.restore.width + change }
+    const x = Math.max(area.x, Math.min(current.x, area.x + area.width - next))
+    window.setBounds({ ...current, x, width: next }, true)
+    // macOS animates the resize; the page stays frozen until it is done, so wait for the final width (or give up after a moment).
+    for (let waited = 0; waited < 600 && window.getBounds().width !== next; waited += 20) await new Promise((r) => setTimeout(r, 20))
+    return true
+  }
+
   setMode(mode: WindowMode): void {
     if (mode === this.mode) return
     this.outOfFullScreen(() => {
       clearTimeout(this.saveTimer)
       this.save()
       this.restore = null
+      this.grown = 0
       this.mode = mode
       if (this.window.isMaximized()) this.window.unmaximize()
       this.configure()

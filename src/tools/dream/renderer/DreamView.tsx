@@ -1,6 +1,7 @@
 import { ArrowLeft, ImagePlus, Play, Plus, Share, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
+import { modelLabel } from '../../../core/shared/models'
 import { LIMITS, MODELS, type Dream, type Settings } from '../shared/types'
 import { reportError } from '../../../core/renderer/store'
 import { api } from './api'
@@ -10,8 +11,6 @@ import { PartCard } from './PartCard'
 import { ShareDialog } from './ShareDialog'
 import { useDream } from './store'
 import { useSavedText } from './useSavedText'
-
-const MODEL_NAMES: Record<Settings['model'], string> = { haiku: 'Haiku: nhanh, ít tốn, nét đơn giản', sonnet: 'Sonnet: cân bằng', opus: 'Opus: đẹp hơn, tốn hơn' }
 
 export function DreamView({ dream, back }: { dream: Dream; back: boolean }) {
   const { settings, select, read, change, saveSettings } = useDream()
@@ -60,7 +59,7 @@ export function DreamView({ dream, back }: { dream: Dream; back: boolean }) {
       <label className="flex items-center gap-2 text-[11px] text-neutral-500">
         Người vẽ
         <select className="field !py-1" value={settings.model} onChange={(e) => void saveSettings({ model: e.target.value as Settings['model'] })}>
-          {MODELS.map((model) => <option key={model} value={model}>{MODEL_NAMES[model]}</option>)}
+          {MODELS.map((model) => <option key={model} value={model}>{modelLabel(model)}</option>)}
         </select>
       </label>
       {dream.parts.map((part, i) => <PartCard key={part.id} dream={dream} part={part} index={i} />)}

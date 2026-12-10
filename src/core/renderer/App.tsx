@@ -4,6 +4,7 @@ import { Flight } from './components/Flight'
 import { ErrorToast } from './components/ErrorToast'
 import { NoticeStack } from './notice/NoticeStack'
 import { ToolScreen } from './components/LockGate'
+import { panelTools, SidePanel } from './components/SidePanel'
 import { isLocked } from '../shared/lock'
 import { rendererTools } from '../../tools/renderer'
 import { useCore } from './store'
@@ -14,6 +15,9 @@ export function App() {
   const { screen, errors, dismiss, init, opening, places } = useCore()
   const destination = rendererTools.find((t) => t.info.id === opening)
   const wide = useCore((s) => s.settings.windowMode === 'window')
+  // The panel hides while its own tool is on screen (the tool's screen already shows the same thing) and comes back on leaving.
+  const panel = useCore((s) => (s.screen.name === 'tool' && s.screen.id === s.settings.sidePanel ? null : s.settings.sidePanel))
+  const frozen = useCore((s) => s.frozen)
   // A tool needing a wider window enlarges it on entry and restores the old size on exit.
   const size = rendererTools.find((t) => screen.name === 'tool' && t.info.id === screen.id)?.info.windowSize
   useEffect(() => {
@@ -23,6 +27,14 @@ export function App() {
     const off = core.onEvent((e) => useCore.getState().handle(e))
     void init()
     const key = (e: KeyboardEvent) => {
+      // ⌘/Ctrl + a panel's key opens or closes that side panel from any screen, even while typing.
+      const toggled = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && panelTools.find((t) => t.info.panel!.key === e.key.toLowerCase())
+      if (toggled) {
+        e.preventDefault()
+        const here = useCore.getState().screen
+        if (here.name !== 'tool' || here.id !== toggled.info.id) void useCore.getState().togglePanel(toggled.info.id)
+        return
+      }
       if (e.key !== 'Escape' || e.isComposing) return
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return e.target.blur()
       const { screen, modules, settings, go } = useCore.getState()
@@ -38,7 +50,8 @@ export function App() {
     }
   }, [])
   return (
-    <main className={`phone ${wide ? 'wide' : ''}`}>
+    <div className="app-frame">
+    <main className={`phone min-w-0 ${frozen ? 'shrink-0' : 'flex-1'} ${wide ? 'wide' : ''}`} style={frozen ? { width: frozen } : undefined}>
       {screen.name === 'tool' ? <ToolScreen key={screen.id} id={screen.id} /> : screen.name === 'settings' ? <CoreSettingsView /> : <Home />}
       {opening && <Flight name={destination?.info.name ?? 'app'} place={places[opening]} icon={destination?.icon} />}
       <NoticeStack className="absolute top-16 right-3 w-[300px] max-w-[calc(100%-1.5rem)]" />
@@ -48,5 +61,7 @@ export function App() {
         </div>
       )}
     </main>
+    {panel && <SidePanel id={panel} />}
+    </div>
   )
 }

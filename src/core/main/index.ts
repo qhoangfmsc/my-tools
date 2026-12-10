@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { mainTools } from '../../tools/main'
 import { PERMISSION_PANES, PERMISSION_URLS } from '../shared/permissions'
 import { toolChannel } from '../shared/tool'
-import type { CoreEvent } from '../shared/types'
+import { SIDE_PANEL_WIDTH, type CoreEvent } from '../shared/types'
 import { disconnect, ensureDatabase } from './database/client'
 import { coreDiagnostics } from './diagnostics'
 import { loadEnv } from './env'
@@ -16,6 +16,7 @@ import { createCoreSettings } from './settings'
 import { ShortcutManager } from './shortcuts'
 import { storageSize, toolStorage } from './storage'
 import { ToolHost } from './tools/host'
+import type { BackgroundContext } from './tools/types'
 import { Updater } from './update/updater'
 import { readUsage } from './usage'
 import { EdgeTab } from './windows/edge-tab'
@@ -59,6 +60,16 @@ async function run() {
   }
   const emit = (event: CoreEvent) => send('core:event', event)
 
+  const desktop = createDesktopNotifier(emit)
+  /** A tool's notifications: an in-app card always, plus a device notification when Our Globe is not in front and they are turned on. */
+  const notifier = (toolId: string): BackgroundContext['notify'] => (message, options = {}) => {
+    const chime = options.chime ?? false
+    // Not in front and device notifications are on: also show it over other apps (that one rings instead of the app).
+    const onDevice = settings.current.deviceNotices && !(main.window.isVisible() && main.window.isFocused())
+    emit({ type: 'notice', toolId, ...message, tag: options.tag, detail: options.detail, chime: chime && !onDevice })
+    if (onDevice) void desktop.notify(message, { chime, onClick: () => (main.show(), emit({ type: 'open-tool', toolId, detail: options.detail })) })
+  }
+
   const shortcuts = new ShortcutManager()
   const updater = new Updater((status) => emit({ type: 'update', status }))
   const window = () => main.window
@@ -83,6 +94,7 @@ async function run() {
           if (!lock.isLocked(id) || (host.activity[id] ?? 'idle') !== 'idle') b.run()
         }
       }))),
+      notify: notifier(id),
       assertNotUpdating: () => {
         if (updater.updating) throw new Error('App đang cập nhật, đợi mở lại rồi làm tiếp')
       },
@@ -121,9 +133,9 @@ async function run() {
   })
   ipc.handle('core:system:usage', [], () => readUsage())
   ipc.handle('core:window:hide', [], () => main.hide())
+  ipc.handle('core:window:side-panel', [z.boolean()], (open) => main.sidePanel(open ? SIDE_PANEL_WIDTH : 0))
   ipc.handle('core:window:fit', [z.object({ width: z.number().int().min(400).max(10000), height: z.number().int().min(400).max(10000) }).nullable()], (size) => main.fit(size))
   ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(pane === 'notifications' && process.platform === 'win32' ? 'ms-settings:notifications' : PERMISSION_URLS[pane]))
-  const desktop = createDesktopNotifier(emit)
   ipc.handle('core:notifications:test', [], () => desktop.notify({ title: 'Our Globe', body: 'Thông báo trên máy đang hoạt động 🎉' }, { chime: true, onClick: () => main.show() }))
 
   ipc.handle('core:permissions:microphone', [], () => askMicrophone())
@@ -145,17 +157,7 @@ async function run() {
   updater.start()
   applySettings()
 
-  const background = mainTools.flatMap((tool) => tool.background?.({
-    lan,
-    notify: (message, options = {}) => {
-      const toolId = tool.info.id
-      const chime = options.chime ?? false
-      // Not in front and device notifications are on: also show it over other apps (that one rings instead of the app).
-      const onDevice = settings.current.deviceNotices && !(main.window.isVisible() && main.window.isFocused())
-      emit({ type: 'notice', toolId, ...message, tag: options.tag, detail: options.detail, chime: chime && !onDevice })
-      if (onDevice) void desktop.notify(message, { chime, onClick: () => (main.show(), emit({ type: 'open-tool', toolId, detail: options.detail })) })
-    }
-  }) ?? [])
+  const background = mainTools.flatMap((tool) => tool.background?.({ lan, notify: notifier(tool.info.id) }) ?? [])
 
   applyDockIcon()
   const tray = new Tray(trayIcon())

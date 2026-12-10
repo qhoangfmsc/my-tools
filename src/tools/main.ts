@@ -9,5 +9,6 @@ import { voiceAssistantMain } from './voice-assistant/main'
 import { dreamMain } from './dream/main'
 import { systemMonitorMain } from './system-monitor/main'
 import { chatRoomMain } from './chat-room/main'
+import { assistantMain } from './assistant/main'
 
-export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain, aptisMain, composeMain, gardenMain, dreamMain, systemMonitorMain, chatRoomMain]
+export const mainTools: MainTool[] = [voiceAssistantMain, interviewMain, avatarMain, aptisMain, composeMain, gardenMain, dreamMain, systemMonitorMain, chatRoomMain, assistantMain]

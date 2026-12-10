@@ -1,0 +1,43 @@
+/// Conversations of the Claude mini app (also shown in the side panel on every screen).
+model AssistantChat {
+  id              String             @id @default(uuid())
+  title           String
+  /// Claude CLI session to resume, so Claude remembers earlier turns.
+  claudeSessionId String?
+  model           String             @default("sonnet")
+  pinned          Boolean            @default(false)
+  /// Short text of the latest message, for the list.
+  preview         String             @default("")
+  /// JSON array of extra folders Claude may read in this chat (folders of attached files).
+  folders         String             @default("[]")
+  /// What Claude may edit in Our Globe's own source: empty (plain chat), "app" (the whole app) or a mini app id.
+  focus           String             @default("")
+  /// JSON {id, url} of the background Remote Control session continuing this chat (claude.ai/code, phone); empty when none.
+  remote          String             @default("")
+  /// JSON array of tool names the user allowed for the whole chat.
+  allowed         String             @default("[]")
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  messages        AssistantMessage[]
+
+  @@index([updatedAt])
+}
+
+model AssistantMessage {
+  id        String        @id @default(uuid())
+  chatId    String
+  chat      AssistantChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  /// user or assistant.
+  role      String
+  /// JSON array of blocks: text, image thumbnail, attached file, tool call.
+  blocks    String        @default("[]")
+  /// pending, streaming, done, error or cancelled.
+  status    String        @default("done")
+  error     String?
+  model     String?
+  /// JSON {cost, output, context, window} of a reply; empty when unknown.
+  usage     String        @default("")
+  createdAt DateTime      @default(now())
+
+  @@index([chatId, createdAt])
+}

@@ -9,5 +9,6 @@ import { voiceAssistantRenderer } from './voice-assistant/renderer'
 import { dreamRenderer } from './dream/renderer'
 import { systemMonitorRenderer } from './system-monitor/renderer'
 import { chatRoomRenderer } from './chat-room/renderer'
+import { assistantRenderer } from './assistant/renderer'
 
-export const rendererTools: RendererTool[] = [voiceAssistantRenderer, interviewRenderer, avatarRenderer, aptisRenderer, composeRenderer, gardenRenderer, dreamRenderer, systemMonitorRenderer, chatRoomRenderer]
+export const rendererTools: RendererTool[] = [voiceAssistantRenderer, interviewRenderer, avatarRenderer, aptisRenderer, composeRenderer, gardenRenderer, dreamRenderer, systemMonitorRenderer, chatRoomRenderer, assistantRenderer]

@@ -17,6 +17,18 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 @layer components {
   .drag { -webkit-app-region: drag; }
   .no-drag, .phone button, .phone input, .phone select, .phone textarea { -webkit-app-region: no-drag; }
+  .side-panel button, .side-panel input, .side-panel select, .side-panel textarea, .side-panel a { -webkit-app-region: no-drag; }
+
+  /* The page plus the optional side panel docked on the right (see SidePanel.tsx). */
+  /* clip, not hidden: focusing something in the still-hidden panel must not scroll the page sideways. */
+  .app-frame { @apply relative flex h-screen overflow-clip bg-mist; }
+  .side-panel { @apply relative z-30 flex h-screen shrink-0 flex-col overflow-hidden border-l border-black/[0.07] bg-white text-sm text-ink; animation: panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* Slides out before the window gives the room back (PANEL_OUT_MS in store.ts). */
+  .side-panel-out { transform: translateX(28px); opacity: 0; transition: transform 0.18s ease-in, opacity 0.18s ease-in; }
+  /* Drawn but hidden while the window makes room; dropping this class plays the slide-in. */
+  .side-panel-wait { opacity: 0; animation: none; }
+  /* A narrow frame (overlay) has no room beside the page: the panel covers it. */
+  @media (max-width: 760px) { .side-panel { @apply absolute inset-0 !w-auto border-l-0; } }
 
   .phone {
     @apply relative flex h-screen flex-col gap-2 overflow-hidden bg-mist p-2.5 text-sm text-ink;
@@ -68,6 +80,8 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
 
 }
 
+@keyframes panel-in { from { transform: translateX(28px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .side-panel { animation: none; } .side-panel-out { transition: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 /* A small window pops out. */
 .pop { animation: pop 0.28s cubic-bezier(0.2, 1.5, 0.4, 1); }

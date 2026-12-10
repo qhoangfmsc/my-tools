@@ -45,6 +45,14 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 `if (document.fullscreenElement) return (void document.exitFullscreen(), true)` đầu `escape()` của module.
 Mẫu: `tools/dream/renderer/Reader.tsx`.
 
+## Khung bên hông (như khung chat của IDE) — `components/SidePanel.tsx`
+Mini app khai `panel: { title, hint, key }` trong `info.ts` và `Panel` trong `ToolModule`: thanh trên cùng (`AppHeader`) có nút icon
+của app, ⌘/Ctrl + `key` bật tắt ở mọi màn hình (kể cả khi đang gõ). Khung rộng `SIDE_PANEL_WIDTH` (500px), nằm bên phải mọi màn;
+cửa sổ thường tự nới ra để trang không bị hẹp (`core.window.sidePanel`, có hiệu ứng; trang giữ nguyên bề rộng trong lúc đó nhờ `useCore().frozen`, khung trượt vào/ra), overlay quá hẹp thì khung che trang. Trạng thái mở nhớ
+trong cài đặt chung (`sidePanel`), mở lại app vẫn còn. Mở khung lần đầu chạy phần nền của app (như mở app) mà không rời màn đang đứng
+(`useCore().loadTool`); app đang khoá thì khung hiện nút mở khoá. Đang đứng trong chính app đó thì khung (và nút của nó) tự ẩn, rời app thì hiện lại. Lúc mở, khung được dựng sẵn (ẩn) trong khi cửa sổ nới ra rồi mới trượt vào (`panelArriving`). `.app-frame` dùng `overflow: clip` (không phải `hidden`) để focus vào khung đang ẩn không cuộn trang sang ngang. `Panel` tự vẽ thanh trên của nó, có nút đóng gọi
+`useCore.getState().togglePanel(id)`; chia store với `Screen` để khung và màn app thấy cùng một dữ liệu. Mẫu: `tools/assistant/renderer/Panel.tsx`.
+
 ## Báo lỗi
 `reportError(error)` từ `core/renderer/store` (hiện toast chung). Không tự làm toast riêng.
 
