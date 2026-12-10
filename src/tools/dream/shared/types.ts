@@ -10,11 +10,13 @@ export const HAIR_BY_GENDER = {
 } as const
 export const HAIRS = [...HAIR_BY_GENDER.male, ...HAIR_BY_GENDER.female] as const
 export const TOPS_BY_GENDER = {
-  male: ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'tank-set'],
-  female: ['tshirt', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'deep-v-set', 'skirt', 'cardigan', 'croptop', 'korean', 'hiphop', 'hoodie', 'vest', 'sporty']
+  male: ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'tank-set'],
+  female: ['tshirt', 'scoop-dress', 'nightgown', 'deep-v-set', 'gala-gown', 'cardigan', 'croptop', 'hoodie']
 } as const
-/** "cloak" is only for AI-created characters in a dream. */
-export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'skirt', 'cardigan', 'croptop', 'cloak'] as const
+/** Every outfit the app can draw, including retired ones still worn by saved characters. "cloak" is only for AI-created characters in a dream. */
+export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown', 'skirt', 'cardigan', 'croptop', 'cloak'] as const
+/** Outfits the AI may give a new character: the ones offered in the editor, plus the cloak. */
+export const NEW_TOPS = [...new Set([...TOPS_BY_GENDER.male, ...TOPS_BY_GENDER.female]), 'cloak'] as const
 export const EYE_SHAPES = ['round', 'almond', 'monolid', 'upturned', 'droopy'] as const
 export const NOSES = ['small', 'high', 'round'] as const
 export const LIPS = ['small', 'wide', 'full', 'cat'] as const

@@ -93,15 +93,28 @@ export function NightgownNeck({ shape, skin, trim, strap }: { shape: ReturnType<
   )
 }
 
-/** V neckline of the plunge top: from the shoulders down past the bust to the navel, with a trim, straps and the navel. */
-export const deepV = 'M-11 -100Q-5 -78 0 -60Q5 -78 11 -100'
+/** V neckline of the plunge top: from the shoulders down past the bust to the navel, with a trim, straps, the cleavage and underbust curves, and the navel. */
+export const deepV = (tip = -60) => `M-11 -100Q-5 -78 0 ${tip}Q5 -78 11 -100`
 
-export function DeepVNeck({ skin, trim, strap }: { skin: string; trim: string; strap: string }) {
+export function DeepVNeck({ skin, trim, strap, bust, tip = -60 }: { skin: string; trim: string; strap: string; bust: number; tip?: number }) {
+  const { r, x, y } = bustShape(bust)
+  // The cleavage: two inner curves of the breasts meeting in a short line, longer and darker for a fuller bust.
+  const top = y - r * 0.75
+  const bottom = y + r * 0.45
+  const fold = tint(skin, -0.3 - bust * 0.04)
   return (
     <g fill="none" strokeLinecap="round">
+      {bust > 0 && (
+        <>
+          <path d={`M0 ${top}Q0 ${y} 0 ${bottom}`} stroke={tint(skin, -0.12)} strokeWidth={2 + bust} opacity={0.45} />
+          {/* Underbust: the lower inner curve of each breast, where it shows inside the V. */}
+          {[-1, 1].map((s) => <path key={s} d={`M${polar(s, x, y, r, 162)}A${r} ${r} 0 0 ${s > 0 ? 0 : 1} ${polar(s, x, y, r, 120)}`} stroke={fold} strokeWidth={1.2} />)}
+          <path d={`M-2.6 ${top}Q-0.4 ${(top + bottom) / 2} 0 ${bottom}M2.6 ${top}Q0.4 ${(top + bottom) / 2} 0 ${bottom}`} stroke={fold} strokeWidth={1.3} />
+        </>
+      )}
       <path d="M-12 -99.8L-8 -103.5M12 -99.8L8 -103.5" stroke={strap} strokeWidth={3} />
-      <path d={`M-18 -96.4L${deepV.slice(1)}L18 -96.4`} stroke={trim} strokeWidth={2} strokeLinejoin="round" />
-      <path d="M-0.8 -66.5Q0 -64.5 0.8 -66.5" stroke={tint(skin, -0.4)} strokeWidth={1.3} />
+      <path d={`M-18 -96.4L${deepV(tip).slice(1)}L18 -96.4`} stroke={trim} strokeWidth={2} strokeLinejoin="round" />
+      {tip > -65 && <path d="M-0.8 -66.5Q0 -64.5 0.8 -66.5" stroke={tint(skin, -0.4)} strokeWidth={1.3} />}
     </g>
   )
 }

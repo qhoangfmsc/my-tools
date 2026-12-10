@@ -6,6 +6,7 @@ import { useId, useMemo, type ReactNode } from 'react'
 import { cleanSvg } from '../shared/svg'
 import type { Actor, Limbs, Look, Role } from '../shared/types'
 import { Bust, bustShape, DeepVNeck, deepV, LaceHem, NightgownNeck, nightgownV, ScoopNeck } from './Bust'
+import { Beads, GOWN_V, gownSlit, GownTrim, Train } from './Gown'
 import { Hair, HairBehind } from './Hair'
 import { INK, line, tint } from './ink'
 
@@ -191,10 +192,10 @@ const BUST: Record<Look['bust'], number> = { small: 0.7, medium: 1.7, large: 3.6
 
 const LONG_SLEEVE: Look['top'][] = ['jacket', 'hoodie', 'cloak', 'shirt', 'korean', 'vest', 'sporty', 'cardigan']
 /** Skirt outfits: bare legs, flat shoes. */
-const SKIRTS: Look['top'][] = ['dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'skirt', 'cardigan']
+const SKIRTS: Look['top'][] = ['dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown', 'skirt', 'cardigan']
 /** One-piece dresses: long flared hem, no trousers. */
 const DRESSES: Look['top'][] = ['dress', 'scoop-dress']
-const SLEEVELESS: Look['top'][] = [...DRESSES, 'bodycon', 'nightgown', 'tank-set', 'deep-v-set']
+const SLEEVELESS: Look['top'][] = [...DRESSES, 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown']
 
 function Hand({ at, from, skin }: { at: P; from: P; skin: string }) {
   const angle = (Math.atan2(at[1] - from[1], at[0] - from[0]) * 180) / Math.PI
@@ -269,8 +270,9 @@ function Torso({ look }: { look: Look }) {
   const shape = bustShape(bust)
   const side = Math.max(shape.x + shape.r + 1, shoulder + bust * 1.2)
   const waistY = bust ? Math.max(-78, shape.y + shape.r + 1) : -78
-  const hem = look.top === 'cloak' || look.top === 'nightgown' ? -16 : DRESSES.includes(look.top) ? -30 : look.top === 'bodycon' ? -36 : look.top === 'hiphop' ? -48 : look.top === 'croptop' ? Math.max(-72, waistY + 5) : -55
-  const wide = look.top === 'cloak' ? 32 : look.top === 'nightgown' ? 24 : DRESSES.includes(look.top) ? 31 : look.top === 'bodycon' ? 14.5 : look.top === 'hiphop' ? 25 : female ? 17 : 19
+  const gala = look.top === 'gala-gown'
+  const hem = gala ? -4 : look.top === 'cloak' || look.top === 'nightgown' ? -16 : DRESSES.includes(look.top) ? -30 : look.top === 'bodycon' ? -36 : look.top === 'hiphop' ? -48 : look.top === 'croptop' ? Math.max(-72, waistY + 5) : -55
+  const wide = gala ? 28 : look.top === 'cloak' ? 32 : look.top === 'nightgown' ? 24 : DRESSES.includes(look.top) ? 31 : look.top === 'bodycon' ? 14.5 : look.top === 'hiphop' ? 25 : female ? 17 : 19
   const chest = (s: number, to: string) => (bust ? `Q${s * side} ${shape.y - shape.r} ${s * side} ${shape.y}Q${s * side} ${shape.y + shape.r} ${to}` : `L${to}`)
   const chestUp = (s: number) => (bust ? `Q${s * side} ${shape.y + shape.r} ${s * side} ${shape.y}Q${s * side} ${shape.y - shape.r} ${s * shoulder} -94` : `L${s * shoulder} -94`)
   // Shoulder, chest (curving out for a bust), waist, then the belly or hips bulging out; down the left, up the right.
@@ -282,7 +284,7 @@ function Torso({ look }: { look: Look }) {
   // Shorts of the V-neck set curve out over full hips, a little more on heavier builds.
   const hipsOut = belly * 0.3
   // Sleepwear tops are the body outline in skin with the top cut out of it: a V down to the navel, or a tank top's neck and armholes.
-  const cut = plunge ? `M-60 -96L${nightgownV(shape.y).slice(1)}L60 -96V0H-60Z` : vset ? `M-60 -96L${deepV.slice(1)}L60 -96V0H-60Z` : tank ? `M-60 -120H60V0H-60Z${TANK_HOLES}` : null
+  const cut = plunge ? `M-60 -96L${nightgownV(shape.y).slice(1)}L60 -96V0H-60Z` : vset ? `M-60 -96L${deepV().slice(1)}L60 -96V0H-60Z` : gala ? `M-60 -96L${deepV(GOWN_V).slice(1)}L60 -96V20H-60Z${gownSlit(wide, hem)}` : tank ? `M-60 -120H60V0H-60Z${TANK_HOLES}` : null
   const tummy = (s: number, to: string) => (round || hips ? `Q${s * (wide + Math.max(belly, hips))} ${(hem + waistY) / 2} ${to}` : `L${to}`)
   const outline = `M-6 -103Q${1 - shoulder} -101 ${-shoulder} -94${chest(-1, `${-waist} ${waistY}`)}${tummy(-1, `${-wide} ${hem}`)}Q0 ${hem + 7} ${wide} ${hem}`
     + `${tummy(1, `${waist} ${waistY}`)}${chestUp(1)}Q${shoulder - 1} -101 6 -103Q0 -99 -6 -103Z`
@@ -297,12 +299,14 @@ function Torso({ look }: { look: Look }) {
       )}
       {vset && <path d={`M-17 -62Q0 -58 17 -62Q${23 + hipsOut} -55 ${21 + hipsOut} -44Q12 -40 3 -43L0 -50L-3 -43Q-12 -40 ${-21 - hipsOut} -44Q${-23 - hipsOut} -55 -17 -62Z`} fill={look.bottomColor} {...line} />}
       {tank && <path d="M-18 -62Q0 -58 18 -62L20 -44Q11 -42 3 -44L0 -52L-3 -44Q-11 -42 -20 -44Z" fill={look.bottomColor} {...line} />}
-      {cut && <><clipPath id={clip}><path d={cut} clipRule="evenodd" /></clipPath><path d={outline} fill={look.skin} {...line} /></>}
+      {gala && <Train wide={wide} hem={hem} color={base} />}
+      {cut && <><clipPath id={clip}><path d={cut} clipRule="evenodd" /></clipPath>{gala && <clipPath id={`${clip}s`}><path d={`M-60 -130H60V20H-60Z${gownSlit(wide, hem)}`} clipRule="evenodd" /></clipPath>}<path d={outline} fill={look.skin} clipPath={gala ? `url(#${clip}s)` : undefined} {...line} /></>}
       <g clipPath={cut ? `url(#${clip})` : undefined}>
       <path d={outline} fill={look.top === 'korean' ? '#f6f3ee' : base} {...(cut ? {} : line)} />
       {/* Dark patch on the right and under the chin. */}
       <path d={`M9 -98L${shoulder} -94${chest(1, `${waist} ${waistY}`)}${tummy(1, `${wide} ${hem}`)}Q${wide / 2} ${hem + 4} ${wide * 0.35} ${hem + 3}L8 -76Z`} fill={dark} opacity={0.4} />
-      {(plunge || vset) && bust > 0 && <Bust size={bust} color={base} />}
+      {(plunge || vset || gala) && bust > 0 && <Bust size={bust} color={base} />}
+      {gala && <Beads color={base} waist={waist} waistY={waistY} wide={wide} hem={hem} />}
       </g>
       <path d="M-9 -101Q0 -88 9 -101Q0 -97 -9 -101Z" fill={dark} opacity={0.6} />
       <path d={`M-12 ${hem - 6}q6 -2 11 1${bust ? '' : 'M-10 -80q4 4 9 4'}`} fill="none" stroke={tint(base, -0.45)} strokeWidth={1.4} strokeLinecap="round" />
@@ -349,7 +353,7 @@ function Torso({ look }: { look: Look }) {
       {look.top === 'croptop' && <path d="M-12 -74Q0 -70 12 -74" fill="none" stroke={tint(base, -0.4)} strokeWidth={2} />}
       {look.top === 'cloak' && <path d="M0 -99V-14M-17 -68H17" fill="none" stroke={tint(base, 0.45)} strokeWidth={3} />}
       {round && <path d={`M${-wide * 0.55} ${hem - 9}Q0 ${hem - 1} ${wide * 0.55} ${hem - 9}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={1.5} strokeLinecap="round" />}
-      {bust > 0 && !plunge && !vset && <Bust size={bust} color={look.top === 'korean' ? '#f6f3ee' : base} />}
+      {bust > 0 && !plunge && !vset && !gala && <Bust size={bust} color={look.top === 'korean' ? '#f6f3ee' : base} />}
       {tank && <path d="M-8 -103Q-8 -92 0 -92Q8 -92 8 -103M-13 -103Q-12 -88 -19 -80M13 -103Q12 -88 19 -80" fill="none" stroke={tint(base, -0.4)} strokeWidth={1.8} strokeLinejoin="round" />}
       {plunge && <path d={`M${-wide + 2} ${hem - 4}Q0 ${hem + 2} ${wide - 2} ${hem - 4}M-6 -60L-9 ${hem - 2}M6 -60L9 ${hem - 2}`} fill="none" stroke={tint(base, 0.35)} strokeWidth={1.6} strokeLinecap="round" />}
       {plunge && <LaceHem wide={wide} hem={hem} color={base} />}
@@ -361,7 +365,8 @@ function Torso({ look }: { look: Look }) {
           <path d={`M${-waist + 3} ${waistY + 6}Q0 ${waistY + 9} ${waist - 3} ${waistY + 6}M${-wide + 4} ${hem - 10}Q0 ${hem - 6} ${wide - 4} ${hem - 10}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={1.3} strokeLinecap="round" />
         </g>
       )}
-      {vset && <DeepVNeck skin={look.skin} trim={tint(base, -0.35)} strap={base} />}
+      {vset && <DeepVNeck skin={look.skin} trim={tint(base, -0.35)} strap={base} bust={bust} />}
+      {gala && <><GownTrim wide={wide} hem={hem} color={base} /><DeepVNeck skin={look.skin} trim={tint(base, 0.5)} strap={base} bust={bust} tip={GOWN_V} /></>}
       {look.top === 'scoop-dress' && <ScoopNeck skin={look.skin} trim={tint(base, -0.35)} bust={bust} />}
     </g>
   )

@@ -20,7 +20,7 @@ const NAMES = {
   },
   top: {
     'tshirt': 'Cơ bản', 'shirt': 'Sơ mi', jacket: 'Áo khoác', hoodie: 'Hoodie', hiphop: 'Hiphop', 'korean': 'Hàn Quốc', vest: 'Vest lịch lãm', 'sporty': 'Thể thao',
-    dress: 'Váy liền', 'scoop-dress': 'Đầm cổ khoét', bodycon: 'Đầm bó body', nightgown: 'Đồ ngủ', 'tank-set': 'Đồ ngủ', 'deep-v-set': 'Đồ ở nhà', 'skirt': 'Chân váy', cardigan: 'Nữ tính', croptop: 'Croptop', 'cloak': 'Áo choàng'
+    dress: 'Váy liền', 'scoop-dress': 'Đầm cổ khoét', bodycon: 'Đầm bó body', nightgown: 'Đồ ngủ', 'tank-set': 'Đồ ngủ', 'deep-v-set': 'Đồ ở nhà', 'gala-gown': 'Đầm dạ hội', 'skirt': 'Chân váy', cardigan: 'Nữ tính', croptop: 'Croptop', 'cloak': 'Áo choàng'
   },
   eyeShape: { round: 'Tròn', 'almond': 'Hạnh nhân', 'monolid': 'Một mí', upturned: 'Xếch', droopy: 'Cụp hiền' },
   nose: { small: 'Nhỏ', high: 'Cao', round: 'Tròn' },
