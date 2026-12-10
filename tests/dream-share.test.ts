@@ -13,14 +13,10 @@ describe('sharing stories: audio files', () => {
   it('lists only files the story really uses (music for the whole story, music and sounds of each frame)', () => {
     expect([...usedFileIds(dream({ music: 'file:cccccccc-3' }))].sort()).toEqual(['aaaaaaaa-1', 'bbbbbbbb-2', 'cccccccc-3'])
   })
-  it('a story using no files gives an empty list, and sends no private note', () => {
-    const view = shareView(dream({ note: 'bí mật', parts: [] }))
-    expect(view.files).toEqual([])
-    expect(JSON.stringify(view)).not.toContain('bí mật')
+  it('a story using no files gives an empty list', () => {
+    expect(shareView(dream({ parts: [] })).files).toEqual([])
   })
-  it("sends the owner's introduction but not the private note", () => {
-    const view = shareView(dream({ blurb: 'Một giấc mơ về biển', note: 'riêng tư' }))
-    expect(view.blurb).toBe('Một giấc mơ về biển')
-    expect(JSON.stringify(view)).not.toContain('riêng tư')
+  it('sends the story description for the intro page', () => {
+    expect(shareView(dream({ note: 'Một giấc mơ về biển' })).description).toBe('Một giấc mơ về biển')
   })
 })

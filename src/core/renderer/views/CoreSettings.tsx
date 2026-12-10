@@ -1,4 +1,4 @@
-import { RotateCw } from 'lucide-react'
+import { BellRing, RotateCw, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { readableSize as readable } from '../../shared/storage'
 import type { Effect, StorageSize } from '../../shared/types'
@@ -9,6 +9,7 @@ import { SCENES } from '../components/effects'
 import { DiagnosticsSection, Section, ShortcutField, ShortcutSection } from '../components/settings'
 import { AppLayout } from '../components/AppLayout'
 import { IconButton } from '../components/ui/IconButton'
+import { Switch } from '../components/ui/Switch'
 import { useCore } from '../store'
 
 function Storage() {
@@ -49,6 +50,35 @@ function Version() {
   )
 }
 
+/** Device notifications (over other apps): the switch, a test, and a shortcut to the system's notification settings. */
+function Notifications() {
+  const { settings, updateSettings, report } = useCore()
+  const [route, setRoute] = useState<'system' | 'corner' | null>(null)
+  const mac = navigator.userAgent.includes('Mac')
+  const test = () => void core.permissions.testNotification().then(setRoute, report)
+  return (
+    <Section title="Thông báo trên máy" open={!settings.deviceNotices} badge={<span className={settings.deviceNotices ? 'text-leaf' : 'text-neutral-500'}>{settings.deviceNotices ? 'Đang bật' : 'Đang tắt'}</span>}>
+      <p className="text-neutral-500">Thông báo của các mini app (tin nhắn Phòng chat, nhắc ôn Aptis…) luôn hiện trong Our Globe. Bật mục này để khi bạn đang dùng app khác, thông báo còn hiện trên máy kèm tiếng chuông.</p>
+      <label className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 font-medium">
+        Thông báo khi không mở Our Globe
+        <Switch checked={settings.deviceNotices} label="Thông báo trên máy" onChange={(on) => void updateSettings({ deviceNotices: on }).then(() => on && test())} />
+      </label>
+      {settings.deviceNotices && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-soft" onClick={test}><BellRing size={13} />Gửi thử</button>
+          <button type="button" className="btn btn-soft" onClick={() => void core.permissions.openSettings('notifications').catch(report)}><Settings2 size={13} />Mở cài đặt Thông báo của máy</button>
+        </div>
+      )}
+      {settings.deviceNotices && route === 'system' && <p className="text-leaf">Đã gửi qua thông báo của hệ thống. Không thấy thì kiểm tra Our Globe trong cài đặt Thông báo, hoặc tắt chế độ Tập trung / Không làm phiền.</p>}
+      {settings.deviceNotices && route === 'corner' && (
+        <p className="text-neutral-500">
+          {mac ? 'macOS không cho bản Our Globe tự đóng gói (chưa có chữ ký Apple) dùng thông báo hệ thống, nên app tự hiện thông báo ở góc trên bên phải màn hình, nổi trên mọi app. Bạn không cần bật gì thêm.' : 'Hệ thống chưa cho phép thông báo, nên app tự hiện thông báo ở góc trên bên phải màn hình. Muốn dùng thông báo của hệ thống thì bật Our Globe trong cài đặt Thông báo.'}
+        </p>
+      )}
+    </Section>
+  )
+}
+
 export function CoreSettingsView() {
   const { settings, updateSettings } = useCore()
   const [preview, setPreview] = useState<Effect | null>(null)
@@ -57,6 +87,7 @@ export function CoreSettingsView() {
       <AppHeader title="Cài đặt chung" />
       <div className="sheet scroll mx-auto w-full max-w-[920px] space-y-3 text-xs">
         <p className="text-neutral-500">Cài đặt riêng của từng mini app nằm trong app đó.</p>
+        <Notifications />
         <Section title="Hiệu ứng" open badge={<span className="text-neutral-500">{SCENES[settings.effect].label}</span>}>
           <p className="text-neutral-500">Trang trí khung chào ở trang chủ và màn bay khi mở mini app. Bấm một kiểu để xem trước.</p>
           <EffectPicker onPreview={setPreview} />

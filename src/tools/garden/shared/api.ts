@@ -31,7 +31,6 @@ export interface GardenApi {
     info(): Promise<GardenShareInfo>
     /** Shares the garden into a connected room (posts an invite card in the chat). */
     to(roomId: string): Promise<void>
-    stop(shareId: string): Promise<void>
   }
   location: {
     /** Detects the current location from the network then switches the forecast there. */

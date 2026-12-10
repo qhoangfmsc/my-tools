@@ -32,7 +32,6 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     log: await share.log()
   }))
   handle('share:to', [z.string().min(1).max(80)], async (roomId) => void (await tool.lan.shareTo(roomId, { kind: 'garden', title: SHARE_TITLE })))
-  handle('share:stop', [z.string().min(1).max(40)], (shareId) => tool.lan.unshare(shareId))
   // When a widget or a guest watering on the owner's behalf changes the garden, the garden screen changes too.
   const unsubscribe = service.subscribe((state, from) => from !== 'app' && tool.emit(state))
 

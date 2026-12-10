@@ -23,8 +23,7 @@ export const gardenBridge: GardenApi = {
   },
   share: {
     info: () => invoke('share:info'),
-    to: (roomId) => invoke('share:to', roomId),
-    stop: (shareId) => invoke('share:stop', shareId)
+    to: (roomId) => invoke('share:to', roomId)
   },
   weather: {
     get: (fresh) => invoke('weather:get', fresh)

@@ -16,9 +16,9 @@ interface SharedPage {
 /** What guests receive: the pages and the background colour of each frame (in frame order across the whole story). */
 export interface DreamShareView {
   title: string
-  /** Introduction written by the story's owner (not the private notes). */
-  blurb?: string
-  /** Cover image as a data URL; if empty the web page uses the logo. */
+  /** The story description written by its owner. */
+  description?: string
+  /** Cover image as a data URL; if empty the web page uses the default cover. */
   cover?: string
   /** Music of the story's first segment (if the owner chose one). */
   music?: string
@@ -31,7 +31,7 @@ export interface DreamShareView {
 /** Gathers the story into a sequence of pages to show; any part not yet drawn is skipped. */
 export function shareView(dream: Dream): DreamShareView {
   const pages = dream.parts.flatMap((part) => part.pages.map((page, i) => ({ key: `${part.id}-${i}`, page, cast: part.looks ?? [] })))
-  return { title: dream.title, blurb: dream.blurb, music: dream.music, files: usedFiles(dream), pages, papers: paperChoices(pages.flatMap((p) => p.page.panels)) }
+  return { title: dream.title, description: dream.note, music: dream.music, files: usedFiles(dream), pages, papers: paperChoices(pages.flatMap((p) => p.page.panels)) }
 }
 
 /** Ids of the audio files the story uses (music for the whole story, music and sounds of each frame). Only these files are sent to guests. */

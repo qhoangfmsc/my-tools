@@ -1,6 +1,7 @@
 /* Web page for other devices to join a room. Shares Tailwind and colours with the app (styles/theme.css). */
 @import "tailwindcss" source(none);
 @import "../styles/theme.css";
+@import "../notice/notice.css";
 /* The plant drawing of the garden (pot frame, effects) shares its CSS with the app. */
 @import "../../../tools/garden/renderer/garden.css";
 /* Character animation and page transitions of the story (dream diary). */
@@ -9,6 +10,7 @@
 /* Only the mini apps' web folders are scanned so the CSS sent to phones stays small. Each mini app's web UI lives in src/tools/<id>/web/. */
 @source "./";
 @source "../chat";
+@source "../notice";
 @source "../../../tools/*/web/**/*.tsx";
 /* Drawings of mini apps that the web page reuses (plant pots…). */
 @source "../../../tools/garden/renderer/art/**/*.tsx";

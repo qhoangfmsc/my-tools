@@ -21,6 +21,8 @@ export interface CoreSettings {
   /** Folders and the order of each mini app. */
   appPlaces: Places
   effect: Effect
+  /** Notifications also show on the device (over other apps) while Our Globe is not in front; in-app cards always show. */
+  deviceNotices: boolean
 }
 
 export const DEFAULT_CORE_SETTINGS: CoreSettings = {
@@ -29,7 +31,8 @@ export const DEFAULT_CORE_SETTINGS: CoreSettings = {
   starredTools: [],
   folders: [],
   appPlaces: {},
-  effect: 'none'
+  effect: 'none',
+  deviceNotices: false
 }
 
 export interface Diagnostic {
@@ -88,7 +91,11 @@ export type CoreEvent =
   | { type: 'lock'; state: LockState }
   | { type: 'update'; status: UpdateStatus }
   | { type: 'activity'; toolId: string; state: Activity }
-  /** The user clicked a tool's notification. */
-  | { type: 'open-tool'; toolId: string }
+  /** The user clicked a tool's notification; `detail` says what to show in it (e.g. a chat room). */
+  | { type: 'open-tool'; toolId: string; detail?: string }
+  /** A tool's notification while the app is in front: shown as a card inside the app. */
+  | { type: 'notice'; toolId: string; title: string; body: string; tag?: string; detail?: string; chime: boolean }
+  /** Ring the notice sound (an operating system notification was just shown). */
+  | { type: 'chime' }
   /** The main window was just hidden or shown, so the UI can pause animations when nobody sees them. */
   | { type: 'window'; shown: boolean }

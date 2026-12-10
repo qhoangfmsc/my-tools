@@ -1,4 +1,4 @@
-import { app, Menu, Notification, shell, Tray } from 'electron'
+import { app, Menu, shell, Tray } from 'electron'
 import { z } from 'zod'
 import { mainTools } from '../../tools/main'
 import { PERMISSION_PANES, PERMISSION_URLS } from '../shared/permissions'
@@ -10,6 +10,7 @@ import { loadEnv } from './env'
 import { createIpc } from './ipc'
 import { createLock } from './lock'
 import { createLan } from './lan'
+import { createDesktopNotifier } from './notify'
 import { askMicrophone } from './permissions'
 import { createCoreSettings } from './settings'
 import { ShortcutManager } from './shortcuts'
@@ -121,7 +122,9 @@ async function run() {
   ipc.handle('core:system:usage', [], () => readUsage())
   ipc.handle('core:window:hide', [], () => main.hide())
   ipc.handle('core:window:fit', [z.object({ width: z.number().int().min(400).max(10000), height: z.number().int().min(400).max(10000) }).nullable()], (size) => main.fit(size))
-  ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(PERMISSION_URLS[pane]))
+  ipc.handle('core:permissions:open', [z.enum(PERMISSION_PANES)], (pane) => shell.openExternal(pane === 'notifications' && process.platform === 'win32' ? 'ms-settings:notifications' : PERMISSION_URLS[pane]))
+  const desktop = createDesktopNotifier(emit)
+  ipc.handle('core:notifications:test', [], () => desktop.notify({ title: 'Our Globe', body: 'Thông báo trên máy đang hoạt động 🎉' }, { chime: true, onClick: () => main.show() }))
 
   ipc.handle('core:permissions:microphone', [], () => askMicrophone())
 
@@ -142,20 +145,15 @@ async function run() {
   updater.start()
   applySettings()
 
-  // Keep a reference to the notification, otherwise it is collected before it can be clicked.
-  const notices = new Set<Notification>()
   const background = mainTools.flatMap((tool) => tool.background?.({
     lan,
-    notify: (message) => {
-      const notice = new Notification(message)
-      notices.add(notice)
-      notice.on('click', () => {
-        notices.delete(notice)
-        main.show()
-        emit({ type: 'open-tool', toolId: tool.info.id })
-      })
-      notice.on('close', () => notices.delete(notice))
-      notice.show()
+    notify: (message, options = {}) => {
+      const toolId = tool.info.id
+      const chime = options.chime ?? false
+      // Not in front and device notifications are on: also show it over other apps (that one rings instead of the app).
+      const onDevice = settings.current.deviceNotices && !(main.window.isVisible() && main.window.isFocused())
+      emit({ type: 'notice', toolId, ...message, tag: options.tag, detail: options.detail, chime: chime && !onDevice })
+      if (onDevice) void desktop.notify(message, { chime, onClick: () => (main.show(), emit({ type: 'open-tool', toolId, detail: options.detail })) })
     }
   }) ?? [])
 
@@ -175,6 +173,7 @@ async function run() {
   })
   app.on('will-quit', () => {
     edgeTab?.dispose()
+    desktop.dispose()
     shortcuts.dispose()
     updater.dispose()
     background.forEach((b) => b.dispose())

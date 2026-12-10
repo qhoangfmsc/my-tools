@@ -12,8 +12,6 @@ export interface DreamApi {
     create(): Promise<Dream>
     rename(id: string, title: string): Promise<Dream>
     pin(id: string, pinned: boolean): Promise<Dream>
-    /** Introduction for guests viewing the story through the shared link. */
-    blurb(id: string, blurb: string): Promise<Dream>
     /** Sets the cover image (base64 JPEG) or `null` to go back to the default logo. */
     cover(id: string, data: string | null): Promise<Dream>
     note(id: string, note: string): Promise<Dream>
@@ -61,7 +59,6 @@ export interface DreamApi {
     /** The rooms that can be shared to and where this story has already been shared. */
     info(dreamId: string): Promise<LanShareChoices>
     to(dreamId: string, roomId: string): Promise<void>
-    stop(shareId: string): Promise<void>
   }
   usage(): Promise<UsageWindow[]>
   onProgress(listener: (progress: DrawProgress) => void): () => void

@@ -290,6 +290,11 @@ describe('upgrading stored data from the accent-less Vietnamese names', () => {
     expect(wrong).toEqual([])
   })
 
+  it('folds the old share introduction into the story description, keeping a description already written', () => {
+    expect(upgradeDreamData({ parts: [], blurb: 'Biển đêm' })).toEqual({ parts: [], note: 'Biển đêm' })
+    expect(upgradeDreamData({ parts: [], note: 'Mô tả', blurb: 'Giới thiệu' })).toEqual({ parts: [], note: 'Mô tả' })
+  })
+
   it('is idempotent: running it again changes nothing', () => {
     const once = upgradeDreamData(structuredClone(old))
     expect(upgradeDreamData(structuredClone(once))).toEqual(once)

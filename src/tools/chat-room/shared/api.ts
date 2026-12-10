@@ -16,3 +16,6 @@ export interface ChatRoomApi {
   unblock(memberId: string): Promise<void>
   onEvent(listener: (event: LanHostEvent) => void): () => void
 }
+
+/** Tag of a room's notices: the room screen claims it while its newest message is in view, so no card pops up for it. */
+export const roomTag = (roomId: string) => `chat-room:${roomId}`

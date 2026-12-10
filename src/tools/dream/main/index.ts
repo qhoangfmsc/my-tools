@@ -50,8 +50,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('dreams:rename', [id, z.string().trim().max(LIMITS.title)], (dreamId, title) => dreams.change(dreamId, (d) => void (d.title = title || d.title)))
   handle('dreams:note', [id, z.string().max(LIMITS.description)], (dreamId, note) => dreams.change(dreamId, (d) => void (d.note = note || undefined)))
   handle('dreams:pin', [id, z.boolean()], (dreamId, pinned) => dreams.change(dreamId, (d) => void (d.pinned = pinned)))
-  handle('dreams:blurb', [id, z.string().max(LIMITS.description)], (dreamId, blurb) => dreams.change(dreamId, (d) => void (d.blurb = blurb.trim() || undefined)))
-  // Cover image: a new image replaces the old; empty data goes back to the default (the app logo).
+  // Cover image: a new image replaces the old; empty data goes back to the default cover.
   handle('dreams:cover', [id, z.string().max(LIMITS.imageChars).nullable()], async (dreamId, data) => {
     const saved = data ? await images.save(data) : undefined
     let old: string | undefined
@@ -233,7 +232,6 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     shares: tool.lan.shares(DREAM_SHARE_KIND).filter((s) => s.key === dreamId).map(({ id: shareId, roomId, roomName }) => ({ id: shareId, roomId, roomName }))
   }))
   handle('share:to', [id, z.string().min(1).max(80)], async (dreamId, roomId) => void (await tool.lan.shareTo(roomId, { kind: DREAM_SHARE_KIND, key: dreamId, title: (await dreams.get(dreamId)).title })))
-  handle('share:stop', [z.string().min(1).max(40)], (shareId) => tool.lan.unshare(shareId))
 
   return { dispose: () => artist.cancel() }
 }

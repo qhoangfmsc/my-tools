@@ -5,6 +5,7 @@ import { core } from '../api'
 import { useCore } from '../store'
 import { AppHeader } from './AppHeader'
 import { LockScreen } from './LockForms'
+import { NoticeOffer } from './NoticeOffer'
 
 const TOUCH_EVERY_MS = 3000
 
@@ -16,7 +17,8 @@ export function ToolScreen({ id }: { id: string }) {
   const Tool = useCore((s) => s.modules[id]?.Screen)
   const locked = useCore((s) => isLocked(s.lock, id))
   const protectedTool = useCore((s) => id in s.lock.tools)
-  const name = rendererTools.find((t) => t.info.id === id)?.info.name ?? id
+  const info = rendererTools.find((t) => t.info.id === id)?.info
+  const name = info?.name ?? id
 
   // Leaving the tool: a "every time it opens" session ends.
   useEffect(() => () => void core.lock.leave(id).then((lock) => useCore.setState({ lock })), [id])
@@ -44,6 +46,7 @@ export function ToolScreen({ id }: { id: string }) {
         </>
       )}
       {Tool && <div className={locked ? 'hidden' : 'contents'}><Tool /></div>}
+      {Tool && !locked && info?.notices && <NoticeOffer name={name} notices={info.notices} />}
     </>
   )
 }

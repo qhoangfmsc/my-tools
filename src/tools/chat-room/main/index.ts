@@ -1,7 +1,9 @@
 import { z } from 'zod'
-import { LAN_LIMITS } from '../../../core/shared/lan'
-import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
+import { batchMessages, chatNotices } from '../../../core/shared/chat'
+import { HOST_ID, LAN_LIMITS } from '../../../core/shared/lan'
+import type { BackgroundContext, MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { chatRoom } from '../info'
+import { roomTag } from '../shared/api'
 
 const roomId = z.string().min(1).max(80)
 const memberId = z.string().regex(/^[0-9a-f]{8}$/)
@@ -25,4 +27,22 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   return { dispose: unsubscribe }
 }
 
-export const chatRoomMain: MainTool = { info: chatRoom, activate }
+/**
+ * From app launch: messages from others become notifications. Messages arriving close together are announced as one batch
+ * ("n new messages" when there are many). In front: a card inside the app; otherwise an operating system notification.
+ */
+function notifyMessages({ lan, notify }: BackgroundContext): ToolInstance {
+  const roomName = (roomId: string) => lan.status().rooms.find((r) => r.id === roomId)?.name ?? 'Phòng chat'
+  const batch = batchMessages((messages) => {
+    for (const notice of chatNotices(messages, roomName)) notify({ title: notice.title, body: notice.body }, { chime: true, tag: roomTag(notice.roomId), detail: notice.roomId })
+  })
+  const unsubscribe = lan.subscribe((event) => event.type === 'message' && event.message.from !== HOST_ID && batch.add([event.message]))
+  return {
+    dispose() {
+      unsubscribe()
+      batch.dispose()
+    }
+  }
+}
+
+export const chatRoomMain: MainTool = { info: chatRoom, activate, background: notifyMessages }

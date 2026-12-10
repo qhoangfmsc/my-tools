@@ -103,6 +103,11 @@ export function upgradeDreamData<T extends object>(data: T): T {
   each(raw.parts, upgradePart)
   if (Array.isArray(raw.cast)) raw.cast = raw.cast.map(upgradeRole)
   if ('music' in raw) raw.music = renameAudio(raw.music, 'mood')
+  // The separate share introduction (`blurb`) merged into the story description (`note`).
+  if ('blurb' in raw) {
+    if (!raw.note && typeof raw.blurb === 'string') raw.note = raw.blurb
+    delete raw.blurb
+  }
   return data
 }
 

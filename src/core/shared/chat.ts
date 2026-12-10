@@ -74,3 +74,57 @@ export function mergeMessages(a: LanMessage[], b: LanMessage[]): LanMessage[] {
   for (const message of [...a, ...b]) byId.set(message.id, message)
   return [...byId.values()].sort((x, y) => x.id - y.id).slice(-LAN_LIMITS.history)
 }
+
+// ---- New-message notices ----
+
+/** At most this many notices are shown at once; a newer one pushes the oldest out. */
+export const NOTICE_SLOTS = 2
+/** Messages arriving within this window are announced together (a burst, or missed messages after reconnecting). */
+export const NOTICE_BATCH_MS = 800
+
+export interface ChatNotice {
+  roomId: string
+  title: string
+  body: string
+}
+
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text)
+
+/**
+ * Notices for a batch of new messages, per room: up to `NOTICE_SLOTS` messages each get their own notice ("Name: text");
+ * more than that becomes one summary ("n new messages", with the latest one) so nothing is silently dropped.
+ * `roomName` adds the room to the title (the host has several rooms); without it the title is just the sender.
+ */
+export function chatNotices(messages: LanMessage[], roomName?: (roomId: string) => string): ChatNotice[] {
+  const byRoom = new Map<string, LanMessage[]>()
+  for (const message of messages) byRoom.set(message.roomId, [...(byRoom.get(message.roomId) ?? []), message])
+  return [...byRoom].flatMap(([roomId, list]) => {
+    const room = roomName?.(roomId)
+    if (list.length <= NOTICE_SLOTS) return list.map((m) => ({ roomId, title: room ? `${m.name} · ${room}` : m.name, body: clip(m.text, 140) }))
+    const last = list.at(-1)!
+    return [{ roomId, title: room ?? 'Phòng chat', body: `${list.length} tin nhắn mới · ${last.name}: ${clip(last.text, 80)}` }]
+  })
+}
+
+/** Collects messages for `wait` ms after the first one arrives, then hands the whole batch over at once. */
+export function batchMessages(flush: (messages: LanMessage[]) => void, wait = NOTICE_BATCH_MS) {
+  let pending: LanMessage[] = []
+  let timer: ReturnType<typeof setTimeout> | null = null
+  return {
+    add(messages: LanMessage[]) {
+      if (messages.length === 0) return
+      pending.push(...messages)
+      timer ??= setTimeout(() => {
+        const batch = pending
+        pending = []
+        timer = null
+        flush(batch)
+      }, wait)
+    },
+    dispose() {
+      if (timer) clearTimeout(timer)
+      timer = null
+      pending = []
+    }
+  }
+}

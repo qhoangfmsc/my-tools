@@ -1,0 +1,8 @@
+/* The corner-of-screen notice window: transparent, only the cards show. */
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/work-sans";
+@import "./theme.css";
+@import "../notice/notice.css";
+@source "../notice";
+
+html, body, #root { margin: 0; background: transparent; overflow: hidden; user-select: none; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

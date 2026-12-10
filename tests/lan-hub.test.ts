@@ -350,7 +350,7 @@ describe('internal room server', () => {
       fail = null
     })
 
-    it('sharing into a room posts an invite card in the chat and reuses the link when shared again', async () => {
+    it('sharing into a room posts an invite card in the chat each time and reuses the link when shared again', async () => {
       hub.registerShare(handler)
       await enter(A, 'Lan')
       const a = await listen(A)
@@ -361,7 +361,8 @@ describe('internal room server', () => {
       expect(first.id).toMatch(/^[A-Za-z0-9_-]{12}$/)
       const again = await hub.shareTo('r-abc', { kind: 'garden', title: 'Vườn cây (đổi tên)' })
       expect(again.id).toBe(first.id)
-      expect(a.has('message')).toHaveLength(1)
+      await vi.waitFor(() => expect(a.has('message')).toHaveLength(2))
+      expect(a.has('message')[1]!.data).toMatchObject({ text: 'Vườn cây: Vườn cây (đổi tên)', share: again })
       expect(hub.status().shares).toMatchObject([{ id: first.id, kind: 'garden', roomId: 'r-abc', roomName: 'Nhà mình', title: 'Vườn cây: Vườn cây (đổi tên)' }])
     })
 

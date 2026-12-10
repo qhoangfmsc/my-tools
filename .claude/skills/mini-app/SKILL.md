@@ -22,6 +22,7 @@ Có ngay đủ khung (info, main, preload, store, màn hình, icon tạm) và đ
 |---|---|---|
 | Khung app, cấu trúc thư mục, IPC, lưu dữ liệu, AI, phím tắt | `ToolContext`, `SettingsStore`, `ClaudeProvider` | `references/structure.md` |
 | Thông báo, nhắc giờ | `core/main/reminder.ts` | `references/reminders.md` |
+| Thẻ thông báo trượt từ trên xuống (app và web), tiếng chuông, gộp "n tin nhắn mới" | `core/renderer/notice/`, `notify(…, { chime, tag, detail })` | `references/reminders.md`, mục "Thẻ thông báo trong app" |
 | Micro, ghi âm, chép lời, file WAV | `core/renderer/audio/`, `core/main/speech/` | `references/audio.md` |
 | Header, danh sách, nút xoá, popup, tooltip, nút chờ, cài đặt, báo lỗi, lớp CSS | `core/renderer/components/` | `references/ui.md` |
 | Chuyển cảnh, hiệu ứng, đo CPU/RAM | `Flight`, `UsagePanel` | `references/effects.md` |

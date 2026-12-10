@@ -1,7 +1,9 @@
 import { Check, Pencil, Share2, Users, Wifi, WifiOff } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppHeader } from '../../../core/renderer/components/AppHeader'
 import { Switch } from '../../../core/renderer/components/ui/Switch'
+import { useCore } from '../../../core/renderer/store'
+import { chatRoom } from '../info'
 import { api } from './api'
 import { MembersPopup, SharePopup } from './Popups'
 import { RoomPane } from './RoomPane'
@@ -35,9 +37,19 @@ function EditableName({ value, label, onSave, className = '' }: { value: string;
   )
 }
 
+/** The last notification click already acted on, so coming back to this screen later does not jump to that room again. */
+let handledAt = 0
+
 export function Screen() {
   const { status, current, switching, select, setRunning, act } = useChatRoom()
   const [popup, setPopup] = useState<'share' | 'members' | null>(null)
+  // Clicking a message notification opens the room it came from.
+  const opened = useCore((s) => s.opened)
+  useEffect(() => {
+    if (opened?.toolId !== chatRoom.id || opened.at === handledAt) return
+    handledAt = opened.at
+    void select(opened.detail)
+  }, [opened, select])
   if (!status) return <><AppHeader tabs={[]} current="" onSelect={() => {}} /><div className="sheet p-4 text-[13px] text-neutral-500">Đang đọc…</div></>
   // If none is chosen (or the chosen room has vanished) take the first room, so there is always a place to edit the room name.
   const room = status.rooms.find((r) => r.id === current) ?? status.rooms[0]

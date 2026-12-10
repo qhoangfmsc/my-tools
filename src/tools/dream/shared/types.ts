@@ -155,11 +155,9 @@ export interface Part {
 export interface Dream {
   id: string
   title: string
-  /** The user's private note, not sent to the artist. */
+  /** Story description: shown to guests on the share page, not sent to the artist. */
   note?: string
   pinned: boolean
-  /** Introduction shown to guests on the web page when shared (distinct from the private note). */
-  blurb?: string
   /** Id of the cover image (a shrunken JPEG); if empty the app logo is used. */
   cover?: string
   parts: Part[]

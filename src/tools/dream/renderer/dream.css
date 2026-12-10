@@ -146,3 +146,7 @@
   [class*='dm-'] { animation: none !important; }
   .dm-flash { opacity: 0; }
 }
+
+/* Web intro: blurred pages hovering behind the cover. Only the wrapper moves (own GPU layer); the blur inside is drawn once. */
+.dm-hover-page { will-change: transform; animation: dm-hover-page 5s ease-in-out infinite alternate; }
+@keyframes dm-hover-page { from { translate: 0 -5px; } to { translate: 0 7px; } }

@@ -29,7 +29,7 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 | `Delete.tsx` | mọi nút xoá | bấm hai lần mới xoá |
 | `IconButton.tsx` | nút chỉ có icon | `tip={{ title, hint, keys }}`, `toggle`, `active` |
 | `Tooltip.tsx` | gợi ý khi rê chuột | tự né mép màn hình (`fit.ts`) |
-| `ShareRooms.tsx` | chọn phòng để chia sẻ một mục vào chat (xem `lan.md`) | thẻ mỗi phòng có ảnh thiệp, bấm "Chia sẻ vào chat" thì hiện "Đã chia sẻ" + "Dừng chia sẻ" |
+| `ShareRooms.tsx` | chọn phòng để chia sẻ một mục vào chat (xem `lan.md`) | thẻ mỗi phòng có ảnh thiệp, bấm "Chia sẻ vào chat" thì hiện "Đã gửi" tới khi đóng popup; mở lại là gửi lại được (dừng chia sẻ không làm ở mini app) |
 | `Action.tsx` | nút cho việc chậm | `busy` thì xoay và khoá |
 | `Switch.tsx` | công tắc gạt Bật/Tắt, Có/Không | lớp mặc định `.switch`; `className` để đổi kiểu (mẫu: Vườn cây) |
 | `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; `width` để rộng hơn; khung cha `relative`; Esc xử lý ở `escape()` |

@@ -45,15 +45,20 @@ const post = (path: string, body: object) => fetch(path, { method: 'POST', heade
 
 /**
  * State and actions of the web page: join a room, receive messages in real time, post, rename.
- * With `streaming` off (the share page) it only registers the name then counts as joined, without opening the chat stream.
+ * `onIncoming` receives messages from others that are new to this page: live ones, and those missed while disconnected
+ * (the history on first entering the room is not counted).
  */
-export function useRoom(streaming = true) {
+export function useRoom(onIncoming: (messages: LanMessage[]) => void) {
   const [phase, setPhase] = useState<Phase>({ name: 'loading' })
   const [chat, setChat] = useState<Chat | null>(null)
   const [notice, setNotice] = useState('')
   const source = useRef<EventSource | null>(null)
   const device = useRef(deviceId())
   const roomId = useRef<string | null>(null)
+  const incoming = useRef(onIncoming)
+  incoming.current = onIncoming
+  /** Ids of messages this page already has, and the viewer's own id; null before the first hello of the room. */
+  const known = useRef<{ ids: Set<number>; me: string } | null>(null)
 
   const close = () => {
     source.current?.close()
@@ -65,13 +70,29 @@ export function useRoom(streaming = true) {
     const stream = new EventSource(`/api/stream?device=${device.current}`)
     source.current = stream
     const read = <T,>(event: Event) => JSON.parse((event as MessageEvent<string>).data) as T
+    const learn = (messages: LanMessage[], announce: boolean) => {
+      const seen = known.current
+      if (!seen) return
+      const fresh = messages.filter((m) => !seen.ids.has(m.id))
+      for (const m of fresh) seen.ids.add(m.id)
+      if (announce) incoming.current(fresh.filter((m) => m.from !== seen.me))
+    }
     stream.addEventListener('hello', (event) => {
       const hello = read<Omit<Chat, 'online'>>(event)
+      // Reconnecting to the same room announces what was missed; a first entry (or another room) only remembers the history.
+      const again = known.current !== null && roomId.current === hello.room.id
+      if (!again) known.current = { ids: new Set(), me: hello.me.id }
+      known.current!.me = hello.me.id
+      learn(hello.messages, again)
       roomId.current = hello.room.id
       setChat((previous) => ({ ...hello, messages: mergeMessages(previous?.room.id === hello.room.id ? previous.messages : [], hello.messages), online: true }))
       setPhase({ name: 'chat' })
     })
-    stream.addEventListener('message', (event) => setChat((c) => (c ? { ...c, messages: mergeMessages(c.messages, [read<LanMessage>(event)]) } : c)))
+    stream.addEventListener('message', (event) => {
+      const message = read<LanMessage>(event)
+      learn([message], true)
+      setChat((c) => (c ? { ...c, messages: mergeMessages(c.messages, [message]) } : c))
+    })
     stream.addEventListener('members', (event) => setChat((c) => (c ? { ...c, members: read<LanMember[]>(event) } : c)))
     stream.addEventListener('room', (event) => setChat((c) => (c ? { ...c, room: read<LanRoom>(event) } : c)))
     stream.addEventListener('kicked', () => {
@@ -97,12 +118,11 @@ export function useRoom(streaming = true) {
       const { room, me } = (await res.json()) as { room: LanRoom; me: { name: string } }
       localStorage.setItem(NAME_KEY, me.name)
       sessionStorage.setItem(joinedKey(room.id), '1')
-      if (streaming) open()
-      else setPhase({ name: 'chat' })
+      open()
     } catch {
       setPhase({ name: 'nohost' })
     }
-  }, [open, streaming])
+  }, [open])
 
   /** Asks the server whether the room exists, then either joins directly (already joined in this session) or asks for a name. */
   const start = useCallback(async () => {

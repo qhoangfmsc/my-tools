@@ -23,9 +23,22 @@ export interface ToolInstance {
   dispose(): void
 }
 
+/** Extra choices for a notification. */
+interface NotifyOptions {
+  /** Ring the Our Globe notice sound. */
+  chime?: boolean
+  /** In-app cards with this tag are skipped while the tool's screen is showing that very thing (see `useNotices().watch`). */
+  tag?: string
+  /** Handed to the tool when the notification is clicked (e.g. which chat room to open). */
+  detail?: string
+}
+
 export interface BackgroundContext {
-  /** Operating system notification; clicking it opens the app on this very tool. */
-  notify(message: { title: string; body: string }): void
+  /**
+   * A notice card inside the app, always; plus a device notification (over other apps) when Our Globe is not in front and
+   * device notifications are on in the general settings. Clicking either opens the app on this very tool.
+   */
+  notify(message: { title: string; body: string }, options?: NotifyOptions): void
   /** Internal room server: register shares from app launch so old links keep working. */
   lan: Lan
 }

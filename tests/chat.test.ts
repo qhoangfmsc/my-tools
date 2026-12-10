@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { avatarColor, chatRows, dayLabel, GROUP_GAP_MS, initialOf } from '../src/core/shared/chat'
+import { describe, expect, it, vi } from 'vitest'
+import { avatarColor, batchMessages, chatNotices, chatRows, dayLabel, GROUP_GAP_MS, initialOf, NOTICE_BATCH_MS } from '../src/core/shared/chat'
 import type { LanMessage } from '../src/core/shared/lan'
 
 const T0 = new Date(2026, 11, 9, 10, 0, 0).getTime()
@@ -31,5 +31,35 @@ describe('laying out chat room messages', () => {
     expect(avatarColor('Lan')).toEqual(avatarColor('Lan'))
     expect(avatarColor('Lan')).not.toEqual(avatarColor('Bình'))
     expect([initialOf('  mai'), initialOf('Đức'), initialOf('')]).toEqual(['M', 'Đ', '?'])
+  })
+})
+
+describe('new-message notices', () => {
+  it('one or two messages each get their own notice, titled by the sender (and the room on the host)', () => {
+    expect(chatNotices([msg('Lan', T0, { text: 'chào' })])).toEqual([{ roomId: 'r', title: 'Lan', body: 'chào' }])
+    expect(chatNotices([msg('Lan', T0), msg('Bình', T0)], () => 'Nhà mình').map((n) => n.title)).toEqual(['Lan · Nhà mình', 'Bình · Nhà mình'])
+  })
+  it('a burst becomes one summary with the count and the latest message, so nothing is lost', () => {
+    const notices = chatNotices([msg('Lan', T0), msg('Lan', T0), msg('Bình', T0, { text: 'đi ăn không' })], () => 'Nhà mình')
+    expect(notices).toEqual([{ roomId: 'r', title: 'Nhà mình', body: '3 tin nhắn mới · Bình: đi ăn không' }])
+  })
+  it('counts each room separately and shortens long messages', () => {
+    const notices = chatNotices([msg('Lan', T0, { roomId: 'a', text: 'x'.repeat(300) }), ...[1, 2, 3].map(() => msg('Bình', T0, { roomId: 'b' }))])
+    expect(notices).toHaveLength(2)
+    expect(notices[0]!.body.length).toBeLessThanOrEqual(140)
+    expect(notices[1]!.body).toMatch(/^3 tin nhắn mới/)
+  })
+  it('collects messages arriving close together into one batch', () => {
+    vi.useFakeTimers()
+    const batches: number[] = []
+    const batch = batchMessages((list) => batches.push(list.length))
+    batch.add([msg('Lan', T0)])
+    vi.advanceTimersByTime(NOTICE_BATCH_MS / 2)
+    batch.add([msg('Lan', T0), msg('Bình', T0)])
+    vi.advanceTimersByTime(NOTICE_BATCH_MS)
+    batch.add([msg('Lan', T0)])
+    vi.advanceTimersByTime(NOTICE_BATCH_MS)
+    expect(batches).toEqual([3, 1])
+    vi.useRealTimers()
   })
 })

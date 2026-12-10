@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import appIcon from '../../../core/renderer/assets/app-icon.png'
+import defaultCover from './assets/default-cover.jpg'
 import { reportError } from '../../../core/renderer/store'
 import { api } from './api'
 
 const cache = new Map<string, string>()
 
-/** The story's cover image; if none, the app logo. */
+/** The story's cover image; if none, the default cover (Globe reading a ghost story). */
 export function Cover({ id, className = 'size-12' }: { id?: string; className?: string }) {
   const [source, setSource] = useState(id ? (cache.get(id) ?? '') : '')
   useEffect(() => {
@@ -22,5 +22,5 @@ export function Cover({ id, className = 'size-12' }: { id?: string; className?: 
       live = false
     }
   }, [id])
-  return <img src={source || appIcon} alt="" className={`shrink-0 rounded-xl bg-white object-cover ${className}`} />
+  return <img src={source || defaultCover} alt="" className={`shrink-0 rounded-xl bg-white object-cover ${className}`} />
 }

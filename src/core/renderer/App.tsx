@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { core } from './api'
 import { Flight } from './components/Flight'
 import { ErrorToast } from './components/ErrorToast'
+import { NoticeStack } from './notice/NoticeStack'
 import { ToolScreen } from './components/LockGate'
 import { isLocked } from '../shared/lock'
 import { rendererTools } from '../../tools/renderer'
@@ -40,6 +41,7 @@ export function App() {
     <main className={`phone ${wide ? 'wide' : ''}`}>
       {screen.name === 'tool' ? <ToolScreen key={screen.id} id={screen.id} /> : screen.name === 'settings' ? <CoreSettingsView /> : <Home />}
       {opening && <Flight name={destination?.info.name ?? 'app'} place={places[opening]} icon={destination?.icon} />}
+      <NoticeStack className="absolute top-16 right-3 w-[300px] max-w-[calc(100%-1.5rem)]" />
       {errors.length > 0 && (
         <div className="absolute inset-x-3 top-14 z-40 space-y-1.5">
           {errors.map((error, i) => <ErrorToast key={error} message={error} onClose={() => dismiss(i)} />)}

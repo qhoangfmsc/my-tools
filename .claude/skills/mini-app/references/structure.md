@@ -2,7 +2,7 @@
 
 ```
 src/tools/<mã>/
-  info.ts          ToolInfo: id, name, description, windowSize? (cửa sổ tự nới khi vào app)
+  info.ts          ToolInfo: id, name, description, windowSize? (cửa sổ tự nới khi vào app), notices? (app có thông báo: mở app mà chưa bật thông báo trên máy thì hiện popup mời bật)
   main/index.ts    MainTool { info, activate(tool), background?(context) }
   preload.ts       <tên>Bridge: cầu IPC, thành window.<tên>
   shared/          kiểu dữ liệu, luật thuần (không đụng Electron/DOM) để test được

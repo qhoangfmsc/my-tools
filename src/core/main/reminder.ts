@@ -29,7 +29,7 @@ export function startReminder<Sent extends object>({ notify }: BackgroundContext
     if (!notice) return
     // Write the ledger first: if sending fails, so be it, better than repeating the reminder every minute.
     await log.update(notice.sent)
-    notify({ title: notice.title, body: notice.body })
+    notify({ title: notice.title, body: notice.body }, { chime: true })
   }
   const run = () => void check().catch((error) => console.error(`Could not send reminder (${key})`, error))
   const start = setTimeout(run, first)

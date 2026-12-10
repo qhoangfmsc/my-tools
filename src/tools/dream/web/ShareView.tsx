@@ -1,38 +1,46 @@
 /** Slideshow of the story for guests (phone, iPad…): tap the right half to advance, the left half to go back, or wait for it to run itself. */
-import { ArrowLeft, CircleHelp, Headphones, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleHelp, Headphones, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import appIcon from '../../../core/renderer/assets/app-icon.png'
+import defaultCover from '../renderer/assets/default-cover.jpg'
 import type { ShareViewProps } from '../../../core/renderer/web/shareTypes'
 import { ComicPage } from '../renderer/ComicPage'
 import { Soundscape } from '../renderer/soundscape'
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs } from '../shared/sound'
 import type { DreamShareView } from '../shared/share'
 
-/** Intro page before reading: the cover image, a few blurred pages, then choose sound or not. Tapping here is also when the browser allows sound. */
+/** Where the first three blurred pages hover around and behind the cover (outer wrapper: place and tilt; inner: the hover motion). */
+const HOVER_SPOTS = [
+  { place: 'left-0 top-3 -rotate-12', delay: '0s' },
+  { place: 'right-0 top-0 rotate-12', delay: '-1.7s' },
+  { place: 'bottom-0 left-1/2 -translate-x-1/2 rotate-3', delay: '-3.4s' }
+]
+
+/** Intro page before reading, all on one screen without scrolling: cover with a few blurred pages hovering behind it, title, description, sound choice. Tapping here is also when the browser allows sound. */
 function Intro({ data, onStart }: { data: DreamShareView; onStart: (sound: boolean) => void }) {
-  const frames = data.pages.reduce((n, p) => n + p.page.panels.length, 0)
   return (
-    <div className="flex min-h-dvh flex-col items-center gap-4 overflow-y-auto bg-[#12162a] px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white">
+    <div className="flex h-dvh flex-col items-center gap-3 overflow-hidden bg-[#12162a] px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white">
       <a href="/" className="flex items-center gap-1.5 self-start text-[14px] text-white/70"><ArrowLeft size={16} /><img src={appIcon} alt="" width={22} height={22} />Our Globe</a>
-      <div className="w-full max-w-md space-y-4 text-center">
-        <img src={data.cover ?? appIcon} alt="" className="mx-auto aspect-square w-44 rounded-3xl bg-white object-cover shadow-[0_12px_40px_rgb(0_0_0/0.5)] md:w-56" />
-        <div>
-          <p className="text-[12px] font-semibold tracking-wide text-leaf-soft uppercase">Nhật ký giấc mơ</p>
-          <h1 className="mt-1 text-[24px] leading-tight font-semibold break-words">{data.title}</h1>
-          {data.blurb && <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line text-white/85">{data.blurb}</p>}
-          <p className="mt-1.5 text-[14px] text-white/60">{data.pages.length} trang · {frames} khung hình · đọc theo kiểu trình chiếu</p>
-        </div>
-        <div className="flex justify-center gap-2" aria-hidden>
-          {data.pages.slice(0, 3).map((p) => (
-            <div key={p.key} className="aspect-[3/4] w-24 overflow-hidden rounded-xl opacity-70 blur-[3px]"><ComicPage id={`i-${p.key}`} page={p.page} cast={p.cast} className="size-full" /></div>
+      <div className="flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="relative h-52 w-full max-w-72 shrink-0">
+          {data.pages.slice(0, 3).map((p, i) => (
+            <div key={p.key} aria-hidden className={`absolute w-20 ${HOVER_SPOTS[i]!.place}`}>
+              <div className="dm-hover-page" style={{ animationDelay: HOVER_SPOTS[i]!.delay }}>
+                <div className="dm-still aspect-[3/4] overflow-hidden rounded-xl opacity-60 blur-[2px]"><ComicPage id={`i-${p.key}`} page={p.page} cast={p.cast} className="size-full" /></div>
+              </div>
+            </div>
           ))}
+          <img src={data.cover ?? defaultCover} alt="" className="absolute top-1/2 left-1/2 z-10 aspect-square w-36 -translate-1/2 rounded-3xl bg-white object-cover shadow-[0_12px_40px_rgb(0_0_0/0.5)]" />
         </div>
-        <p className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-[14px] text-white/80"><Headphones size={18} className="shrink-0" />Truyện có nhạc và tiếng động. Bật âm thanh và đeo tai nghe để trải nghiệm tốt nhất.</p>
-        <p className="text-[13px] text-white/50">Chạm nửa phải để xem tiếp, nửa trái để lùi. Truyện cũng tự chạy sau vài giây.</p>
-        <div className="space-y-2 pt-1">
-          <button type="button" className="btn w-full py-3.5 text-[16px]" onClick={() => onStart(true)}><Volume2 size={18} />Bật âm thanh và xem truyện</button>
-          <button type="button" className="w-full cursor-pointer py-2 text-[14px] text-white/50 underline-offset-4 hover:underline" onClick={() => onStart(false)}>Xem truyện không có âm thanh</button>
+        <div className="flex min-h-0 flex-col">
+          <h1 className="line-clamp-2 text-[22px] leading-tight font-semibold break-words">{data.title}</h1>
+          {data.description && <p className="mt-2 min-h-0 overflow-hidden text-[15px] leading-relaxed whitespace-pre-line text-white/85">{data.description}</p>}
         </div>
+      </div>
+      <div className="w-full max-w-md shrink-0 space-y-2">
+        <p className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-[14px] text-white/80"><Headphones size={18} className="shrink-0" />Bật âm thanh và đeo tai nghe để trải nghiệm tốt nhất.</p>
+        <button type="button" className="btn w-full py-3.5 text-[16px]" onClick={() => onStart(true)}><Volume2 size={18} />Bật âm thanh và xem truyện</button>
+        <button type="button" className="w-full cursor-pointer py-2 text-[14px] text-white/50 underline-offset-4 hover:underline" onClick={() => onStart(false)}>Xem truyện không có âm thanh</button>
       </div>
     </div>
   )
@@ -139,22 +147,26 @@ export function DreamShare({ view, title, readFile }: ShareViewProps) {
   if (stage === 'intro') return <Intro data={data} onStart={start} />
   return (
     <div className="relative flex h-dvh flex-col bg-[#12162a] text-white select-none">
-      <header className="z-10 flex items-center gap-1 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1">
+      <header className="z-10 box-content flex h-12 shrink-0 items-center gap-1 px-3 pt-[env(safe-area-inset-top)]">
         <a href="/" aria-label="Về phòng chat" className="grid size-9 place-items-center rounded-full text-white/80 active:bg-white/10"><ArrowLeft size={20} /></a>
         <b className="min-w-0 flex-1 truncate text-[15px] font-medium text-white/80">{title}</b>
-        <span className="mr-1 text-[12px] text-white/50">Trang {at.page + 1}/{pages.length}</span>
         <button type="button" aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'} className="grid size-9 place-items-center rounded-full text-white/80 active:bg-white/10" onClick={() => (sound ? turnOff() : turnOn())}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
         <button type="button" aria-label="Hướng dẫn đọc" className="grid size-9 place-items-center rounded-full text-white/80 active:bg-white/10" onClick={() => setHint(true)}><CircleHelp size={18} /></button>
       </header>
-      <div className="relative min-h-0 flex-1 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative min-h-0 flex-1 px-1">
         <ComicPage key={current.key} id={`r-${current.key}`} page={current.page} cast={current.cast} reveal={at.reveal} paper={data.papers[frame]} live className="dm-turn mx-auto h-full w-full" />
         {/* Two halves of the screen to tap: left goes back, right goes on. */}
         <button type="button" aria-label="Lùi lại" className="absolute inset-y-0 left-0 w-1/2 cursor-pointer" onClick={back} />
         <button type="button" aria-label="Xem tiếp" className="absolute inset-y-0 right-0 w-1/2 cursor-pointer" onClick={next} />
-        {last && (
-          <button type="button" className="btn absolute bottom-6 left-1/2 z-10 -translate-x-1/2 px-5 py-2.5" onClick={() => setAt({ page: 0, reveal: 1 })}><RotateCcw size={16} />Hết truyện · xem lại</button>
-        )}
       </div>
+      {/* Fixed-height footer with the reading controls; at the end the middle turns into "read again". */}
+      <footer className="z-10 box-content flex h-14 shrink-0 items-center justify-between gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
+        <button type="button" aria-label="Lùi lại" disabled={at.page === 0 && at.reveal <= 1} className="grid size-10 place-items-center rounded-full text-white/80 active:bg-white/10 disabled:opacity-30" onClick={back}><ChevronLeft size={22} /></button>
+        {last
+          ? <button type="button" className="btn px-5 py-2.5" onClick={() => setAt({ page: 0, reveal: 1 })}><RotateCcw size={16} />Hết truyện · xem lại</button>
+          : <span className="text-[13px] text-white/60">Trang {at.page + 1}/{pages.length}</span>}
+        <button type="button" aria-label="Xem tiếp" disabled={last} className="grid size-10 place-items-center rounded-full text-white/80 active:bg-white/10 disabled:opacity-30" onClick={next}><ChevronRight size={22} /></button>
+      </footer>
       {hint && <Hint onClose={() => setHint(false)} />}
     </div>
   )

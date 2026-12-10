@@ -9,7 +9,7 @@ import { Popup } from './bits'
 
 const clock = (at: number) => new Date(at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
 
-/** Shares the garden with other devices on the same network: choose a room, stop sharing, see who watered on your behalf. */
+/** Shares the garden with other devices on the same network: choose a room, see who watered on your behalf. */
 /** Reads the share info and refreshes regularly, because guests watering changes the log. */
 function useShareInfo() {
   const [info, setInfo] = useState<GardenShareInfo | null>(null)
@@ -35,7 +35,7 @@ export function Share() {
     <Popup title="Nhờ bạn bè tưới giúp" tall>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-[12px]">
         <p className="text-neutral-600">Chọn phòng để mời mọi người trong phòng vào xem cây và tưới giúp. Mỗi thiết bị tưới cách nhau đúng bằng thời gian chờ của bạn, thoát vào lại phòng cũng không đặt lại được.</p>
-        <ShareRooms kind="garden" choices={info} onShare={async (roomId) => (await api.share.to(roomId), await load())} onStop={async (shareId) => (await api.share.stop(shareId), await load())} />
+        <ShareRooms kind="garden" choices={info} onShare={async (roomId) => (await api.share.to(roomId), await load())} />
       </div>
     </Popup>
   )

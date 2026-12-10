@@ -57,7 +57,7 @@ Prisma `ChatRoom`, `ChatMessage` (giữ 500 tin mới nhất mỗi phòng), `Cha
 
 ## Chia sẻ mini app vào phòng
 Mini app đưa một phần của mình cho thiết bị khác trong phòng xem/dùng qua link `/s/<id>` (độc lập với link chat).
-- **Máy chủ**: `lan.registerShare({ kind, view(ctx), act(ctx, action) })` (gọi trong `background` để link cũ còn dùng được sau khi mở lại app), `lan.shareTo(roomId, { kind, title, key? })` (đăng thẻ mời kèm ảnh thiệp vào chat một lần; `key` phân biệt nhiều mục cùng loại, ví dụ mỗi giấc mơ một link; chia sẻ lại thì giữ link, không đăng thêm), `lan.unshare(id)`, `lan.shares(kind)`. Từ chối thì `throw new ShareDenied('lời nhắn')` (khách thấy nguyên văn, mã 409).
+- **Máy chủ**: `lan.registerShare({ kind, view(ctx), act(ctx, action) })` (gọi trong `background` để link cũ còn dùng được sau khi mở lại app), `lan.shareTo(roomId, { kind, title, key? })` (mỗi lần gọi đăng một thẻ mời kèm ảnh thiệp vào chat; `key` phân biệt nhiều mục cùng loại, ví dụ mỗi giấc mơ một link; chia sẻ lại thì giữ link cũ nhưng vẫn đăng thẻ mới), `lan.unshare(id)`, `lan.shares(kind)`. Từ chối thì `throw new ShareDenied('lời nhắn')` (khách thấy nguyên văn, mã 409).
 - **Thiết bị**: `ctx.device.keys` là các dấu hiệu nhận ra máy (mã trình duyệt + MAC/IP). Cooldown, nhật ký phải tính theo các khoá này, không theo phòng hay phiên, để thoát vào lại không đặt lại được.
 - **Web**: thêm giao diện ở `src/tools/<mã>/web/` rồi đăng ký `kind` trong `src/tools/web.ts`. Giao diện nhận `ShareViewProps` (view, busy, act). Tailwind chỉ quét `tools/*/web`, nên hình vẽ dùng lại từ app phải thêm `@source` trong `web.css`.
 - **Bố cục**: điện thoại là gốc; `Shell` đưa nội dung vào thẻ bo góc trên nền gradient từ `md` trở lên. Dùng `md:`/`lg:` để chia cột, đừng tự đặt `max-w` rồi để nền trắng.
@@ -65,7 +65,7 @@ Mini app đưa một phần của mình cho thiết bị khác trong phòng xem/
 - Cửa sổ chọn phòng: dùng `ShareRooms` (`core/renderer/components/ui/`), dữ liệu `LanShareChoices`. Giao diện web kiểu xem toàn màn hình (không khung chung) thì đăng ký `immersive: true` trong `src/tools/web.ts` (ví dụ trình chiếu truyện của Nhật ký giấc mơ: `dream/web/ShareView.tsx`).
 - Chữ trong giao diện (app và web) phải xuống dòng thoải mái, không ép một dòng rồi cắt `…`; cần thì xếp dọc.
 - File đi kèm mục chia sẻ (nhạc…): bộ xử lý có `file(ctx, fileId)`, khách tải qua `/api/share/<id>/file/<fileId>`; bộ xử lý phải tự kiểm tra file đó thuộc mục này. Trang web nhận `readFile` trong `ShareViewProps`.
-- Khung tin nhắn dùng chung app và web: `core/renderer/chat/Thread.tsx` (gom tin liền nhau, tên đậm, giờ, nhãn ngày, ảnh đại diện) và logic thuần `core/shared/chat.ts`. Chat mới đừng tự vẽ lại.
+- Khung tin nhắn dùng chung app và web: `core/renderer/chat/Thread.tsx` (gom tin liền nhau, tên đậm, giờ, nhãn ngày, ảnh đại diện) và logic thuần `core/shared/chat.ts`; vùng cuộn `core/renderer/chat/ChatScroll.tsx` (mở ở tin mới nhất, đang ở cuối thì tự theo tin mới, kéo lên đọc tin cũ thì hiện nút mũi tên xuống để về tin mới nhất). Chat mới đừng tự vẽ lại.
 
 ## Thiệp chia sẻ (tên app + ảnh xem trước)
 Mỗi loại chia sẻ (`kind`) có **một thiệp riêng**, khai ở `core/shared/share-cards.ts` (`SHARE_CARDS`): tên app, mô tả, và ảnh

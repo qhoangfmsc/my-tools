@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/work-sans";
 @import "./theme.css";
+@import "../notice/notice.css";
 @import "../../../tools/voice-assistant/renderer/styles.css";
 @import "../../../tools/compose/renderer/compose.css";
 @import "../../../tools/garden/renderer/garden.css";

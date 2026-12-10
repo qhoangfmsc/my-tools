@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import appIcon from '../assets/app-icon.png'
-import { LAN_LIMITS, shareIdOf } from '../../shared/lan'
-import { Chat } from './Chat'
+import { batchMessages, chatNotices } from '../../shared/chat'
+import { LAN_LIMITS, shareIdOf, type LanMessage } from '../../shared/lan'
+import { unlockChime } from '../notice/chime'
+import { useNotices } from '../notice/notices'
+import { NoticeStack } from '../notice/NoticeStack'
+import { Chat, CHAT_TAG } from './Chat'
 import { Lost } from './Lost'
 import { SharePage } from './SharePage'
 import { BUTTON, INPUT } from './styles'
@@ -33,10 +37,28 @@ function NameForm({ roomName, hostName, onEnter }: { roomName: string; hostName:
   )
 }
 
+/**
+ * New messages from others slide down as notices (also on a shared item's page); a burst becomes "n new messages".
+ * Tapping one on a shared item's page goes back to the chat.
+ */
+function useMessageNotices(onShare: boolean) {
+  const batch = useRef<ReturnType<typeof batchMessages> | null>(null)
+  useEffect(() => {
+    unlockChime()
+    const notices = batchMessages((messages) => {
+      useNotices.getState().push(chatNotices(messages).map((n) => ({ title: n.title, body: n.body, tag: CHAT_TAG, open: onShare ? () => location.assign('/') : undefined })))
+    })
+    batch.current = notices
+    return () => notices.dispose()
+  }, [onShare])
+  return (messages: LanMessage[]) => batch.current?.add(messages)
+}
+
 /** Two pages: the room chat (`/`) and a shared item (`/s/<id>`). Both require registering a name first. */
 function Room() {
   const shareId = shareIdOf(location.pathname)
-  const { phase, chat, notice, clearNotice, device, enter, say, rename, retry } = useRoom(!shareId)
+  const announce = useMessageNotices(Boolean(shareId))
+  const { phase, chat, notice, clearNotice, device, enter, say, rename, retry } = useRoom(announce)
 
   if (phase.name === 'loading') return <Notice title="Our Globe">Đang kết nối…</Notice>
   if (phase.name === 'nohost') return <Notice title="Chưa có ai host" action={{ label: 'Thử lại', run: retry }}>Máy chủ Our Globe đang tắt, máy đang ngủ hoặc bạn không cùng mạng với máy đó. Trang sẽ tự vào khi máy chủ mở lại.</Notice>
@@ -62,6 +84,11 @@ function ShareGate({ id }: { id: string }) {
 /** Any address outside the two pages above shows the "lost" page. */
 export function App() {
   const shareId = shareIdOf(location.pathname)
-  if (shareId) return <ShareGate id={shareId} />
-  return location.pathname === '/' ? <Room /> : <Lost />
+  const page = shareId ? <ShareGate id={shareId} /> : location.pathname === '/' ? <Room /> : <Lost />
+  return (
+    <>
+      {page}
+      <NoticeStack className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] mx-auto max-w-md" />
+    </>
+  )
 }

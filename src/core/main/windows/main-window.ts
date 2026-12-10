@@ -30,6 +30,14 @@ function savedBounds(mode: WindowMode): Electron.Rectangle {
 }
 
 /** The main window, switching between the two modes in place so an ongoing recording is not interrupted. */
+
+/** Links the app may hand to the default browser: any https page, or plain http on this home network (chat-room share links). */
+function opensInBrowser(url: string): boolean {
+  if (url.startsWith('https://')) return true
+  if (!url.startsWith('http://')) return false
+  const host = new URL(url).hostname
+  return host === 'localhost' || /^(127|10)\.\d+\.\d+\.\d+$/.test(host) || /^192\.168\.\d+\.\d+$/.test(host) || /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host)
+}
 export class MainWindow {
   readonly window: BrowserWindow
   private saveTimer: NodeJS.Timeout | undefined
@@ -79,7 +87,7 @@ export class MainWindow {
       onShown()
     })
     window.webContents.setWindowOpenHandler(({ url }) => {
-      if (url.startsWith('https://')) void shell.openExternal(url)
+      if (opensInBrowser(url)) void shell.openExternal(url)
       return { action: 'deny' }
     })
     window.webContents.on('will-navigate', (e) => e.preventDefault())

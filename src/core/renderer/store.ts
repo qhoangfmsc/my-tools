@@ -3,6 +3,8 @@ import { rendererTools } from '../../tools/renderer'
 import { isLocked, NO_LOCK, type LockState } from '../shared/lock'
 import { DEFAULT_CORE_SETTINGS, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
 import { core } from './api'
+import { playChime } from './notice/chime'
+import { useNotices } from './notice/notices'
 import type { ToolModule } from './tool'
 
 type Screen = { name: 'home' } | { name: 'settings' } | { name: 'tool'; id: string }
@@ -18,10 +20,12 @@ interface State {
   /** Tools opened in this run. */
   modules: Record<string, ToolModule>
   opening: string | null
+  /** What a clicked notification asked a tool to show (e.g. which chat room); `at` tells repeated clicks apart. */
+  opened: { toolId: string; detail: string; at: number } | null
   errors: string[]
   init(): Promise<void>
   go(screen: Screen): void
-  openTool(id: string): Promise<void>
+  openTool(id: string, detail?: string): Promise<void>
   updateSettings(patch: Partial<CoreSettings>): Promise<void>
   report(error: unknown): void
   dismiss(index: number): void
@@ -56,6 +60,7 @@ export const useCore = create<State>((set, get) => ({
   activity: {},
   modules: {},
   opening: null,
+  opened: null,
   errors: [],
 
   async init() {
@@ -68,7 +73,8 @@ export const useCore = create<State>((set, get) => ({
 
   go: (screen) => set({ screen }),
 
-  async openTool(id) {
+  async openTool(id, detail) {
+    if (detail) set({ opened: { toolId: id, detail, at: Date.now() } })
     // Locked: only moves to the lock screen, and unlocking is what starts the tool.
     if (isLocked(get().lock, id)) return set({ screen: { name: 'tool', id } })
     const loaded = get().modules[id]
@@ -105,7 +111,12 @@ export const useCore = create<State>((set, get) => ({
   handle(event) {
     if (event.type === 'update') set({ update: event.status })
     else if (event.type === 'lock') set({ lock: event.state })
-    else if (event.type === 'open-tool') void get().openTool(event.toolId)
+    else if (event.type === 'open-tool') void get().openTool(event.toolId, event.detail)
+    else if (event.type === 'chime') playChime()
+    else if (event.type === 'notice') {
+      const { toolId, detail } = event
+      useNotices.getState().push([{ title: event.title, body: event.body, tag: event.tag, open: () => void get().openTool(toolId, detail) }], event.chime)
+    }
     else if (event.type === 'activity') set((s) => ({ activity: { ...s.activity, [event.toolId]: event.state } }))
   }
 }))

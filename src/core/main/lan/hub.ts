@@ -301,7 +301,7 @@ export class LanHub {
 
   /**
    * Shares an item into a room: each (room, kind, key) has only one item, sharing again reuses the old link.
-   * The first time it posts an invite card into the chat so everyone in the room can open it; sharing again does not post another.
+   * Every call posts an invite card into the chat so everyone in the room can open it (sending again posts it again, same link).
    */
   async shareTo(roomId: string, part: { kind: ShareKind; title: string; key?: string }): Promise<LanShareInfo> {
     const state = this.rooms.get(roomId)
@@ -313,7 +313,7 @@ export class LanHub {
     this.shares.set(share.id, share)
     await this.deps.store.saveShare(share)
     const info = { id: share.id, kind: share.kind, title: share.title }
-    if (!before) await this.post(state, { from: HOST_ID, name: this.deps.hostName(), host: true, text: share.title, share: info })
+    await this.post(state, { from: HOST_ID, name: this.deps.hostName(), host: true, text: share.title, share: info })
     this.changed()
     return info
   }

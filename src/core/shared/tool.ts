@@ -6,6 +6,8 @@ export interface ToolInfo {
   description: string
   /** Desired window size while in this tool (normal window mode only); leaving the tool restores the old size. Left undeclared it stays unchanged. */
   windowSize?: { width: number; height: number }
+  /** What this tool notifies about (text shown to the user, in Vietnamese); opening the tool then offers to turn on device notifications. */
+  notices?: string
 }
 
 export const toolChannel = (toolId: string, name: string) => `tool:${toolId}:${name}`
