@@ -1,39 +1,56 @@
-import { Eye, Footprints, Glasses, Hand, ImagePlus, Palette, PersonStanding, Plus, Scissors, Shirt, Smile } from 'lucide-react'
+import { Eye, Footprints, Glasses, Hand, ImagePlus, Layers, Palette, PersonStanding, Plus, Scissors, Shirt, Smile, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { Switch } from '../../../core/renderer/components/ui/Switch'
 import { library } from '../shared/story'
 import {
-  BEARDS, BROW_STYLES, BUILDS, BUSTS, CHINS, DEFAULT_LOOK, EARS, EYE_SHAPES, GENDERS, GLASSES, HAIR_BY_GENDER, HEIGHTS, LIMITS, LIPS, ME, NOSES, TOPS_BY_GENDER, type Look, type Role
+  BEARDS, BOTTOMS_BY_GENDER, BROW_STYLES, BUILDS_BY_GENDER, BUSTS, CHINS, DEFAULT_LOOK, EARS, EYE_SHAPES, GENDERS, GLASSES, HAIR_BY_GENDER, HEIGHTS, LIMITS, LIPS, ME, NOSES, SETS_BY_GENDER, SHOES_BY_GENDER,
+  TOPS_BY_GENDER, type Look, type Role
 } from '../shared/types'
 import { Character } from './Character'
+import { dressed, isSet } from './outfit'
 import { useDream } from './store'
+import { surpriseLook, SWATCHES } from './surprise'
 
 const NAMES = {
   gender: { male: 'Nam', female: 'Nữ' },
   height: { short: 'Thấp', medium: 'Vừa', tall: 'Cao' },
-  build: { slim: 'Ốm', medium: 'Bình thường', stocky: 'Mập' },
+  build: { slim: 'Ốm', medium: 'Bình thường', stocky: 'Mập', muscular: 'Lực lưỡng', elderly: 'Già cụ', athletic: 'Cường tráng', lean: 'Nghệ sĩ', curvy: 'Quyến rũ', model: 'Nghệ sĩ' },
   bust: { small: 'Nhỏ', medium: 'Vừa', large: 'Đầy đặn' },
   hair: {
     'side-part': 'Side part', 'middle-part': 'Rẽ giữa', 'textured-crop': 'Textured crop', 'ivy-league': 'Ivy League', fluffy: 'Xù bông', messy: 'Rối bù', 'wolf-cut': 'Wolf cut', mullet: 'Mullet',
     'emo-fringe': 'Mái che mắt', spiky: 'Dựng nhọn', 'crew-cut': 'Cắt cua', 'slick-back': 'Vuốt ngược', 'long-straight': 'Dài buông', 'low-tail': 'Buộc thấp',
+    comma: 'Dấu phẩy', 'two-block': 'Two-block', pompadour: 'Pompadour', shaggy: 'Lãng tử', 'top-knot': 'Búi samurai', ronin: 'Phong trần',
     long: 'Suông dài', hime: 'Hime', curtain: 'Mái thưa', 'side-swept': 'Rẽ lệch', wavy: 'Uốn nhẹ', 'curly-long': 'Xoăn dài', bob: 'Bob', 'wavy-bob': 'Bob uốn', layer: 'Layer',
-    ponytail: 'Đuôi ngựa', pigtails: 'Hai đuôi', braid: 'Tết lệch', bun: 'Búi cao', 'half-up': 'Buộc nửa đầu', 'ancient-bun': 'Búi cổ trang'
+    ponytail: 'Đuôi ngựa', pigtails: 'Hai đuôi', braid: 'Tết lệch', bun: 'Búi cao', 'half-up': 'Buộc nửa đầu', 'ancient-bun': 'Búi cổ trang',
+    pixie: 'Pixie', 'space-buns': 'Hai búi', 'drill-curls': 'Lọn xoắn', 'side-pony': 'Buộc lệch', 'hush-cut': 'Hush cut', 'twin-braids': 'Hai bím'
   },
   top: {
-    'tshirt': 'Cơ bản', 'shirt': 'Sơ mi', jacket: 'Áo khoác', hoodie: 'Hoodie', hiphop: 'Hiphop', 'korean': 'Hàn Quốc', vest: 'Vest lịch lãm', 'sporty': 'Thể thao',
-    dress: 'Váy liền', 'scoop-dress': 'Đầm cổ khoét', bodycon: 'Đầm bó body', nightgown: 'Đồ ngủ', 'tank-set': 'Đồ ngủ', 'deep-v-set': 'Đồ ở nhà', 'gala-gown': 'Đầm dạ hội', 'skirt': 'Chân váy', cardigan: 'Nữ tính', croptop: 'Croptop', 'cloak': 'Áo choàng'
+    'tshirt': 'Áo thun', 'shirt': 'Sơ mi', jacket: 'Áo khoác', hoodie: 'Hoodie', hiphop: 'Hiphop', 'korean': 'Hàn Quốc', vest: 'Vest', 'sporty': 'Thể thao',
+    dress: 'Váy liền', 'scoop-dress': 'Đầm cổ khoét', bodycon: 'Đầm bó body', nightgown: 'Váy ngủ', 'tank-set': 'Đồ ngủ', 'deep-v-set': 'Đồ ở nhà', 'gala-gown': 'Đầm dạ hội', 'skirt': 'Chân váy', cardigan: 'Cardigan', croptop: 'Croptop', 'cloak': 'Áo choàng',
+    tank: 'Ba lỗ', gym: 'Áo gym', bra: 'Áo bra', bikini: 'Bikini', 'deep-v': 'Hai dây', shirtless: 'Cởi trần', tattoo: 'Xăm trổ', boss: 'Đại ca',
+    'off-shoulder': 'Trễ vai', tube: 'Áo quây', halter: 'Yếm cổ', corset: 'Corset', 'micro-bikini': 'Bikini mảnh', 'blazer-bra': 'Blazer + bra',
+    'slip-dress': 'Đầm lụa hai dây', qipao: 'Sườn xám', swimsuit: 'Đồ bơi liền',
+    'ao-dai': 'Áo dài Tết', sweater: 'Áo len dài', assassin: 'Sát thủ', samurai: 'Samurai', kimono: 'Kimono', renaissance: 'Phục Hưng',
+    knight: 'Hiệp sĩ', imperial: 'Hoàng bào', 'royal-gown': 'Đầm hoàng gia'
   },
+  bottom: {
+    jeans: 'Jeans', khaki: 'Kaki', trousers: 'Quần tây', 'wide-leg': 'Ống rộng', joggers: 'Jogger', leggings: 'Legging', shorts: 'Quần short', boxers: 'Quần đùi', briefs: 'Quần chip',
+    'mini-skirt': 'Váy ngắn', skirt: 'Chân váy', 'long-skirt': 'Váy dài', 'flare-pants': 'Ống loe', 'pencil-skirt': 'Váy bút chì', 'slit-skirt': 'Váy xẻ tà', 'string-bottom': 'Bikini dây'
+  },
+  shoes: { sneakers: 'Thể thao', leather: 'Giày tây', boots: 'Bốt', sandals: 'Sandal', flats: 'Búp bê', heels: 'Cao gót', barefoot: 'Chân trần', 'strappy-heels': 'Sandal cao gót', 'thigh-boots': 'Bốt đùi' },
   eyeShape: { round: 'Tròn', 'almond': 'Hạnh nhân', 'monolid': 'Một mí', upturned: 'Xếch', droopy: 'Cụp hiền', sparkle: 'Long lanh', sharp: 'Sắc lạnh', sleepy: 'Lim dim', cat: 'Mắt mèo', dot: 'Hạt đậu' },
   brows: { soft: 'Mềm', arched: 'Cong', straight: 'Ngang', thick: 'Rậm', thin: 'Mảnh', dot: 'Chấm' },
-  nose: { small: 'Nhỏ', high: 'Cao', round: 'Tròn', button: 'Nút', anime: 'Anime', pointed: 'Thon nhọn' },
+  nose: { small: 'Nhỏ', high: 'Cao', round: 'Tròn', button: 'Nút', anime: 'Anime', pointed: 'Thon nhọn', snub: 'Hếch', hook: 'Khoằm', wide: 'Cánh rộng', dot: 'Chấm', bridge: 'Sống mũi' },
   mouth: { small: 'Nhỏ', wide: 'Cười rộng', full: 'Môi dày', cat: 'Môi mèo', heart: 'Trái tim', smirk: 'Nhếch mép', fang: 'Răng khểnh', pout: 'Chu môi', open: 'Cười tươi' },
-  chin: { soft: 'Theo dáng', v: 'V-line', round: 'Bầu bĩnh', square: 'Vuông' },
+  chin: { soft: 'Theo dáng', 'slim-v': 'V nhẹ', v: 'V-line', round: 'Bầu bĩnh', square: 'Vuông' },
   ears: { round: 'Thường', small: 'Nhỏ', big: 'To', pointed: 'Tiên' },
-  beard: { none: 'Không', 'stubble': 'Lún phún', mustache: 'Ria mép', goatee: 'Râu dê', 'chinstrap': 'Quai nón', long: 'Râu dài' },
+  beard: { none: 'Không', 'stubble': 'Lún phún', dots: 'Vài chấm', 'thin-mustache': 'Ria mảnh', 'soul-patch': 'Chòm dưới môi', mustache: 'Ria mép', goatee: 'Râu dê', circle: 'Quanh miệng', 'chinstrap': 'Quai nón', long: 'Râu dài' },
   glasses: { none: 'Không', 'rounded': 'Bo góc', round: 'Tròn', square: 'Vuông', 'cat-eye': 'Mắt mèo', sunglasses: 'Kính râm' }
 } as const
-const COLORS = [['hairColor', 'Tóc', Scissors], ['skin', 'Da', Hand], ['eyes', 'Mắt', Eye], ['topColor', 'Áo', Shirt], ['bottomColor', 'Quần/váy', Footprints]] as const
+const COLORS = [['hairColor', 'Tóc', Scissors], ['skin', 'Da', Hand], ['eyes', 'Mắt', Eye], ['topColor', 'Áo', Shirt], ['bottomColor', 'Quần/váy', Layers], ['shoeColor', 'Giày', Footprints]] as const
+/** The colour input needs a value even when the shoes keep their old automatic colour. */
+const colorOf = (look: Look, key: keyof typeof SWATCHES) => look[key] ?? '#ece7df'
 
 export const Figure = ({ role, className, viewBox }: { role: Pick<Role, 'look' | 'art'>; className: string; viewBox?: string }) => (
   <svg viewBox={viewBox ?? (role.art ? '-105 -215 210 225' : '-80 -235 160 245')} className={className} aria-hidden>
@@ -41,12 +58,24 @@ export const Figure = ({ role, className, viewBox }: { role: Pick<Role, 'look' |
   </svg>
 )
 
-/** Applies a new choice; changing gender replaces hair and outfit that no longer fit with the first style of the new gender. */
+/** A look with its top, bottom and shoes spelled out (older saved looks leave bottom and shoes to defaults). */
+function filled(look: Look): Look {
+  const { top, bottom, shoes } = dressed(look)
+  return { ...look, top, bottom, shoes }
+}
+
+const fits = (list: readonly string[], value: string | undefined) => value !== undefined && list.includes(value)
+
+/** Applies a new choice; changing gender replaces hair and clothes that no longer fit with the first style of the new gender. */
 function withPatch(look: Look, patch: Partial<Look>): Look {
   const next = { ...look, ...patch }
   if (patch.gender) {
-    if (!(HAIR_BY_GENDER[next.gender] as readonly string[]).includes(next.hair)) next.hair = HAIR_BY_GENDER[next.gender][0]
-    if (!(TOPS_BY_GENDER[next.gender] as readonly string[]).includes(next.top)) next.top = TOPS_BY_GENDER[next.gender][0]
+    const g = next.gender
+    if (!fits(HAIR_BY_GENDER[g], next.hair)) next.hair = HAIR_BY_GENDER[g][0]
+    if (!fits(BUILDS_BY_GENDER[g], next.build)) next.build = 'medium'
+    if (!fits(TOPS_BY_GENDER[g], next.top) && !fits(SETS_BY_GENDER[g], next.top)) next.top = TOPS_BY_GENDER[g][0]
+    if (!fits(BOTTOMS_BY_GENDER[g], next.bottom)) next.bottom = BOTTOMS_BY_GENDER[g][0]
+    if (!fits(SHOES_BY_GENDER[g], next.shoes)) next.shoes = SHOES_BY_GENDER[g][0]
   }
   if (patch.gender === 'female') next.beard = 'none'
   return next
@@ -55,12 +84,12 @@ function withPatch(look: Look, patch: Partial<Look>): Look {
 /** Crop for the preview of each choice: whole body, upper half, or close-up on one spot of the face. */
 const BODY = '-70 -235 140 245'
 const CROP: Record<keyof typeof NAMES, string> = {
-  gender: BODY, height: BODY, build: BODY, top: BODY, bust: '-40 -112 80 58',
+  gender: BODY, height: BODY, build: BODY, top: BODY, bottom: '-46 -74 92 84', shoes: '-36 -24 72 28', bust: '-40 -112 80 58',
   hair: '-64 -230 128 150', eyeShape: '-36 -162 72 50', brows: '-34 -166 68 32', chin: '-46 -160 92 66', ears: '-50 -170 100 60', nose: '-18 -142 36 30', mouth: '-19 -128 38 28', beard: '-40 -145 80 72', glasses: '-46 -164 92 60'
 }
 
 /** Each choice is a small picture of the very character being edited, to see before clicking. */
-function Choice<K extends keyof typeof CROP>({ title, field, options, look, change }: { title: string; field: K; options: readonly Look[K][]; look: Look; change: (patch: Partial<Look>) => void }) {
+function Choice<K extends keyof typeof CROP>({ title, field, options, look, change }: { title: string; field: K; options: readonly NonNullable<Look[K]>[]; look: Look; change: (patch: Partial<Look>) => void }) {
   const names = NAMES[field] as Record<string, string>
   return (
     <div className="space-y-1">
@@ -83,12 +112,39 @@ function Choice<K extends keyof typeof CROP>({ title, field, options, look, chan
   )
 }
 
+/** Clothes: a separate top, bottom and shoes, or a one-piece outfit (only offered where the gender has some) with shoes. */
+function Outfit({ look, change }: { look: Look; change: (patch: Partial<Look>) => void }) {
+  const sets = SETS_BY_GENDER[look.gender] as readonly Look['top'][]
+  const whole = isSet(look.top)
+  return (
+    <>
+      {sets.length > 0 && (
+        <div role="radiogroup" aria-label="Kiểu quần áo" className="flex w-fit gap-1 rounded-xl bg-mist p-1">
+          {([['Riêng từng món', false], ['Theo bộ', true]] as const).map(([label, set]) => (
+            <button key={label} type="button" role="radio" aria-checked={whole === set} onClick={() => whole !== set && change({ top: set ? sets[0] : TOPS_BY_GENDER[look.gender][0] })}
+              className={`cursor-pointer rounded-lg px-3 py-1 font-medium ${whole === set ? 'bg-white text-brand shadow-sm' : 'text-neutral-500 hover:text-ink'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {whole ? <Choice title="Bộ đồ" field="top" options={sets} look={look} change={change} /> : (
+        <>
+          <Choice title="Áo" field="top" options={TOPS_BY_GENDER[look.gender]} look={look} change={change} />
+          <Choice title="Quần / váy" field="bottom" options={BOTTOMS_BY_GENDER[look.gender]} look={look} change={change} />
+        </>
+      )}
+      <Choice title="Giày" field="shoes" options={SHOES_BY_GENDER[look.gender]} look={look} change={change} />
+    </>
+  )
+}
+
 const SECTIONS = [['body', 'Dáng người', PersonStanding], ['style', 'Phong cách', Shirt], ['face', 'Gương mặt', Smile], ['color', 'Màu', Palette]] as const
 type SectionId = (typeof SECTIONS)[number][0]
 
 function Editor({ role, save, remove, section, setSection }: { role: Role; save: (role: Role) => void; remove?: () => void; section: SectionId; setSection: (id: SectionId) => void }) {
   const [name, setName] = useState(role.name)
-  const { look } = role
+  const look = filled(role.look)
   const change = (patch: Partial<Look>) => save({ ...role, look: withPatch(look, patch) })
   const colors = [...COLORS, ...(look.beard !== 'none' ? [['beardColor', 'Râu', Smile] as const] : []), ...(look.glasses !== 'none' ? [['glassesColor', 'Gọng kính', Glasses] as const] : [])]
   return (
@@ -102,6 +158,12 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
                 onBlur={() => (name.trim() ? save({ ...role, name: name.trim() }) : setName(role.name))} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()} />
               {remove && <Delete compact label="Xóa nhân vật" onConfirm={remove} />}
             </div>
+          )}
+          {!role.art && (
+            <button type="button" onClick={() => save({ ...role, look: surpriseLook(role.id === ME ? look.gender : undefined) })}
+              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-brand/30 bg-white px-3 py-1 text-[12px] font-medium text-brand hover:bg-blush">
+              <Sparkles size={14} />Làm tôi bất ngờ
+            </button>
           )}
         </div>
         {role.art ? (
@@ -124,14 +186,14 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
               <>
                 <Choice title="Giới tính" field="gender" options={GENDERS} look={look} change={change} />
                 <Choice title="Chiều cao" field="height" options={HEIGHTS} look={look} change={change} />
-                <Choice title="Vóc dáng" field="build" options={BUILDS} look={look} change={change} />
+                <Choice title="Vóc dáng" field="build" options={BUILDS_BY_GENDER[look.gender]} look={look} change={change} />
                 {look.gender === 'female' && <Choice title="Vòng ngực" field="bust" options={BUSTS} look={look} change={change} />}
               </>
             )}
             {section === 'style' && (
               <>
                 <Choice title="Tóc" field="hair" options={HAIR_BY_GENDER[look.gender]} look={look} change={change} />
-                <Choice title="Quần áo" field="top" options={TOPS_BY_GENDER[look.gender]} look={look} change={change} />
+                <Outfit look={look} change={change} />
                 <Choice title="Mắt kính" field="glasses" options={GLASSES} look={look} change={change} />
               </>
             )}
@@ -153,12 +215,20 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
               </>
             )}
             {section === 'color' && (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+              <div className="space-y-2">
                 {colors.map(([key, label, Icon]) => (
-                  <label key={key} className="grid cursor-pointer justify-items-center gap-1.5 rounded-xl border border-black/10 bg-white p-2 text-neutral-500 hover:border-brand/40">
-                    <input type="color" value={look[key]} onChange={(e) => change({ [key]: e.target.value })} className="h-9 w-full cursor-pointer" />
-                    <span className="flex items-center gap-1"><Icon size={13} />{label}</span>
-                  </label>
+                  <div key={key} className="flex items-center gap-2 rounded-xl border border-black/10 bg-white p-2">
+                    <label className="flex w-24 shrink-0 cursor-pointer items-center gap-1.5 text-neutral-500">
+                      <input type="color" aria-label={`Màu ${label}`} value={colorOf(look, key)} onChange={(e) => change({ [key]: e.target.value })} className="h-7 w-8 shrink-0 cursor-pointer" />
+                      <Icon size={13} />{label}
+                    </label>
+                    <div className="flex flex-wrap gap-1">
+                      {SWATCHES[key].map((c) => (
+                        <button key={c} type="button" title={c} aria-label={`${label} ${c}`} aria-pressed={look[key] === c} onClick={() => change({ [key]: c })} style={{ background: c }}
+                          className={`size-5 cursor-pointer rounded-full border ${look[key] === c ? 'border-brand ring-2 ring-brand/40' : 'border-black/15'}`} />
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             )}

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { UsagePanel } from '../../../core/renderer/components/ui/UsagePanel'
 import { library } from '../shared/story'
-import { ACTS, FACES, ME, POSES, type Actor, type Role } from '../shared/types'
+import { ACTS, FACES, ME, POSES, PROP_ACTS, type Actor, type Role } from '../shared/types'
 import { Character } from './Character'
 import { useDream } from './store'
 import { SMOOTH_RATE, useSmooth } from './useSmooth'
@@ -16,11 +16,13 @@ const POSE_NAMES: Record<Actor['pose'], string> = {
 }
 const ACT_NAMES: Record<NonNullable<Actor['act']>, string> = {
   'talk': 'Nói chuyện', 'phone': 'Bấm điện thoại', 'nod': 'Gật đầu', 'shake-head': 'Lắc đầu', 'look-around': 'Ngó quanh', 'doze': 'Ngủ gật', 'wave-hello': 'Vẫy chào', 'clap': 'Vỗ tay',
-  'shrug': 'Nhún vai', 'giggle': 'Cười rung người', 'cheer': 'Nhảy mừng', 'stomp': 'Giậm chân', 'punch-rapid': 'Đấm liên tục', 'sway': 'Lắc lư', 'sigh': 'Thở dài'
+  'shrug': 'Nhún vai', 'giggle': 'Cười rung người', 'cheer': 'Nhảy mừng', 'stomp': 'Giậm chân', 'punch-rapid': 'Đấm liên tục', 'sway': 'Lắc lư', 'sigh': 'Thở dài',
+  'drive': 'Lái xe hơi', 'ride': 'Chạy mô tô', 'bat': 'Vung gậy', 'sword': 'Vung kiếm', 'umbrella': 'Che ô', 'guitar': 'Đánh đàn', 'book': 'Đọc sách', 'drink': 'Uống nước'
 }
 /** A face matched to the action pose, so the preview shows what it is doing. */
 const ACT_FACE: Partial<Record<NonNullable<Actor['act']>, Actor['face']>> = {
-  'giggle': 'laugh', 'stomp': 'furious', 'punch-rapid': 'gritted', 'sigh': 'despair', 'sway': 'happy', 'cheer': 'laugh', 'doze': 'sleepy'
+  'giggle': 'laugh', 'stomp': 'furious', 'punch-rapid': 'gritted', 'sigh': 'despair', 'sway': 'happy', 'cheer': 'laugh', 'doze': 'sleepy',
+  'drive': 'cool', 'ride': 'fierce', 'bat': 'gritted', 'sword': 'fierce', 'umbrella': 'happy', 'guitar': 'closed', 'book': 'normal', 'drink': 'happy'
 }
 const FACE_NAMES: Record<Actor['face'], string> = {
   'normal': 'Bình thường', happy: 'Vui', scared: 'Sợ', sad: 'Buồn', angry: 'Giận', 'surprised': 'Ngạc nhiên', closed: 'Nhắm mắt', pain: 'Đau', cry: 'Khóc', cool: 'Ngầu',
@@ -74,6 +76,13 @@ function Cost({ mode, setMode, rate, setRate }: { mode: Mode; setMode: (mode: Mo
   )
 }
 
+const PROPS: readonly string[] = PROP_ACTS
+/** Moving poses without objects; the ones with objects have their own tab. */
+const MOVES = ACTS.filter((a) => !PROPS.includes(a))
+const TABS = [['moves', 'Dáng động'], ['props', 'Dùng đồ vật'], ['poses', 'Dáng tĩnh'], ['faces', 'Vẻ mặt']] as const
+type Tab = (typeof TABS)[number][0]
+const ACT_BOX = '-115 -235 230 260'
+
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2'
 
 export function Poses() {
@@ -81,6 +90,8 @@ export function Poses() {
   const [picked, setPicked] = useState(ME)
   const [mode, setMode] = useState<Mode>('normal')
   const [rate, setRate] = useState<number>(SMOOTH_RATE)
+  const [tab, setTab] = useState<Tab>('moves')
+  const counts: Record<Tab, number> = { moves: MOVES.length, props: PROP_ACTS.length, poses: POSES.length, faces: FACES.length }
   useSmooth(rate)
   // A character from a photo has poses and faces drawn by the artist per frame, so it cannot be previewed here.
   const roles = library(settings).filter((r) => !r.art)
@@ -95,17 +106,19 @@ export function Poses() {
           {roles.map((r) => <button key={r.id} type="button" aria-pressed={r.id === role.id} className={`chip ${r.id === role.id ? 'chip-on' : ''}`} onClick={() => setPicked(r.id)}>{r.name}</button>)}
         </div>
       )}
-      <h2>Dáng động ({ACTS.length})</h2>
-      <div className={GRID}>
-        {ACTS.map((act) => <Card key={act} name={ACT_NAMES[act]} role={role} act={act} face={ACT_FACE[act]} viewBox="-115 -235 230 260" />)}
+      <div role="tablist" aria-label="Loại dáng" className="flex flex-wrap gap-1 rounded-2xl bg-mist p-1">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={`flex-1 cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1.5 font-medium ${tab === id ? 'bg-white text-brand shadow-sm' : 'text-neutral-500 hover:text-ink'}`}>
+            {label} <span className="tabular-nums opacity-60">{counts[id]}</span>
+          </button>
+        ))}
       </div>
-      <h2>Dáng tĩnh ({POSES.length})</h2>
       <div className={GRID}>
-        {POSES.map((pose) => <Card key={pose} name={POSE_NAMES[pose]} role={role} pose={pose} viewBox={pose === 'lie' || pose === 'lie-prone' ? '-115 -140 230 260' : '-115 -235 230 260'} />)}
-      </div>
-      <h2>Vẻ mặt ({FACES.length})</h2>
-      <div className={GRID}>
-        {FACES.map((face) => <Card key={face} name={FACE_NAMES[face]} role={role} face={face} viewBox={`-62 ${HEAD_TOP[role.look.height]} 124 118`} />)}
+        {tab === 'moves' && MOVES.map((act) => <Card key={act} name={ACT_NAMES[act]} role={role} act={act} face={ACT_FACE[act]} viewBox={ACT_BOX} />)}
+        {tab === 'props' && PROP_ACTS.map((act) => <Card key={act} name={ACT_NAMES[act]} role={role} act={act} face={ACT_FACE[act]} viewBox={act === 'umbrella' ? '-115 -260 230 285' : ACT_BOX} />)}
+        {tab === 'poses' && POSES.map((pose) => <Card key={pose} name={POSE_NAMES[pose]} role={role} pose={pose} viewBox={pose === 'lie' || pose === 'lie-prone' ? '-115 -140 230 260' : ACT_BOX} />)}
+        {tab === 'faces' && FACES.map((face) => <Card key={face} name={FACE_NAMES[face]} role={role} face={face} viewBox={`-62 ${HEAD_TOP[role.look.height]} 124 118`} />)}
       </div>
       </div>
       <Cost mode={mode} setMode={setMode} rate={rate} setRate={setRate} />

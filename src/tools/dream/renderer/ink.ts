@@ -8,3 +8,5 @@ export function tint(color: string, amount: number) {
   const t = Math.abs(amount)
   return `#${[0, 1, 2].map((i) => Math.round(parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * (1 - t) + target[i]! * t).toString(16).padStart(2, '0')).join('')}`
 }
+/** Tattoo ink. */
+export const TATTOO = '#26324d'

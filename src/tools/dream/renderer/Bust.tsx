@@ -12,8 +12,8 @@ const polar = (s: number, x: number, y: number, r: number, degrees: number): str
 }
 
 /** Round breasts: a cast shade under each, a highlight on top and an outline from the outer side round to the inner bottom. */
-export function Bust({ size, color }: { size: number; color: string }) {
-  const { r, x, y } = bustShape(size)
+export function Bust({ size, color, shape = bustShape(size) }: { size: number; color: string; shape?: ReturnType<typeof bustShape> }) {
+  const { r, x, y } = shape
   return (
     <g>
       {[-1, 1].map((s) => {
@@ -96,8 +96,8 @@ export function NightgownNeck({ shape, skin, trim, strap }: { shape: ReturnType<
 /** V neckline of the plunge top: from the shoulders down past the bust to the navel, with a trim, straps, the cleavage and underbust curves, and the navel. */
 export const deepV = (tip = -60) => `M-11 -100Q-5 -78 0 ${tip}Q5 -78 11 -100`
 
-export function DeepVNeck({ skin, trim, strap, bust, tip = -60 }: { skin: string; trim: string; strap: string; bust: number; tip?: number }) {
-  const { r, x, y } = bustShape(bust)
+export function DeepVNeck({ skin, trim, strap, bust, tip = -60, shape = bustShape(bust) }: { skin: string; trim: string; strap: string; bust: number; tip?: number; shape?: ReturnType<typeof bustShape> }) {
+  const { r, x, y } = shape
   // The cleavage: two inner curves of the breasts meeting in a short line, longer and darker for a fuller bust.
   const top = y - r * 0.75
   const bottom = y + r * 0.45

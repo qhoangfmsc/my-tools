@@ -1,31 +1,66 @@
 export const GENDERS = ['male', 'female'] as const
 export const HEIGHTS = ['short', 'medium', 'tall'] as const
-export const BUILDS = ['slim', 'medium', 'stocky'] as const
+export const BUILDS = ['slim', 'medium', 'stocky', 'muscular', 'elderly', 'athletic', 'lean', 'curvy', 'model'] as const
+/** Builds offered per gender: "athletic" (V-shaped, eight-pack) and "lean" (slim gym look) are male, "curvy" (hourglass) and "model" female. */
+export const BUILDS_BY_GENDER = {
+  male: ['slim', 'medium', 'lean', 'athletic', 'muscular', 'stocky', 'elderly'],
+  female: ['slim', 'medium', 'model', 'curvy', 'muscular', 'stocky', 'elderly']
+} as const
 /** Bust size, drawn only on female characters. */
 export const BUSTS = ['small', 'medium', 'large'] as const
 /** Hairstyles by gender, so the character editor only suggests suitable styles. */
 export const HAIR_BY_GENDER = {
-  male: ['side-part', 'middle-part', 'textured-crop', 'ivy-league', 'fluffy', 'messy', 'wolf-cut', 'mullet', 'emo-fringe', 'spiky', 'crew-cut', 'slick-back', 'long-straight', 'low-tail'],
-  female: ['long', 'hime', 'curtain', 'side-swept', 'wavy', 'curly-long', 'bob', 'wavy-bob', 'layer', 'ponytail', 'pigtails', 'braid', 'bun', 'half-up', 'ancient-bun']
+  male: ['side-part', 'middle-part', 'textured-crop', 'ivy-league', 'fluffy', 'messy', 'wolf-cut', 'mullet', 'emo-fringe', 'spiky', 'crew-cut', 'slick-back', 'long-straight', 'low-tail',
+    'comma', 'two-block', 'pompadour', 'shaggy', 'top-knot', 'ronin'],
+  female: ['long', 'hime', 'curtain', 'side-swept', 'wavy', 'curly-long', 'bob', 'wavy-bob', 'layer', 'ponytail', 'pigtails', 'braid', 'bun', 'half-up', 'ancient-bun',
+    'pixie', 'space-buns', 'drill-curls', 'side-pony', 'hush-cut', 'twin-braids']
 } as const
 export const HAIRS = [...HAIR_BY_GENDER.male, ...HAIR_BY_GENDER.female] as const
+/** Separate tops offered in the editor; they are worn with a bottom from `BOTTOMS_BY_GENDER`. */
 export const TOPS_BY_GENDER = {
-  male: ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'tank-set'],
-  female: ['tshirt', 'scoop-dress', 'nightgown', 'deep-v-set', 'gala-gown', 'cardigan', 'croptop', 'hoodie']
+  male: ['tshirt', 'tank', 'gym', 'shirt', 'sweater', 'vest', 'jacket', 'hoodie', 'hiphop', 'korean', 'shirtless', 'tattoo', 'boss'],
+  female: ['tshirt', 'tank', 'croptop', 'off-shoulder', 'tube', 'halter', 'corset', 'bra', 'bikini', 'micro-bikini', 'gym', 'deep-v', 'blazer-bra', 'cardigan', 'sweater', 'shirt', 'vest', 'jacket', 'hoodie']
 } as const
-/** Every outfit the app can draw, including retired ones still worn by saved characters. "cloak" is only for AI-created characters in a dream. */
-export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown', 'skirt', 'cardigan', 'croptop', 'cloak'] as const
+/** Full outfits (top and bottom in one piece): no separate bottom is drawn with them. */
+/**
+ * Full outfits; "ao-dai" is the Tet tunic, worn over wide white trousers. Costumes: "assassin", "samurai" (over hakama),
+ * "kimono", "renaissance" (doublet for men, gown for women), "knight" (armour), "imperial" (Chinese court robe), "royal-gown".
+ */
+export const SETS_BY_GENDER = {
+  male: ['ao-dai', 'assassin', 'samurai', 'knight', 'renaissance', 'imperial'],
+  female: ['ao-dai', 'royal-gown', 'kimono', 'renaissance', 'imperial', 'knight', 'slip-dress', 'qipao', 'swimsuit', 'scoop-dress', 'nightgown', 'gala-gown']
+} as const satisfies Record<string, readonly string[]>
+/** One-piece outfits, including retired ones still worn by saved characters. */
+export const SETS = ['dress', 'scoop-dress', 'bodycon', 'nightgown', 'gala-gown', 'slip-dress', 'qipao', 'swimsuit', 'ao-dai',
+  'assassin', 'samurai', 'kimono', 'renaissance', 'knight', 'imperial', 'royal-gown'] as const
+/**
+ * Every top the app can draw, including retired ones still worn by saved characters ("tank-set", "deep-v-set", "skirt" and
+ * "sporty" were outfits before tops and bottoms were split). "cloak" is only for AI-created characters in a dream.
+ */
+export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown', 'skirt', 'cardigan', 'croptop', 'cloak',
+  'tank', 'gym', 'bra', 'bikini', 'deep-v', 'shirtless', 'tattoo', 'boss', 'off-shoulder', 'tube', 'halter', 'corset', 'micro-bikini', 'blazer-bra', 'slip-dress', 'qipao', 'swimsuit', 'ao-dai', 'sweater',
+  'assassin', 'samurai', 'kimono', 'renaissance', 'knight', 'imperial', 'royal-gown'] as const
 /** Outfits the AI may give a new character: the ones offered in the editor, plus the cloak. */
-export const NEW_TOPS = [...new Set([...TOPS_BY_GENDER.male, ...TOPS_BY_GENDER.female]), 'cloak'] as const
+export const NEW_TOPS = [...new Set([...TOPS_BY_GENDER.male, ...TOPS_BY_GENDER.female, ...SETS_BY_GENDER.male, ...SETS_BY_GENDER.female]), 'cloak'] as const
+export const BOTTOMS_BY_GENDER = {
+  male: ['jeans', 'khaki', 'trousers', 'wide-leg', 'joggers', 'shorts', 'boxers', 'briefs'],
+  female: ['jeans', 'flare-pants', 'wide-leg', 'khaki', 'trousers', 'joggers', 'leggings', 'shorts', 'mini-skirt', 'pencil-skirt', 'skirt', 'slit-skirt', 'long-skirt', 'briefs', 'string-bottom']
+} as const
+export const BOTTOMS = ['jeans', 'khaki', 'trousers', 'wide-leg', 'joggers', 'shorts', 'boxers', 'briefs', 'leggings', 'mini-skirt', 'skirt', 'long-skirt', 'flare-pants', 'pencil-skirt', 'slit-skirt', 'string-bottom'] as const
+export const SHOES_BY_GENDER = {
+  male: ['sneakers', 'leather', 'boots', 'sandals', 'barefoot'],
+  female: ['sneakers', 'flats', 'heels', 'strappy-heels', 'boots', 'thigh-boots', 'sandals', 'barefoot']
+} as const
+export const SHOES = ['sneakers', 'leather', 'boots', 'sandals', 'flats', 'heels', 'barefoot', 'strappy-heels', 'thigh-boots'] as const
 export const EYE_SHAPES = ['round', 'almond', 'monolid', 'upturned', 'droopy', 'sparkle', 'sharp', 'sleepy', 'cat', 'dot'] as const
 export const BROW_STYLES = ['soft', 'arched', 'straight', 'thick', 'thin', 'dot'] as const
-export const NOSES = ['small', 'high', 'round', 'button', 'anime', 'pointed'] as const
+export const NOSES = ['small', 'high', 'round', 'button', 'anime', 'pointed', 'snub', 'hook', 'wide', 'dot', 'bridge'] as const
 export const LIPS = ['small', 'wide', 'full', 'cat', 'heart', 'smirk', 'fang', 'pout', 'open'] as const
-/** Jaw line: "soft" follows the build, the others are fixed shapes. */
-export const CHINS = ['soft', 'v', 'round', 'square'] as const
+/** Jaw line: "soft" follows the build, the others are fixed shapes; "slim-v" sits halfway between "soft" and "v". */
+export const CHINS = ['soft', 'slim-v', 'v', 'round', 'square'] as const
 export const EARS = ['round', 'small', 'big', 'pointed'] as const
 export const EXTRAS = ['none', 'goggles', 'hat', 'horns', 'cat-ears', 'wings'] as const
-export const BEARDS = ['none', 'stubble', 'mustache', 'goatee', 'chinstrap', 'long'] as const
+export const BEARDS = ['none', 'stubble', 'dots', 'thin-mustache', 'soul-patch', 'mustache', 'goatee', 'circle', 'chinstrap', 'long'] as const
 export const GLASSES = ['none', 'rounded', 'round', 'square', 'cat-eye', 'sunglasses'] as const
 export const BLUSHES = ['on', 'off'] as const
 export const POSES = ['stand', 'sit', 'lie', 'run', 'fly', 'fall', 'point', 'wave', 'jump', 'kneel', 'roll', 'hold-head', 'hands-up', 'dance',
@@ -33,7 +68,10 @@ export const POSES = ['stand', 'sit', 'lie', 'run', 'fly', 'fall', 'point', 'wav
 export const FACES = ['normal', 'happy', 'scared', 'sad', 'angry', 'surprised', 'closed', 'pain', 'cry', 'cool', 'laugh', 'sob', 'dizzy', 'love', 'shy', 'sleepy', 'wink', 'tongue', 'doubt', 'blank', 'pleading', 'sly',
   'meme-smirk', 'meme-snicker', 'meme-disgust', 'meme-puzzled', 'meme-dazed', 'furious', 'hatred', 'scornful', 'fierce', 'despair', 'gritted'] as const
 /** Action poses: each body part moves for a few beats then rests, repeating. Separate from the still poses `POSES`. */
-export const ACTS = ['talk', 'phone', 'nod', 'shake-head', 'look-around', 'doze', 'wave-hello', 'clap', 'shrug', 'giggle', 'cheer', 'stomp', 'punch-rapid', 'sway', 'sigh'] as const
+export const ACTS = ['talk', 'phone', 'nod', 'shake-head', 'look-around', 'doze', 'wave-hello', 'clap', 'shrug', 'giggle', 'cheer', 'stomp', 'punch-rapid', 'sway', 'sigh',
+  'drive', 'ride', 'bat', 'sword', 'umbrella', 'guitar', 'book', 'drink'] as const
+/** Action poses with something in hand or a vehicle, which the app draws. */
+export const PROP_ACTS = ['phone', 'drive', 'ride', 'bat', 'sword', 'umbrella', 'guitar', 'book', 'drink'] as const
 /** Looping motion of the whole body while the frame is showing. */
 export const MOVES = ['still', 'jump', 'roll', 'shiver', 'dance', 'dash', 'fly'] as const
 /** [middle joint, end of limb] of the left and right sides, on a character 200 tall. */
@@ -66,6 +104,11 @@ export interface Look {
   top: (typeof TOPS)[number]
   topColor: string
   bottomColor: string
+  /** Bottom worn with a separate top; unset on looks saved before tops and bottoms were split (see `wear`). */
+  bottom?: (typeof BOTTOMS)[number]
+  shoes?: (typeof SHOES)[number]
+  /** Shoe colour; unset keeps the old look (white sneakers, or flats a shade darker than the outfit). */
+  shoeColor?: string
   /** Horns, wings… only the AI uses them for dream characters; self-created characters are always "none". */
   extra: (typeof EXTRAS)[number]
   beard: (typeof BEARDS)[number]
@@ -190,4 +233,4 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { me: DEFAULT_LOOK, others: [], model: 'sonnet', sound: true, files: [] }
 
-export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, art: 30_000, about: 200, redraw: 24, holdMin: 1, holdMax: 60 }
+export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, art: 60_000, about: 200, redraw: 24, holdMin: 1, holdMax: 60 }

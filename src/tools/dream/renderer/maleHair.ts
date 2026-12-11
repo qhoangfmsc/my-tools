@@ -180,5 +180,88 @@ export const MALE: Record<(typeof HAIR_BY_GENDER.male)[number], Style> = {
       { t: [8, -140], w: 20, b: 3, f: 2 },
       { t: [24, -146], w: 20, b: 4 }
     ]
+  },
+
+  // Korean comma hair: a full fringe whose tips curl back in like commas.
+  comma: {
+    part: [-6, -200],
+    cap: { top: -204, side: 45, low: -132 },
+    back: mirror([{ t: [-52, -136], w: 24, b: -6 }, { t: [-48, -168], w: 22, b: -4 }]),
+    locks: [
+      ...mirror([{ t: [-46, -124], w: 16, b: -6, f: 4 }]),
+      { t: [-32, -140], w: 20, b: -6, f: 7 },
+      { t: [-17, -137], w: 22, b: -6, f: 8 },
+      { t: [-1, -139], w: 22, b: -5, f: 8 },
+      { t: [15, -142], w: 22, b: 5, f: -7 },
+      { t: [31, -145], w: 20, b: 5, f: -6 }
+    ]
+  },
+  // Two-block: a heavy rounded top and fringe over close-cut sides.
+  'two-block': {
+    part: [0, -201],
+    cap: { top: -208, side: 45, low: -152 },
+    back: mirror([{ t: [-44, -150], w: 16, b: -2 }]),
+    locks: [
+      ...mirror([{ r: [-30, -176], t: [-46, -150], w: 18, b: -5, f: 3 }]),
+      { t: [-30, -141], w: 20, b: -4, f: 3 },
+      { t: [-15, -138], w: 20, b: -2, f: 3 },
+      { t: [0, -137], w: 20, f: 2 },
+      { t: [15, -138], w: 20, b: 2, f: -3 },
+      { t: [30, -141], w: 20, b: 4, f: -3 }
+    ]
+  },
+  // Pompadour: a tall quiff swept up and back, a roll of hair at the front, forehead bare.
+  pompadour: {
+    part: [0, -204],
+    cap: { top: -212, side: 41, low: -138 },
+    arch: 26,
+    back: mirror([{ t: [-46, -158], w: 22, b: -5 }]),
+    locks: [
+      ...mirror([{ r: [-30, -156], t: [-58, -210], w: 22, b: -6 }, { r: [-16, -164], t: [-32, -238], w: 24, b: -6 }]),
+      { r: [0, -168], t: [0, -244], w: 22 }
+    ],
+    // The quiff: a thick roll lifting off the forehead and curling back over the crown.
+    over: [
+      { r: [-30, -178], t: [18, -222], w: 22, b: -10, f: -4 },
+      { r: [-10, -182], t: [34, -208], w: 18, b: -8, f: -5 }
+    ]
+  },
+  // Shaggy: rough layers to the neck, a parted fringe and one stray lock between the eyes.
+  shaggy: {
+    part: [0, -200],
+    cap: { top: -205, side: 47, low: -124 },
+    back: mirror([{ t: [-54, -96], w: 24, b: -6, f: -6, wave: 4 }, { t: [-56, -122], w: 24, b: -8, f: -6 }, { t: [-50, -158], w: 22, b: -6, f: -4 }]),
+    locks: [
+      ...mirror([{ r: [-36, -166], t: [-46, -100], w: 14, b: -6, f: -5, wave: 3 }, { t: [-42, -124], w: 16, b: -6, f: -4 }]),
+      ...mirror([{ t: [-27, -137], w: 18, b: -6, f: 4 }, { t: [-11, -146], w: 16, b: -5, f: 3 }]),
+      { t: [3, -130], w: 9, b: 2, f: -3 }
+    ]
+  },
+  // Top knot: everything pulled back into a small knot on the crown, two loose strands over the temples.
+  'top-knot': {
+    part: [0, -204],
+    cap: { top: -205, side: 41, low: -136 },
+    arch: 28,
+    back: mirror([{ t: [-46, -158], w: 22, b: -5 }]),
+    locks: [
+      ...mirror([{ r: [-30, -156], t: [-58, -206], w: 22, b: -6 }, { r: [-16, -164], t: [-32, -234], w: 24, b: -6 }]),
+      { r: [0, -168], t: [0, -240], w: 22 }
+    ],
+    over: mirror([{ r: [-26, -178], t: [-34, -116], w: 7, b: -4, f: 2, wave: 2 }]),
+    ornaments: [{ kind: 'bun', at: [0, -212], r: 12 }]
+  },
+  // Ronin: rugged shoulder-length hair, the top half tied up, messy fringe.
+  ronin: {
+    part: [-6, -200],
+    cap: { top: -204, side: 46, low: -126 },
+    back: mirror([{ r: [-30, -160], t: [-50, -74], w: 24, b: -5, f: -3, wave: 3 }, { r: [-18, -168], t: [-38, -70], w: 24, b: -3, wave: -3 }]),
+    locks: [
+      ...mirror([{ r: [-36, -166], t: [-43, -102], w: 12, b: -5, f: -3, wave: 3 }]),
+      { t: [-28, -140], w: 18, b: -5, f: -3 },
+      { t: [-12, -130], w: 14, b: -2, f: 3 },
+      { t: [6, -142], w: 18, b: 4, f: 2 },
+      { t: [24, -137], w: 18, b: 6, f: 3 }
+    ],
+    ornaments: [{ kind: 'bun', at: [0, -209], r: 10 }]
   }
 }

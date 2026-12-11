@@ -114,6 +114,38 @@
 .dm-act-punch-rapid .dm-fx { animation: dm-punch-fx 2.4s linear infinite; }
 .dm-act-sway .dm-fx { animation: dm-notes 3.2s ease-in-out infinite; }
 .dm-act-sigh .dm-fx { animation: dm-breath 4s ease-out infinite; }
+/* Poses with an object: the object moves with the arm that holds it; vehicles bob and their wheels spin. */
+.dm-wheel, .dm-page { transform-box: fill-box; transform-origin: center; }
+.dm-page { transform-origin: left center; }
+.dm-act-drive .dm-whole, .dm-act-ride .dm-whole { animation: dm-bump 0.9s ease-in-out infinite; }
+.dm-act-drive .dm-wheel, .dm-act-ride .dm-wheel { animation: dm-spin 0.6s linear infinite; }
+.dm-act-drive .dm-arm-r, .dm-act-ride .dm-arm-r { animation: dm-steer 3s ease-in-out infinite; }
+.dm-act-drive .dm-fx, .dm-act-ride .dm-fx { animation: dm-streak 0.9s linear infinite; }
+.dm-act-bat .dm-arm-r { animation: dm-bat 2.4s ease-in-out infinite; }
+.dm-act-bat .dm-arm-l { animation: dm-bat 2.4s ease-in-out infinite; }
+.dm-act-bat .dm-fx { animation: dm-swoosh 2.4s ease-out infinite; }
+.dm-act-sword .dm-arm-r { animation: dm-slash 2.2s ease-in infinite; }
+.dm-act-sword .dm-fx { animation: dm-swoosh 2.2s ease-out infinite; }
+.dm-act-umbrella .dm-whole { animation: dm-sway-body 4s ease-in-out infinite; }
+.dm-act-umbrella .dm-fx { animation: dm-drizzle 0.8s linear infinite; }
+.dm-act-guitar .dm-arm-r { animation: dm-strum 0.8s ease-in-out infinite; }
+.dm-act-guitar .dm-head { animation: dm-tilt 3.2s ease-in-out infinite; }
+.dm-act-guitar .dm-fx { animation: dm-notes 3.2s ease-in-out infinite; }
+.dm-act-book .dm-page { animation: dm-page-flip 4s ease-in-out infinite; }
+.dm-act-book .dm-head { animation: dm-read 4s ease-in-out infinite; }
+.dm-act-drink .dm-arm-r { animation: dm-sip 3.6s ease-in-out infinite; }
+.dm-act-drink .dm-fx { animation: dm-notes 3.6s ease-in-out infinite; }
+@keyframes dm-bump { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes dm-steer { 0%, 100% { rotate: 0deg; } 30% { rotate: -6deg; } 70% { rotate: 5deg; } }
+@keyframes dm-streak { 0% { opacity: 0; translate: 16px 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -18px 0; } }
+@keyframes dm-bat { 0%, 30% { rotate: 0deg; } 42% { rotate: 70deg; } 60% { rotate: 64deg; } 80%, 100% { rotate: 0deg; } }
+@keyframes dm-slash { 0%, 30% { rotate: -40deg; } 40% { rotate: 60deg; } 62% { rotate: 55deg; } 85%, 100% { rotate: -40deg; } }
+@keyframes dm-swoosh { 0%, 36% { opacity: 0; } 42% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes dm-drizzle { from { translate: 0 -10px; opacity: 0.2; } 40% { opacity: 1; } to { translate: -3px 14px; opacity: 0; } }
+@keyframes dm-strum { 0%, 100% { rotate: 0deg; } 50% { rotate: 9deg; } }
+@keyframes dm-page-flip { 0%, 55% { scale: 1 1; } 70% { scale: -1 1; } 72%, 100% { scale: 1 1; opacity: 1; } 71% { opacity: 0; } }
+@keyframes dm-read { 0%, 100% { translate: 0 0; } 25% { translate: -3px 0; } 50% { translate: 3px 0; } }
+@keyframes dm-sip { 0%, 20%, 75%, 100% { translate: 0 0; } 35%, 60% { translate: -2px -5px; } }
 @keyframes dm-talk-mouth { 0%, 60%, 100% { opacity: 0; scale: 1 0.2; } 4%, 20%, 36%, 50% { opacity: 1; scale: 1 1; } 12%, 28%, 44%, 56% { opacity: 1; scale: 0.8 0.3; } }
 @keyframes dm-talk-fx { 0%, 62%, 100% { opacity: 0; } 6%, 20%, 38%, 52% { opacity: 1; } 13%, 29%, 45% { opacity: 0.2; } }
 @keyframes dm-talk-arm { 0%, 60%, 100% { rotate: 0deg; } 15%, 40% { rotate: -14deg; } 28%, 52% { rotate: 6deg; } }

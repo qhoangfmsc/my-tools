@@ -169,5 +169,69 @@ export const FEMALE: Record<(typeof HAIR_BY_GENDER.female)[number], Style> = {
       { kind: 'pin', at: [14, -214], angle: 35 },
       { kind: 'pin', at: [-24, -208], angle: -40, color: RED }
     ]
+  },
+  pixie: {
+    part: [-14, -200],
+    cap: { top: -203, side: 43, low: -136 },
+    back: mirror([{ t: [-46, -146], w: 20, b: -4, f: -3 }]),
+    locks: [
+      ...mirror([{ t: [-42, -128], w: 14, b: -5, f: 3 }]),
+      { t: [-30, -146], w: 18, b: -2 },
+      { t: [-12, -148], w: 20, b: 6, f: 3 },
+      { t: [8, -141], w: 22, b: 7, f: 4 },
+      { t: [26, -134], w: 18, b: 6, f: 4 }
+    ]
+  },
+  'space-buns': {
+    part: [0, -200],
+    cap: { top: -201, side: 43, low: -132 },
+    locks: [...frame(-104, { w: 8, wave: 3 }), ...airyBangs(-146)],
+    ornaments: [{ kind: 'bun', at: [-27, -200], r: 14 }, { kind: 'bun', at: [27, -200], r: 14 }, { kind: 'ribbon', at: [-27, -186], size: 6, color: PINK }, { kind: 'ribbon', at: [27, -186], size: 6, color: PINK }]
+  },
+  // Drill curls: long ringlets springing down beside the face, a ribbon on top.
+  'drill-curls': {
+    part: [0, -200],
+    cap: { top: -203, side: 45, low: -128 },
+    back: drape(-66, { wave: 7 }),
+    locks: [
+      ...mirror([{ r: [-38, -160], t: [-52, -70], w: 20, b: -6, f: 3, wave: 9 }, { r: [-36, -164], t: [-44, -84], w: 14, b: -4, f: 2, wave: -8 }]),
+      ...[-28, -14, 0, 14, 28].map((x): Lock => ({ t: [x, -146], w: 16, b: x / 10, f: -x / 14 }))
+    ],
+    ornaments: [{ kind: 'ribbon', at: [-22, -194], size: 11, color: RED, angle: -20 }]
+  },
+  // Side ponytail tied above the right ear, falling in front of the shoulder.
+  'side-pony': {
+    part: [-10, -200],
+    cap: { top: -202, side: 44, low: -130 },
+    back: mirror([{ t: [-46, -150], w: 22, b: -4 }]),
+    locks: [
+      { r: [-36, -166], t: [-40, -108], w: 11, b: -4, f: 3, wave: 2 },
+      ...airyBangs(-145),
+      { r: [34, -172], t: [48, -78], w: 26, b: 9, f: -4, wave: 3 },
+      { r: [36, -170], t: [40, -90], w: 16, b: 5, f: -3, wave: -3 }
+    ],
+    ornaments: [{ kind: 'ribbon', at: [37, -174], size: 9, color: PINK, angle: 20 }]
+  },
+  // Hush cut: long and airy with short layers flicking out around the cheeks, curtain bangs.
+  'hush-cut': {
+    part: [0, -200],
+    cap: { top: -204, side: 46, low: -126 },
+    back: drape(-64, { f: -4 }),
+    locks: [
+      ...mirror([{ r: [-36, -166], t: [-47, -106], w: 14, b: -6, f: -6 }, { r: [-34, -168], t: [-45, -128], w: 14, b: -6, f: -6 }]),
+      ...mirror([{ t: [-28, -137], w: 16, b: -6, f: 4 }, { t: [-12, -150], w: 14, b: -4, f: 2 }])
+    ]
+  },
+  'twin-braids': {
+    part: [0, -200],
+    cap: { top: -202, side: 44, low: -130 },
+    back: mirror([{ t: [-46, -150], w: 22, b: -4 }]),
+    locks: [...mirror([{ r: [-36, -164], t: [-40, -124], w: 14, b: -4, f: 2 }]), ...airyBangs(-145)],
+    ornaments: [
+      { kind: 'braid', from: [-38, -124], to: [-40, -66], w: 13 },
+      { kind: 'braid', from: [38, -124], to: [40, -66], w: 13 },
+      { kind: 'ribbon', at: [-40, -66], size: 7, color: PINK },
+      { kind: 'ribbon', at: [40, -66], size: 7, color: PINK }
+    ]
   }
 }

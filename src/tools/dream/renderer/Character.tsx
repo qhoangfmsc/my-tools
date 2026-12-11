@@ -5,33 +5,20 @@
 import { useId, useMemo, type ReactNode } from 'react'
 import { cleanSvg } from '../shared/svg'
 import type { Actor, Limbs, Look, Role } from '../shared/types'
-import { Bust, bustShape, DeepVNeck, deepV, LaceHem, NightgownNeck, nightgownV, ScoopNeck } from './Bust'
-import { Beads, GOWN_V, gownSlit, GownTrim, Train } from './Gown'
+import { Beard, Mustache } from './Beard'
+import { between, buildOf, type P } from './body'
 import { Face } from './Face'
 import { Ear, Head } from './faceParts'
 import { bareFront, Hair, HairBehind } from './Hair'
 import { INK, line, tint } from './ink'
+import { Arm, Cane, Leg } from './Limbs'
+import { dressed, type Dressed } from './outfit'
+import { Canopy, FrontProp, HeldProp, PROP_FX, PROP_LIMBS, Streak, Vehicle } from './Props'
+import { Torso } from './Torso'
+import { Waist } from './Bottoms'
 
-type P = [number, number]
 type Pose = Actor['pose']
 
-
-/** The outline of an arm or leg segment through its joints, widening or narrowing by `widths`. */
-function tube(joints: P[], widths: number[]) {
-  const left: P[] = []
-  const right: P[] = []
-  joints.forEach((point, i) => {
-    const from = joints[Math.max(0, i - 1)]!
-    const to = joints[Math.min(joints.length - 1, i + 1)]!
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1
-    const [nx, ny] = [-(to[1] - from[1]) / length, (to[0] - from[0]) / length]
-    left.push([point[0] + (nx * widths[i]!) / 2, point[1] + (ny * widths[i]!) / 2])
-    right.unshift([point[0] - (nx * widths[i]!) / 2, point[1] - (ny * widths[i]!) / 2])
-  })
-  const r = (w: number) => w / 2
-  return `M${left.join('L')}A${r(widths.at(-1)!)} ${r(widths.at(-1)!)} 0 0 0 ${right[0]}L${right.slice(1).join('L')}A${r(widths[0]!)} ${r(widths[0]!)} 0 0 0 ${left[0]}Z`
-}
-const between = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 
 /** [elbow, hand] of the left and right arms. */
 const ARMS: Record<Pose, [[P, P], [P, P]]> = {
@@ -114,7 +101,6 @@ const WIND: Partial<Record<Pose, string>> = { run: 'M-62 -92h18M-70 -62h24', 'sp
 /** Arms and legs of each action pose; the motion lives in dream.css. */
 const ACT_LIMBS: Partial<Record<NonNullable<Actor['act']>, { pose?: Pose; arms?: Limbs }>> = {
   'talk': { arms: [[[-27, -80], [-28, -60]], [[34, -78], [46, -94]]] },
-  'phone': { arms: [[[-27, -76], [-8, -80]], [[27, -76], [8, -80]]] },
   'wave-hello': { pose: 'wave' },
   'clap': { arms: [[[-26, -78], [-5, -86]], [[26, -78], [5, -86]]] },
   'shrug': { arms: [[[-30, -78], [-48, -86]], [[30, -78], [48, -86]]] },
@@ -177,223 +163,6 @@ const fit = ([[a, b], [c, d]]: Limbs, x: number, y: number, max: number): Limbs 
 /** Rotates the whole body around the middle of the torso; the "male" figure puts the middle of the torso exactly at (x, y). */
 const TILT: Partial<Record<Pose, string>> = { sit: 'translate(0 14)', kneel: 'translate(0 20)', 'sneak': 'translate(0 8) rotate(12 0 -40)', 'sprint': 'rotate(24 0 -55)', 'sit-floor': 'translate(0 30)', 'lie-prone': 'rotate(90) translate(0 88)', 'bow': 'rotate(26 0 -60)', 'reach': 'rotate(10 0 -10)', hug: 'rotate(6 0 -30)', kick: 'rotate(-12 0 -40)', punch: 'rotate(7 0 -50)', 'tiptoe': 'translate(0 -9)', 'meditate': 'translate(0 28)', 'collapse': 'translate(0 22) rotate(28 0 -30)', 'dejected': 'rotate(8 0 -20)', roll: 'rotate(100 0 -75)', jump: 'translate(0 -16)', 'dance': 'rotate(-8 0 -55)', lie: 'rotate(-90) translate(0 88)', run: 'rotate(11 0 -55)', fly: 'rotate(15 0 -90)', fall: 'rotate(140 0 -95)' }
 
-/** How each build reshapes the body, not just stretches it: overall width, limb thickness, belly bulge. */
-const BUILD: Record<Look['build'], { wide: number; limb: number; belly: number }> = {
-  slim: { wide: 0.86, limb: 0.66, belly: 0 },
-  medium: { wide: 1, limb: 1, belly: 0 },
-  stocky: { wide: 1.14, limb: 1.45, belly: 12 }
-}
-const buildOf = (look: Look) => BUILD[look.build] ?? BUILD.medium
-const BUST: Record<Look['bust'], number> = { small: 0.7, medium: 1.7, large: 3.6 }
-
-const LONG_SLEEVE: Look['top'][] = ['jacket', 'hoodie', 'cloak', 'shirt', 'korean', 'vest', 'sporty', 'cardigan']
-/** Skirt outfits: bare legs, flat shoes. */
-const SKIRTS: Look['top'][] = ['dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown', 'skirt', 'cardigan']
-/** One-piece dresses: long flared hem, no trousers. */
-const DRESSES: Look['top'][] = ['dress', 'scoop-dress']
-const SLEEVELESS: Look['top'][] = [...DRESSES, 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown']
-
-function Hand({ at, from, skin }: { at: P; from: P; skin: string }) {
-  const angle = (Math.atan2(at[1] - from[1], at[0] - from[0]) * 180) / Math.PI
-  return (
-    <g transform={`translate(${at}) rotate(${angle})`}>
-      <path d="M-3 -4.5C3 -7 9 -4 9 0.5C9 5 3 6.5 -3 4.5Z" fill={skin} {...line} strokeWidth={1.7} />
-      <path d="M0 -4.5Q2 -9 5 -8Q6 -5 3 -3.5" fill={skin} {...line} strokeWidth={1.5} />
-    </g>
-  )
-}
-
-function Arm({ side, elbow, hand, look, pointing }: { side: -1 | 1; elbow: P; hand: P; look: Look; pointing?: boolean }) {
-  const shoulder: P = [side * 15, -96]
-  const longSleeve = LONG_SLEEVE.includes(look.top)
-  const color = look.top === 'korean' ? '#f6f3ee' : look.topColor
-  const cuff = longSleeve ? between(elbow, hand, 0.72) : between(shoulder, elbow, 0.8)
-  const k = buildOf(look).limb
-  const sleeve = longSleeve ? tube([shoulder, elbow, cuff], [13 * k, 11 * k, look.top === 'cloak' ? 15 : 10 * k]) : tube([shoulder, cuff], [13 * k, 11.5 * k])
-  return (
-    <g>
-      <path d={tube([shoulder, elbow, hand], [9 * k, 8 * k, 6.5 * Math.min(k, 1.15)])} fill={look.skin} {...line} />
-      <Hand at={hand} from={elbow} skin={look.skin} />
-      {pointing && <path d={tube([hand, between(elbow, hand, 1.55)], [4.5, 3.5])} fill={look.skin} {...line} strokeWidth={1.5} />}
-      {!SLEEVELESS.includes(look.top) && <path d={sleeve} fill={color} {...line} />}
-      {look.top === 'sporty' && <path d={`M${shoulder}L${elbow}L${cuff}`} fill="none" stroke="#fff" strokeWidth={2.4} />}
-      {look.top === 'dress' && <ellipse cx={side * 18} cy={-94} rx={8} ry={7} fill={look.topColor} {...line} />}
-    </g>
-  )
-}
-
-function Leg({ side, knee, ankle, look }: { side: -1 | 1; knee: P; ankle: P; look: Look }) {
-  const hip: P = [side * 9, -60]
-  const bare = SKIRTS.includes(look.top)
-  const k = buildOf(look).limb
-  const widths = (look.top === 'hiphop' ? [20, 20, 16] : look.top === 'korean' ? [18, 16.5, 15] : [17, 14.5, 12.5]).map((w) => w * k)
-  const shin = (Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]) * 180) / Math.PI - 90
-  return (
-    <g>
-      <path d={tube([hip, knee, ankle], bare ? [11 * k, 9 * k, 7 * Math.min(k, 1.2)] : widths)} fill={bare ? look.skin : look.bottomColor} {...line} />
-      {!bare && <path d={`M${between(hip, knee, 0.75)}q${side * 4} 3 ${side * 6} 0M${between(knee, ankle, 0.7)}q${side * -3} 3 ${side * -6} 1`} fill="none" stroke={tint(look.bottomColor, -0.45)} strokeWidth={1.4} strokeLinecap="round" />}
-      {look.top === 'sporty' && <path d={`M${hip}L${knee}L${ankle}`} fill="none" stroke="#fff" strokeWidth={2.4} />}
-      {look.top === 'deep-v-set' ? (
-        <g transform={`translate(${ankle}) rotate(${shin}) scale(${side} 1)`}>
-          <path d="M-6 -3Q0 -5 5 -2Q8 2 14 3.5Q17 5.5 15 8L-5 8Q-8 3 -6 -3Z" fill={look.skin} {...line} strokeWidth={1.6} />
-          <path d="M-7 7.5H17Q17 10.5 14 10.5H-5Q-7.5 10 -7 7.5Z" fill={tint(look.bottomColor, -0.45)} {...line} strokeWidth={1.4} />
-          <path d="M4 7.5Q6 1 10 3.5M-4 7Q-5 2 -3 -1" fill="none" stroke={tint(look.bottomColor, -0.45)} strokeWidth={2.2} strokeLinecap="round" />
-        </g>
-      ) : (
-      <g transform={`translate(${ankle}) rotate(${shin}) scale(${side * (look.top === 'hiphop' ? 1.2 : 1)} ${look.top === 'hiphop' ? 1.2 : 1})`}>
-        <path d="M-7 -3Q0 -6 6 -3Q8 1 14 2.5Q18 5 15 9L-6 9Q-9 4 -7 -3Z" fill={bare ? tint(look.topColor, -0.35) : '#ece7df'} {...line} />
-        <path d="M-6.5 6H16Q15 9.5 12 9.5H-4Q-6.5 9 -6.5 6Z" fill={bare ? INK : '#b9b2ac'} {...line} strokeWidth={1.4} />
-        {!bare && <path d="M2 -1.5l5 2M0 1.5l5 2" stroke={INK} strokeWidth={1.1} />}
-      </g>
-      )}
-    </g>
-  )
-}
-
-/** Neck and armholes of the men's tank top, cut out of the torso (each is a closed hole). */
-const TANK_HOLES = 'M-8 -104Q-8 -92 0 -92Q8 -92 8 -104ZM-60 -115H-13Q-12 -88 -19 -80H-60ZM60 -115H13Q12 -88 19 -80H60Z'
-
-function Torso({ look }: { look: Look }) {
-  const clip = `cut${useId().replace(/\W/g, '')}`
-  const base = look.topColor
-  const dark = tint(base, -0.3)
-  const female = look.gender === 'female'
-  const { belly } = buildOf(look)
-  const bust = female && look.top !== 'cloak' ? (BUST[look.bust] ?? 1) : 0
-  const waist = (look.top === 'hiphop' ? 20 : female ? 12.5 : 16) + (look.build === 'slim' ? -1.5 : belly * 0.4)
-  const shoulder = look.top === 'hiphop' ? 23 : female ? 16.5 : 20
-  // A bust pushes the side outline out round it and the waist line down below it.
-  const shape = bustShape(bust)
-  const side = Math.max(shape.x + shape.r + 1, shoulder + bust * 1.2)
-  const waistY = bust ? Math.max(-78, shape.y + shape.r + 1) : -78
-  const gala = look.top === 'gala-gown'
-  const hem = gala ? -4 : look.top === 'cloak' || look.top === 'nightgown' ? -16 : DRESSES.includes(look.top) ? -30 : look.top === 'bodycon' ? -36 : look.top === 'hiphop' ? -48 : look.top === 'croptop' ? Math.max(-72, waistY + 5) : -55
-  const wide = gala ? 28 : look.top === 'cloak' ? 32 : look.top === 'nightgown' ? 24 : DRESSES.includes(look.top) ? 31 : look.top === 'bodycon' ? 14.5 : look.top === 'hiphop' ? 25 : female ? 17 : 19
-  const chest = (s: number, to: string) => (bust ? `Q${s * side} ${shape.y - shape.r} ${s * side} ${shape.y}Q${s * side} ${shape.y + shape.r} ${to}` : `L${to}`)
-  const chestUp = (s: number) => (bust ? `Q${s * side} ${shape.y + shape.r} ${s * side} ${shape.y}Q${s * side} ${shape.y - shape.r} ${s * shoulder} -94` : `L${s * shoulder} -94`)
-  // Shoulder, chest (curving out for a bust), waist, then the belly or hips bulging out; down the left, up the right.
-  const round = belly > 0 && hem > -50 && look.top !== 'bodycon'
-  const hips = look.top === 'bodycon' ? 6 : 0
-  const plunge = look.top === 'nightgown'
-  const tank = look.top === 'tank-set'
-  const vset = look.top === 'deep-v-set'
-  // Shorts of the V-neck set curve out over full hips, a little more on heavier builds.
-  const hipsOut = belly * 0.3
-  // Sleepwear tops are the body outline in skin with the top cut out of it: a V down to the navel, or a tank top's neck and armholes.
-  const cut = plunge ? `M-60 -96L${nightgownV(shape.y).slice(1)}L60 -96V0H-60Z` : vset ? `M-60 -96L${deepV().slice(1)}L60 -96V0H-60Z` : gala ? `M-60 -96L${deepV(GOWN_V).slice(1)}L60 -96V20H-60Z${gownSlit(wide, hem)}` : tank ? `M-60 -120H60V0H-60Z${TANK_HOLES}` : null
-  const tummy = (s: number, to: string) => (round || hips ? `Q${s * (wide + Math.max(belly, hips))} ${(hem + waistY) / 2} ${to}` : `L${to}`)
-  const outline = `M-6 -103Q${1 - shoulder} -101 ${-shoulder} -94${chest(-1, `${-waist} ${waistY}`)}${tummy(-1, `${-wide} ${hem}`)}Q0 ${hem + 7} ${wide} ${hem}`
-    + `${tummy(1, `${waist} ${waistY}`)}${chestUp(1)}Q${shoulder - 1} -101 6 -103Q0 -99 -6 -103Z`
-  return (
-    <g>
-      {look.top === 'croptop' && <path d="M-13 -76Q0 -72 13 -76L16 -58Q0 -54 -16 -58Z" fill={look.skin} {...line} />}
-      {(look.top === 'skirt' || look.top === 'cardigan') && (
-        <g>
-          <path d="M-14 -64Q0 -60 14 -64L29 -33Q0 -25 -29 -33Z" fill={look.bottomColor} {...line} />
-          <path d="M-8 -60L-15 -31M0 -59V-29M8 -60L15 -31" fill="none" stroke={tint(look.bottomColor, -0.4)} strokeWidth={1.5} />
-        </g>
-      )}
-      {vset && <path d={`M-17 -62Q0 -58 17 -62Q${23 + hipsOut} -55 ${21 + hipsOut} -44Q12 -40 3 -43L0 -50L-3 -43Q-12 -40 ${-21 - hipsOut} -44Q${-23 - hipsOut} -55 -17 -62Z`} fill={look.bottomColor} {...line} />}
-      {tank && <path d="M-18 -62Q0 -58 18 -62L20 -44Q11 -42 3 -44L0 -52L-3 -44Q-11 -42 -20 -44Z" fill={look.bottomColor} {...line} />}
-      {gala && <Train wide={wide} hem={hem} color={base} />}
-      {cut && <><clipPath id={clip}><path d={cut} clipRule="evenodd" /></clipPath>{gala && <clipPath id={`${clip}s`}><path d={`M-60 -130H60V20H-60Z${gownSlit(wide, hem)}`} clipRule="evenodd" /></clipPath>}<path d={outline} fill={look.skin} clipPath={gala ? `url(#${clip}s)` : undefined} {...line} /></>}
-      <g clipPath={cut ? `url(#${clip})` : undefined}>
-      <path d={outline} fill={look.top === 'korean' ? '#f6f3ee' : base} {...(cut ? {} : line)} />
-      {/* Dark patch on the right and under the chin. */}
-      <path d={`M9 -98L${shoulder} -94${chest(1, `${waist} ${waistY}`)}${tummy(1, `${wide} ${hem}`)}Q${wide / 2} ${hem + 4} ${wide * 0.35} ${hem + 3}L8 -76Z`} fill={dark} opacity={0.4} />
-      {(plunge || vset || gala) && bust > 0 && <Bust size={bust} color={base} />}
-      {gala && <Beads color={base} waist={waist} waistY={waistY} wide={wide} hem={hem} />}
-      </g>
-      <path d="M-9 -101Q0 -88 9 -101Q0 -97 -9 -101Z" fill={dark} opacity={0.6} />
-      <path d={`M-12 ${hem - 6}q6 -2 11 1${bust ? '' : 'M-10 -80q4 4 9 4'}`} fill="none" stroke={tint(base, -0.45)} strokeWidth={1.4} strokeLinecap="round" />
-      {look.top === 'tshirt' && <path d={`M-7 -102.5Q0 -95 7 -102.5${bust ? '' : 'M5 -87h8v8q-4 2 -8 0Z'}`} fill="none" {...line} strokeWidth={1.4} />}
-      {look.top === 'jacket' && (
-        <>
-          <path d={`M-6 -101L0 -80L6 -101V${hem + 4}H-6Z`} fill="#f4f1ec" {...line} strokeWidth={1.5} />
-          <path d="M-7 -103L-13 -90L-2 -80M7 -103L13 -90L2 -80" fill={tint(base, 0.15)} {...line} strokeWidth={1.6} />
-        </>
-      )}
-      {look.top === 'hoodie' && <path d="M-13 -102Q0 -80 13 -102Q0 -94 -13 -102ZM-4 -89v14M4 -89v14M-11 -64h22l-3 -9h-16Z" fill={dark} {...line} strokeWidth={1.5} />}
-      {DRESSES.includes(look.top) && <path d="M-16 -72Q0 -66 16 -72M-12 -66L-18 -33M0 -66V-27M12 -66L18 -33" fill="none" stroke={tint(base, -0.4)} strokeWidth={1.6} strokeLinecap="round" />}
-      {look.top === 'shirt' && <path d={`M-7 -103L-11 -93L0 -97L11 -93L7 -103M0 -97V${hem + 3}M-1 -89h2M-1 -80h2M-1 -71h2`} fill={tint(base, 0.2)} {...line} strokeWidth={1.6} />}
-      {look.top === 'korean' && (
-        <g>
-          <path d={`M-14 -97L0 -77L14 -97L${waist + 2} -78L${wide + 2} ${hem}Q0 ${hem + 7} ${-wide - 2} ${hem}L${-waist - 2} -78Z`} fill={base} {...line} />
-          <path d="M-7 -103L-10 -94L0 -97L10 -94L7 -103" fill="#fff" {...line} strokeWidth={1.5} />
-          <path d={`M-13 -95L0 -77L13 -95M${-wide} ${hem - 4}Q0 ${hem + 2} ${wide} ${hem - 4}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={2} />
-        </g>
-      )}
-      {look.top === 'vest' && (
-        <g>
-          <path d="M-8 -102L0 -76L8 -102Q0 -98 -8 -102Z" fill="#fff" {...line} strokeWidth={1.5} />
-          <path d="M-2.5 -97h5l-1 4l2 14l-3.5 4l-3.5 -4l2 -14Z" fill={tint(look.bottomColor, -0.2)} {...line} strokeWidth={1.2} />
-          <path d={`M-9 -102L-13 -91L-7 -89L0 -74L7 -89L13 -91L9 -102M0 -74V${hem + 3}`} fill="none" {...line} strokeWidth={1.8} />
-          <circle cx={3} cy={-68} r={1.6} fill={INK} />
-        </g>
-      )}
-      {look.top === 'sporty' && <path d={`M-7 -103L-8 -94H8L7 -103M0 -94V${hem + 3}M${-waist} -78L-4 -86M${waist} -78L4 -86`} fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" />}
-      {look.top === 'cardigan' && (
-        <g>
-          <path d={`M-7 -102L0 -82L7 -102Q0 -97 -7 -102Z`} fill="#fff" {...line} strokeWidth={1.4} />
-          <path d={`M0 -82V${hem + 3}`} stroke={tint(base, -0.4)} strokeWidth={1.8} />
-          {[-76, -68, -60].map((y) => <circle key={y} cx={3} cy={y} r={1.7} fill="#fff" stroke={INK} strokeWidth={1} />)}
-        </g>
-      )}
-      {look.top === 'hiphop' && (
-        <g>
-          <path d="M-8 -101Q-9 -78 0 -74Q9 -78 8 -101" fill="none" stroke="#f2c14e" strokeWidth={3} strokeDasharray="3.5 1.5" />
-          <circle cy={-72} r={4.5} fill="#f2c14e" {...line} strokeWidth={1.4} />
-          <path d={`M${-wide + 3} -58Q0 -52 ${wide - 3} -58`} fill="none" stroke="#fff" strokeWidth={3} />
-        </g>
-      )}
-      {look.top === 'croptop' && <path d="M-12 -74Q0 -70 12 -74" fill="none" stroke={tint(base, -0.4)} strokeWidth={2} />}
-      {look.top === 'cloak' && <path d="M0 -99V-14M-17 -68H17" fill="none" stroke={tint(base, 0.45)} strokeWidth={3} />}
-      {round && <path d={`M${-wide * 0.55} ${hem - 9}Q0 ${hem - 1} ${wide * 0.55} ${hem - 9}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={1.5} strokeLinecap="round" />}
-      {bust > 0 && !plunge && !vset && !gala && <Bust size={bust} color={look.top === 'korean' ? '#f6f3ee' : base} />}
-      {tank && <path d="M-8 -103Q-8 -92 0 -92Q8 -92 8 -103M-13 -103Q-12 -88 -19 -80M13 -103Q12 -88 19 -80" fill="none" stroke={tint(base, -0.4)} strokeWidth={1.8} strokeLinejoin="round" />}
-      {plunge && <path d={`M${-wide + 2} ${hem - 4}Q0 ${hem + 2} ${wide - 2} ${hem - 4}M-6 -60L-9 ${hem - 2}M6 -60L9 ${hem - 2}`} fill="none" stroke={tint(base, 0.35)} strokeWidth={1.6} strokeLinecap="round" />}
-      {plunge && <LaceHem wide={wide} hem={hem} color={base} />}
-      {plunge && <NightgownNeck shape={bustShape(bust)} skin={look.skin} trim={tint(base, -0.35)} strap={base} />}
-      {look.top === 'bodycon' && (
-        <g>
-          <path d={`M-12 -101.5V${bust ? shape.y - shape.r * 0.7 : -94}Q0 ${bust ? shape.y - shape.r * 0.2 : -91} 12 ${bust ? shape.y - shape.r * 0.7 : -94}V-101.5Q0 -98 -12 -101.5Z`} fill={look.skin} />
-          <path d={`M-12 -101.5V${bust ? shape.y - shape.r * 0.7 : -94}Q0 ${bust ? shape.y - shape.r * 0.2 : -91} 12 ${bust ? shape.y - shape.r * 0.7 : -94}V-101.5`} fill="none" stroke={tint(base, -0.35)} strokeWidth={2} strokeLinecap="round" />
-          <path d={`M${-waist + 3} ${waistY + 6}Q0 ${waistY + 9} ${waist - 3} ${waistY + 6}M${-wide + 4} ${hem - 10}Q0 ${hem - 6} ${wide - 4} ${hem - 10}`} fill="none" stroke={tint(base, -0.4)} strokeWidth={1.3} strokeLinecap="round" />
-        </g>
-      )}
-      {vset && <DeepVNeck skin={look.skin} trim={tint(base, -0.35)} strap={base} bust={bust} />}
-      {gala && <><GownTrim wide={wide} hem={hem} color={base} /><DeepVNeck skin={look.skin} trim={tint(base, 0.5)} strap={base} bust={bust} tip={GOWN_V} /></>}
-      {look.top === 'scoop-dress' && <ScoopNeck skin={look.skin} trim={tint(base, -0.35)} bust={bust} />}
-    </g>
-  )
-}
-
-/** The beard part below the mouth, drawn before the face. */
-const BEARD: Partial<Record<Look['beard'], string>> = {
-  'chinstrap': 'M-36 -138C-36 -112 -20 -97 0 -96C20 -97 36 -112 36 -138C31 -124 24 -121 15 -123Q0 -127 -15 -123C-24 -121 -31 -124 -36 -138Z',
-  long: 'M-33 -130C-32 -108 -24 -92 -14 -81Q-7 -72 0 -62Q7 -72 14 -81C24 -92 32 -108 33 -130C26 -119 15 -123 0 -124C-15 -123 -26 -119 -33 -130Z',
-  goatee: 'M-9 -107Q0 -103 9 -107Q8 -95 0 -90Q-8 -95 -9 -107Z'
-}
-const STUBBLE = 'M-33 -127C-30 -114 -22 -109 -12 -106Q0 -101 12 -106C22 -109 30 -114 33 -127C24 -117 14 -123 0 -122C-14 -123 -24 -117 -33 -127Z'
-const MUSTACHE = 'M0 -120.5C-5 -124 -12 -121 -14 -115C-9 -118 -4 -117 0 -118C4 -117 9 -118 14 -115C12 -121 5 -124 0 -120.5Z'
-
-function Beard({ look }: { look: Look }) {
-  const shape = BEARD[look.beard]
-  if (look.beard === 'stubble') return <path d={STUBBLE} fill={look.beardColor} opacity={0.3} />
-  if (!shape) return null
-  return (
-    <g>
-      <path d={shape} fill={look.beardColor} {...line} />
-      {/* Leave skin around the mouth so the mouth line does not sink into the beard. */}
-      {look.beard !== 'goatee' && <ellipse cy={-112.5} rx={13} ry={8} fill={look.skin} />}
-    </g>
-  )
-}
-
-/** The moustache above the mouth, drawn after the face. */
-const Mustache = ({ look }: { look: Look }) =>
-  look.beard === 'mustache' || look.beard === 'goatee' || look.beard === 'chinstrap' || look.beard === 'long' ? <path d={MUSTACHE} fill={look.beardColor} {...line} strokeWidth={1.4} /> : null
-
 /** One right lens, centre at (17, -134); the left is mirrored. */
 const LENS: Record<Exclude<Look['glasses'], 'none'>, string> = {
   'rounded': 'M13 -146h8q9 0 9 9v5q0 9 -9 9h-8q-9 0 -9 -9v-5q0 -9 9 -9Z',
@@ -434,19 +203,40 @@ const TALL: Record<Look['height'], number> = { short: 0.86, medium: 1, tall: 1.1
 
 const WING = 'M10 -86C40 -138 86 -138 96 -108C86 -110 82 -104 84 -96C74 -102 68 -96 70 -86C60 -92 52 -86 54 -76C40 -82 22 -74 10 -68Z'
 
-function Body({ look, actor }: { look: Look; actor: Actor }) {
+/** Tops that leave the waist bare: the waistband or skirt is drawn over the torso instead of under it. */
+const TUCKED: Look['top'][] = ['croptop', 'bra', 'bikini', 'shirtless', 'tattoo', 'tube', 'halter', 'micro-bikini', 'swimsuit']
+/** The elderly stand with slightly bowed knees. */
+const OLD_LEGS: Limbs = [[[-13, -35], [-11, -10]], [[13, -35], [11, -10]]]
+
+function Neck({ look }: { look: Dressed }) {
+  const shade = tint(look.skin, -0.2)
+  if (look.build === 'muscular' || look.build === 'athletic') return <path d="M-8.5 -112h17v11q-8.5 6 -17 0Z" fill={shade} {...line} strokeWidth={1.6} />
+  if (look.build !== 'elderly') return <path d="M-6 -112h12v11q-6 5 -12 0Z" fill={shade} {...line} strokeWidth={1.6} />
+  // A thin neck with its tendons showing.
+  return (
+    <g>
+      <path d="M-5 -112h10v11q-5 4 -10 0Z" fill={shade} {...line} strokeWidth={1.6} />
+      <path d="M-3 -109l1.5 7M3 -109l-1.5 7" fill="none" stroke={tint(look.skin, -0.4)} strokeWidth={1} strokeLinecap="round" />
+    </g>
+  )
+}
+
+function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
+  const look = dressed(saved)
   const { face, act } = actor
-  const acting = act ? ACT_LIMBS[act] : undefined
+  const acting = act ? (ACT_LIMBS[act] ?? PROP_LIMBS[act]) : undefined
   const pose = act ? (acting?.pose ?? 'stand') : actor.pose
   const free = act ? acting?.arms : actor.arms
   const [leftArm, rightArm] = free ? fit(free, 15, -96, 28) : ARMS[pose]
-  const [leftLeg, rightLeg] = actor.legs && !act ? fit(actor.legs, 9, -60, 32) : LEGS[pose]
+  const old = look.build === 'elderly'
+  const [leftLeg, rightLeg] = actor.legs && !act ? fit(actor.legs, 9, -60, 32) : old && LEGS[pose] === STAND ? OLD_LEGS : LEGS[pose]
   const skinShade = tint(look.skin, -0.2)
   const tall = TALL[look.height] ?? 1
   const body = `scale(${buildOf(look).wide} ${tall})`
   // Height only stretches the body and legs; the head keeps its size, raised along with the neck.
-  const head = `translate(0 ${-105 * (tall - 1)})`
-  const [turn, nod] = act === 'phone' ? [0, 8] : (GAZE[pose] ?? [0, 0])
+  // The elderly stoop: the head sinks between the shoulders and the gaze drops a little.
+  const head = `translate(0 ${-105 * (tall - 1) + (old ? 6 : 0)})`
+  const [turn, nod] = act === 'phone' || act === 'book' ? [0, 8] : act === 'drive' || act === 'ride' ? [7, 0] : (GAZE[pose] ?? [0, old ? 2 : 0])
   // Turning sideways pushes the features to one side and narrows them a little.
   const gaze = turn || nod ? `translate(${turn} ${nod}) scale(${turn ? 0.88 : 1} 1)` : undefined
   return (
@@ -458,11 +248,13 @@ function Body({ look, actor }: { look: Look; actor: Actor }) {
       <g transform={body}>
       <Leg side={-1} knee={leftLeg[0]} ankle={leftLeg[1]} look={look} />
       <g className="dm-leg-r"><Leg side={1} knee={rightLeg[0]} ankle={rightLeg[1]} look={look} /></g>
-      {!SKIRTS.includes(look.top) && look.top !== 'cloak' && <path d="M-17 -62Q0 -58 17 -62L17 -52Q8 -48 0 -54Q-8 -48 -17 -52Z" fill={look.bottomColor} {...line} />}
-      <path d="M-6 -112h12v11q-6 5 -12 0Z" fill={skinShade} {...line} strokeWidth={1.6} />
+      {!TUCKED.includes(look.top) && <Waist look={look} />}
+      <Neck look={look} />
       <Torso look={look} />
+      {TUCKED.includes(look.top) && <Waist look={look} />}
+      {old && pose === 'stand' && !free && <Cane hand={rightArm[1]} />}
       <g className="dm-arm-l"><Arm side={-1} elbow={leftArm[0]} hand={leftArm[1]} look={look} /></g>
-      <g className="dm-arm-r"><Arm side={1} elbow={rightArm[0]} hand={rightArm[1]} look={look} pointing={pose === 'point' && !free} /></g>
+      <g className="dm-arm-r">{act && <HeldProp act={act} hand={rightArm[1]} />}<Arm side={1} elbow={rightArm[0]} hand={rightArm[1]} look={look} pointing={pose === 'point' && !free} /></g>
       </g>
       {/* Head */}
       <g transform={`${head} ${DROOP[pose] ?? ''}`}>
@@ -485,12 +277,17 @@ function Body({ look, actor }: { look: Look; actor: Actor }) {
       <Extra look={look} />
       </g>
       </g>
-      {act === 'phone' && (
+      {act && <g transform={body}><Vehicle act={act} color={act === 'ride' ? '#3d7bd9' : '#e0524a'} /></g>}
+      {act && (
         <g transform={body}>
-          <rect x={-10} y={-98} width={20} height={30} rx={4} fill="#2f3650" {...line} />
-          <rect className="dm-screen" x={-7} y={-95} width={14} height={23} rx={2} fill="#bfe6ff" />
-          <g className="dm-thumb-l"><ellipse cx={-8} cy={-77} rx={5} ry={4} fill={look.skin} {...line} strokeWidth={1.5} /></g>
-          <g className="dm-thumb-r"><ellipse cx={8} cy={-77} rx={5} ry={4} fill={look.skin} {...line} strokeWidth={1.5} /></g>
+          <FrontProp act={act} />
+          {act === 'umbrella' && <Canopy hand={rightArm[1]} color="#e86a8a" />}
+          {act === 'phone' && (
+            <>
+              <g className="dm-thumb-l"><ellipse cx={-8} cy={-77} rx={5} ry={4} fill={look.skin} {...line} strokeWidth={1.5} /></g>
+              <g className="dm-thumb-r"><ellipse cx={8} cy={-77} rx={5} ry={4} fill={look.skin} {...line} strokeWidth={1.5} /></g>
+            </>
+          )}
         </g>
       )}
       {!free && OVER[pose] && (
@@ -524,13 +321,13 @@ export function Character({ actor, role, delay = 0 }: { actor: Actor; role: Pick
   return (
     <g transform={`translate(${actor.x} ${actor.y}) scale(${actor.flip ? -scale : scale} ${scale})`}>
       {(actor.act || !AIRBORNE.includes(actor.pose)) && !actor.out && <ellipse cy={2} rx={34} ry={6} fill="#14081f" opacity={0.28} />}
-      {!actor.act && WIND[actor.pose] && <path d={WIND[actor.pose]} className="dm-pulse" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.85} style={{ filter: 'drop-shadow(0 0 1.5px #2a1c2e)' }} />}
+      {!actor.act && WIND[actor.pose] && <Streak d={WIND[actor.pose]!} className="dm-pulse" opacity={0.85} />}
       <g className={MOVE_CLASS[move]} style={{ animationDelay: `${delay}s` }}>
         <g transform={actor.spin ? `rotate(${actor.spin} 0 -90)` : undefined}>
           {role.art ? <Drawn art={actor.art || role.art} tilt={actor.art ? undefined : ART_TILT[actor.pose]} /> : <Body look={role.look} actor={actor} />}
         </g>
       </g>
-      {actor.act && FX[actor.act] && <g className={`dm-act-${actor.act}`}>{FX[actor.act]}</g>}
+      {actor.act && (FX[actor.act] ?? PROP_FX[actor.act]) && <g className={`dm-act-${actor.act}`}>{FX[actor.act] ?? PROP_FX[actor.act]}</g>}
     </g>
   )
 }

@@ -13,7 +13,7 @@ interface Store {
   person: string
   pickPerson(id: string): void
   /** Popup to draw a character from a photo; `result` is sometimes already drawn and awaiting save. */
-  portrait: { image: string; busy: boolean; result?: Portrait } | null
+  portrait: { image: string; busy: boolean; result?: Portrait; error?: string } | null
   openPortrait(file: File): Promise<void>
   drawPortrait(note: string): Promise<void>
   closePortrait(): void
@@ -69,13 +69,14 @@ export const useDream = create<Store>((set, get) => ({
     if (!portrait || drawing) return
     const { image } = portrait
     // Marks drawing in progress so the story-drawing buttons lock.
-    set({ drawing: { partId: 'portrait', panels: 0 }, portrait: { ...portrait, busy: true } })
+    set({ drawing: { partId: 'portrait', panels: 0 }, portrait: { ...portrait, busy: true, error: undefined } })
     try {
       const result = await api.portrait(image, note)
       if (get().portrait?.image === image) set({ portrait: { image, busy: false, result } })
     } catch (error) {
-      if (!(error as Error).message.includes('Đã hủy')) reportError(error)
-      if (get().portrait?.image === image) set({ portrait: { ...portrait, busy: false } })
+      // Shown inside the popup, next to the photo, so the reason stays readable.
+      const message = (error as Error).message
+      if (get().portrait?.image === image) set({ portrait: { ...portrait, busy: false, error: message.includes('Đã hủy') ? undefined : message } })
     } finally {
       set((s) => ({ drawing: null, usageVersion: s.usageVersion + 1 }))
     }

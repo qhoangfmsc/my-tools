@@ -145,6 +145,11 @@ export function Nose({ look }: { look: Look }) {
     case 'button': return <ellipse cx={0.6} cy={-121.5} rx={1.7} ry={1.1} fill={shade} />
     case 'anime': return <path d="M2 -125.5L-0.5 -121.5L2.5 -121" fill="none" stroke={tint(look.skin, -0.5)} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
     case 'pointed': return <><path d="M1 -130.5L4 -121.5L0 -121Z" fill={shade} opacity={0.75} /><path d="M4 -121.5L0.5 -121" fill="none" {...line} strokeWidth={1.3} /></>
+    case 'snub': return <><path d="M0.5 -126Q2.5 -123 1.5 -121" fill="none" stroke={shade} strokeWidth={1.2} strokeLinecap="round" /><path d="M-2.6 -121.2q1 1.4 2.2 0.2M0.8 -121q1.2 1.2 2.4 -0.2" fill="none" {...line} strokeWidth={1.2} /></>
+    case 'hook': return <><path d="M0 -133Q1.5 -128 4.5 -124Q5.5 -121 2 -120.5" fill="none" {...line} strokeWidth={1.5} /><path d="M0.5 -131Q2 -127 4 -124L1 -124Z" fill={shade} opacity={0.6} /></>
+    case 'wide': return <path d="M-5 -122.5q-1.5 2.5 1.5 2.5q2 -1 3.5 0.5q1.5 -1.5 3.5 -0.5q3 0 1.5 -2.5" fill="none" {...line} strokeWidth={1.4} />
+    case 'dot': return <circle cx={0.5} cy={-122} r={0.9} fill={tint(look.skin, -0.55)} />
+    case 'bridge': return <><path d="M-1 -140Q0 -132 1.5 -123" fill="none" stroke={shade} strokeWidth={1.4} strokeLinecap="round" /><path d="M-2.5 -121.5q2.5 2.2 5 0" fill="none" {...line} strokeWidth={1.3} /></>
     default: return <path d="M1 -124q2 2 0 3.5" fill="none" {...line} strokeWidth={1.4} />
   }
 }
@@ -169,20 +174,33 @@ export function CalmMouth({ look }: { look: Look }) {
 const SOFT_HEAD: Record<Look['build'], string> = {
   slim: 'M-35 -150C-35 -128 -25 -112 -10 -105Q0 -101 10 -105C25 -112 35 -128 35 -150C35 -189 -35 -189 -35 -150Z',
   medium: 'M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z',
-  stocky: 'M-37 -150C-41 -122 -31 -104 -12 -100Q0 -97 12 -100C31 -104 41 -122 37 -150C37 -190 -37 -190 -37 -150Z'
+  stocky: 'M-37 -150C-41 -122 -31 -104 -12 -100Q0 -97 12 -100C31 -104 41 -122 37 -150C37 -190 -37 -190 -37 -150Z',
+  muscular: 'M-36 -150C-36 -129 -33 -114 -21 -107Q-10 -101 0 -101Q10 -101 21 -107C33 -114 36 -129 36 -150C36 -189 -36 -189 -36 -150Z',
+  elderly: 'M-35 -150C-36 -126 -28 -110 -13 -104Q0 -99 13 -104C28 -110 36 -126 35 -150C35 -188 -35 -188 -35 -150Z',
+  athletic: 'M-36 -150C-36 -129 -33 -114 -21 -107Q-10 -101 0 -101Q10 -101 21 -107C33 -114 36 -129 36 -150C36 -189 -36 -189 -36 -150Z',
+  lean: 'M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z',
+  curvy: 'M-36 -150C-37 -126 -28 -112 -12 -106Q0 -101 12 -106C28 -112 37 -126 36 -150C36 -189 -36 -189 -36 -150Z',
+  model: 'M-35 -150C-35 -128 -25 -112 -10 -105Q0 -101 10 -105C25 -112 35 -128 35 -150C35 -189 -35 -189 -35 -150Z'
 }
 /** The other jaws, drawn on a medium head and widened or narrowed by build. */
 const JAW: Record<Exclude<Look['chin'], 'soft'>, string> = {
+  'slim-v': 'M-36 -150C-36 -129 -29 -116 -15 -107Q-4 -101 0 -100.5Q4 -101 15 -107C29 -116 36 -129 36 -150C36 -189 -36 -189 -36 -150Z',
   v: 'M-36 -150C-36 -131 -28 -119 -16 -109Q-5 -100 0 -99Q5 -100 16 -109C28 -119 36 -131 36 -150C36 -189 -36 -189 -36 -150Z',
   round: 'M-36 -150C-38 -122 -22 -103 0 -102C22 -103 38 -122 36 -150C36 -189 -36 -189 -36 -150Z',
   square: 'M-36 -150C-36 -130 -34 -115 -25 -108Q-13 -101 0 -101Q13 -101 25 -108C34 -115 36 -130 36 -150C36 -189 -36 -189 -36 -150Z'
 }
-const WIDTH: Record<Look['build'], number> = { slim: 0.97, medium: 1, stocky: 1.04 }
+const WIDTH: Record<Look['build'], number> = { slim: 0.97, medium: 1, stocky: 1.04, muscular: 1.02, elderly: 0.99, athletic: 1.02, lean: 0.99, curvy: 1, model: 0.97 }
+
+/** Age lines of the elderly build: forehead, crow's feet, smile folds. */
+const WRINKLES = 'M-13 -165q6.5 -2.5 13 0q6.5 2.5 13 0M-9 -170q4.5 -2 9 0q4.5 2 9 0M-29 -133l-4 -2M-29 -129l-4 1M29 -133l4 -2M29 -129l4 1M-11 -124q-3 4 -1 9M11 -124q3 4 1 9'
 
 export function Head({ look }: { look: Look }) {
   const chin = look.chin ?? 'soft'
-  if (chin === 'soft') return <path d={SOFT_HEAD[look.build] ?? SOFT_HEAD.medium} fill={look.skin} {...line} />
-  return <path d={JAW[chin]} transform={`scale(${WIDTH[look.build] ?? 1} 1)`} fill={look.skin} {...line} />
+  const head = chin === 'soft'
+    ? <path d={SOFT_HEAD[look.build] ?? SOFT_HEAD.medium} fill={look.skin} {...line} />
+    : <path d={JAW[chin] ?? JAW.v} transform={`scale(${WIDTH[look.build] ?? 1} 1)`} fill={look.skin} {...line} />
+  if (look.build !== 'elderly') return head
+  return <>{head}<path d={WRINKLES} fill="none" stroke={tint(look.skin, -0.38)} strokeWidth={1.2} strokeLinecap="round" /></>
 }
 
 /** One ear on side `s` (-1 left, 1 right) centred at `x`. */
