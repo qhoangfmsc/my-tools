@@ -219,8 +219,8 @@ describe('tagging characters and redrawing a few frames', () => {
     expect(() => parseRedraw(JSON.stringify({ panels: [{ back: '' }] }), 2)).toThrow('sai định dạng')
   })
 
-  it('characters saved earlier have no beard, glasses default to none', () => {
-    const { beard: _, glasses: __, beardColor: ___, glassesColor: ____, blush: _____, ...old } = DEFAULT_LOOK
+  it('characters saved earlier get default beard, glasses and face parts', () => {
+    const { beard: _, glasses: __, beardColor: ___, glassesColor: ____, blush: _____, brows: _b, chin: _c, ears: _e, ...old } = DEFAULT_LOOK
     expect(lookSchema.parse(old)).toEqual(DEFAULT_LOOK)
   })
 })
@@ -270,7 +270,7 @@ describe('upgrading stored data from the accent-less Vietnamese names', () => {
     const data = upgradeDreamData(structuredClone(old))
     const panel = data.parts[0]!.pages[0]!.panels[0]!
     expect(data.parts[0]!.who).toEqual(['me', 'role-ab12'])
-    expect(data.parts[0]!.looks[0]!.look).toMatchObject({ gender: 'male', height: 'medium', build: 'stocky', hair: 'quiff', nose: 'high', mouth: 'cat', top: 'tshirt', extra: 'none', beard: 'long', glasses: 'sunglasses', blush: 'on' })
+    expect(data.parts[0]!.looks[0]!.look).toMatchObject({ gender: 'male', height: 'medium', build: 'stocky', hair: 'slick-back', nose: 'high', mouth: 'cat', top: 'tshirt', extra: 'none', beard: 'long', glasses: 'sunglasses', blush: 'on' })
     expect(data.parts[0]!.pages[0]!.layout).toBe('five')
     expect(panel).toMatchObject({ back: "<rect class='float'/><g class=\"sway\"/>", effect: 'dark', mood: 'scared', sounds: ['meow', 'thud', 'file:abc'], audio: { music: 'off', sounds: ['heartbeat', 'file:x'] } })
     expect(panel.actors[0]).toMatchObject({ who: 'me', pose: 'punch', face: 'normal', act: 'nod', move: 'shiver' })

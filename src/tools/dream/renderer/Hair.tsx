@@ -1,111 +1,150 @@
-/** Hairstyles of the hand-built character: the front part over the forehead, the back part behind the head, and small extras. */
+/**
+ * Hair of the hand-built character, anime style, built from separate locks: they spring from a whorl on the crown and
+ * fan out over a shell bigger than the skull, flicking out at the tips. Each lock carries a cel shadow, one strand line
+ * and a piece of the shine ring; darker locks behind the head give the hair its thickness. Shapes: `maleHair`,
+ * `femaleHair`, building blocks: `hairKit`.
+ */
+import { useId } from 'react'
 import type { Look } from '../shared/types'
-import { line, tint } from './ink'
+import { FEMALE } from './femaleHair'
+import type { Lock, P, Style } from './hairKit'
+import { HairOrnaments } from './HairOrnaments'
+import { INK, tint } from './ink'
+import { MALE } from './maleHair'
 
-const BANGS: Record<Exclude<Look['hair'], 'bald'>, string> = {
-  messy: 'M-37 -128C-50 -168 -30 -188 -8 -188L-3 -197L3 -189L12 -194L13 -187C36 -184 48 -162 37 -128L33 -144L29 -137C29 -150 24 -160 18 -164C16 -154 5 -147 -9 -147C-2 -152 2 -158 2 -163C-7 -154 -17 -151 -27 -152L-22 -157C-29 -153 -32 -143 -33 -134Z',
-  long: 'M-39 -100C-47 -140 -48 -190 0 -190C48 -190 47 -140 39 -100C34 -116 33 -128 31 -142C26 -152 12 -158 4 -172C0 -158 -12 -148 -29 -144C-31 -128 -33 -112 -39 -100Z',
-  bob: 'M-38 -112C-48 -150 -44 -189 0 -189C44 -189 48 -150 38 -112L31 -122L30 -148Q22 -145 16 -151Q10 -146 3 -150Q-6 -144 -13 -150Q-21 -145 -30 -148L-31 -122Z',
-  quiff: 'M-37 -134C-46 -168 -36 -186 -16 -190C-6 -200 14 -203 30 -195C42 -188 44 -174 40 -164C42 -154 40 -144 37 -134L33 -152C28 -163 18 -167 6 -166C-6 -165 -17 -167 -25 -173C-29 -163 -32 -151 -33 -140Z',
-  'ponytail': 'M-37 -126C-48 -170 -34 -189 0 -189C34 -189 48 -170 37 -126C33 -140 33 -150 26 -158C14 -148 -2 -146 -14 -150C-8 -154 -4 -158 -2 -163C-12 -154 -22 -152 -28 -153C-33 -146 -34 -136 -37 -126Z',
-  bun: 'M-36 -132C-46 -170 -30 -187 0 -187C30 -187 46 -170 36 -132C32 -154 20 -166 4 -168C-12 -166 -30 -154 -36 -132Z',
-  'ivy-league': 'M-36 -136C-42 -170 -32 -186 -8 -189C14 -198 42 -184 39 -158C40 -148 38 -142 36 -136L33 -153C27 -164 14 -168 0 -165C-12 -161 -21 -164 -23 -171C-26 -161 -31 -154 -33 -138Z',
-  'side-part': 'M-37 -130C-48 -176 -24 -192 4 -191C36 -193 49 -168 37 -130L33 -147C29 -155 22 -151 15 -148C3 -146 -11 -155 -19 -172C-22 -162 -28 -157 -32 -150L-33 -134Z',
-  'two-block': 'M-39 -136C-46 -180 -26 -193 0 -193C26 -193 46 -180 39 -136L32 -143C29 -147 25 -148 21 -146C13 -147 6 -155 4 -165C0 -153 -10 -143 -23 -143C-28 -143 -31 -141 -33 -139Z',
-  undercut: 'M-30 -158C-40 -190 -12 -206 14 -199C36 -197 42 -178 31 -158C22 -170 10 -174 -4 -172C-16 -172 -24 -166 -30 -158Z',
-  mullet: 'M-37 -128C-48 -170 -30 -190 0 -190C32 -190 48 -170 37 -128L32 -148L26 -140L20 -160L10 -146L4 -162L-8 -147L-12 -160L-24 -146L-28 -156L-33 -134Z',
-  curly: 'M-37 -134a10 10 0 0 1 -4 -18a11 11 0 0 1 6 -20a12 12 0 0 1 17 -13a13 13 0 0 1 22 -2a12 12 0 0 1 20 8a11 11 0 0 1 12 18a10 10 0 0 1 -1 27a9 9 0 0 1 -5 -13a9 9 0 0 1 -10 -11a10 10 0 0 1 -15 -2a10 10 0 0 1 -15 1a9 9 0 0 1 -13 5a9 9 0 0 1 -10 10a9 9 0 0 1 -4 10Z',
-  layer: 'M-40 -96C-50 -150 -46 -191 0 -191C46 -191 50 -150 40 -96C34 -108 37 -118 32 -126C33 -148 14 -153 2 -176C-8 -154 -32 -148 -32 -126C-37 -118 -34 -108 -40 -96Z',
-  wolf: 'M-40 -108C-52 -160 -40 -192 0 -192C40 -192 52 -160 40 -108C37 -116 36 -124 34 -132C33 -142 30 -150 26 -155Q22 -148 16 -150Q12 -156 9 -162Q4 -152 -3 -152Q-8 -156 -10 -162Q-14 -152 -22 -152Q-26 -148 -30 -140C-33 -130 -35 -120 -40 -108Z',
-  hime: 'M-41 -104L-41 -150C-43 -193 43 -193 41 -150L41 -104L27 -104L28 -148Q0 -143 -28 -148L-27 -104Z',
-  'wavy': 'M-40 -98C-52 -108 -36 -118 -44 -132C-52 -176 -28 -192 4 -191C40 -192 52 -168 42 -136C50 -120 34 -112 40 -98C28 -104 36 -118 32 -130C34 -148 20 -150 10 -148C-4 -150 -12 -158 -17 -170C-22 -158 -34 -150 -32 -130C-28 -116 -40 -108 -40 -98Z',
-  pixie: 'M-38 -116C-52 -170 -30 -192 2 -191C36 -192 50 -166 38 -120L34 -142C31 -152 25 -155 17 -157C4 -146 -16 -145 -30 -141L-32 -128Z',
-  'pigtails': 'M-37 -130C-48 -174 -30 -189 0 -189C30 -189 48 -174 37 -130L32 -150Q22 -145 15 -152Q8 -146 0 -153Q-8 -146 -15 -152Q-22 -145 -32 -150Z',
-  comma: 'M-37 -130C-48 -176 -26 -193 2 -192C34 -192 50 -172 37 -132L33 -150C24 -160 8 -161 -4 -155C-13 -151 -19 -146 -22 -138C-25 -146 -21 -151 -15 -153C-23 -153 -30 -148 -33 -140Z',
-  'middle-part': 'M-38 -126C-50 -172 -30 -192 0 -191C30 -192 50 -172 38 -126C35 -140 32 -150 25 -155C16 -160 6 -164 1 -174C-4 -164 -14 -160 -24 -155C-31 -150 -35 -140 -38 -126Z',
-  'textured-crop': 'M-36 -140C-44 -180 -22 -191 0 -191C22 -191 44 -180 36 -140L33 -151L30 -157L24 -154L19 -160L11 -155L4 -160L-3 -155L-10 -160L-17 -155L-24 -159L-30 -154L-33 -150Z',
-  buzz: 'M-36.5 -142C-40 -177 -22 -186 0 -186C22 -186 40 -177 36.5 -142C34 -152 30 -158 24 -161Q0 -169 -24 -161C-30 -158 -34 -152 -36.5 -142Z',
-  curtain: 'M-39 -110C-50 -160 -40 -191 0 -191C40 -191 50 -160 39 -110C35 -124 33 -138 25 -149C15 -159 4 -162 0 -175C-4 -162 -15 -159 -25 -149C-33 -138 -35 -124 -39 -110Z',
-  'half-up': 'M-39 -104C-48 -150 -44 -191 2 -191C44 -191 49 -150 39 -104C34 -118 34 -132 33 -146C27 -156 18 -152 10 -150C-2 -148 -14 -156 -20 -172C-24 -160 -29 -150 -32 -140C-33 -128 -35 -116 -39 -104Z',
-  braid: 'M-37 -126C-48 -172 -30 -192 2 -191C36 -192 50 -168 38 -128L34 -146C28 -156 18 -152 10 -150C-2 -148 -14 -156 -20 -172C-24 -160 -29 -150 -32 -140Z',
-  'twin-buns': 'M-37 -130C-48 -174 -30 -189 0 -189C30 -189 48 -174 37 -130L32 -150Q22 -145 15 -152Q8 -146 0 -153Q-8 -146 -15 -152Q-22 -145 -32 -150Z'
-}
-const LONG_BACK = 'M-40 -150C-46 -196 46 -196 40 -150C48 -112 50 -86 44 -60Q22 -68 0 -64Q-22 -68 -44 -60C-50 -86 -48 -112 -40 -150Z'
-const BEHIND: Partial<Record<Look['hair'], string>> = {
-  layer: LONG_BACK,
-  hime: LONG_BACK,
-  mullet: 'M-36 -150C-44 -190 44 -190 36 -150C40 -130 42 -114 47 -100Q38 -100 31 -93Q27 -102 20 -108L-20 -108Q-27 -102 -31 -93Q-38 -100 -47 -100C-42 -114 -40 -130 -36 -150Z',
-  wolf: 'M-40 -150C-46 -196 46 -196 40 -150C44 -128 50 -112 56 -98Q46 -96 44 -88Q50 -78 46 -70Q36 -74 30 -68Q24 -82 18 -96L-18 -96Q-24 -82 -30 -68Q-36 -74 -46 -70Q-50 -78 -44 -88Q-46 -96 -56 -98C-50 -112 -44 -128 -40 -150Z',
-  'wavy': 'M-40 -150C-46 -196 46 -196 40 -150C58 -134 40 -120 52 -106C64 -92 44 -84 52 -66C40 -58 30 -70 22 -62C14 -72 6 -62 0 -66C-6 -62 -14 -72 -22 -62C-30 -70 -40 -58 -52 -66C-44 -84 -64 -92 -52 -106C-40 -120 -58 -134 -40 -150Z',
-  'pigtails': 'M-32 -150C-58 -146 -66 -116 -60 -92C-58 -82 -62 -74 -68 -68C-50 -66 -40 -84 -42 -98C-44 -118 -36 -132 -28 -136ZM32 -150C58 -146 66 -116 60 -92C58 -82 62 -74 68 -68C50 -66 40 -84 42 -98C44 -118 36 -132 28 -136Z',
-  long: 'M-40 -150C-46 -196 46 -196 40 -150C48 -112 52 -88 46 -62Q36 -70 34 -62Q28 -74 20 -68L-20 -68Q-28 -74 -34 -62Q-36 -70 -46 -62C-52 -88 -48 -112 -40 -150Z',
-  bob: 'M-40 -150C-46 -196 46 -196 40 -150L45 -112Q34 -101 22 -110L-22 -110Q-34 -101 -45 -112Z',
-  'ponytail': 'M26 -176C58 -190 72 -160 66 -132C63 -116 72 -102 78 -92C54 -96 46 -116 48 -134C50 -150 42 -158 32 -158Z',
-  curtain: LONG_BACK,
-  'half-up': `${LONG_BACK}M-11 -191a11 10 0 1 1 22 0a11 10 0 1 1 -22 0Z`,
-  braid: 'M-40 -150C-46 -196 46 -196 40 -150L42 -122Q20 -116 0 -118Q-20 -116 -42 -122Z'
+const STYLES: Record<Look['hair'], Style> = { ...MALE, ...FEMALE }
+
+const fmt = (n: number) => Math.round(n * 10) / 10
+const pt = ([x, y]: P) => `${fmt(x)} ${fmt(y)}`
+const lerp = (a: P, b: P, k: number): P => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]
+
+/** The second piece of a cubic curve cut at `s`: [start, control, control, end]. */
+function tail(p0: P, p1: P, p2: P, p3: P, s: number): [P, P, P, P] {
+  const p12 = lerp(p1, p2, s)
+  const p123 = lerp(p12, lerp(p2, p3, s), s)
+  return [lerp(lerp(lerp(p0, p1, s), p12, s), p123, s), p123, lerp(p2, p3, s), p3]
 }
 
-/** Dark strand lines of a few styles, so they read as hair and not a flat cap. */
-const STRANDS: Partial<Record<Look['hair'], string>> = {
-  quiff: 'M-12 -190Q8 -198 28 -192M-18 -180Q2 -188 24 -182M-26 -172Q-30 -160 -32 -146',
-  comma: 'M14 -184Q6 -170 -4 -162M24 -178Q16 -166 8 -161M-6 -186Q-14 -172 -26 -160',
-  'middle-part': 'M1 -188V-176M-8 -184Q-20 -172 -30 -152M10 -184Q22 -172 30 -152',
-  'textured-crop': 'M-20 -182l4 10M-6 -186l3 12M8 -186l2 12M22 -180l-3 10',
-  curtain: 'M0 -188V-177M-10 -184Q-24 -170 -34 -130M10 -184Q24 -170 34 -130',
-  'half-up': 'M-12 -184Q-22 -170 -30 -150M14 -184Q30 -172 34 -150',
-  long: 'M-14 -182Q-28 -166 -34 -130M16 -182Q30 -166 34 -130',
-  layer: 'M-14 -182Q-26 -164 -32 -132M16 -182Q28 -164 32 -132',
-  hime: 'M-20 -150V-180M20 -150V-180M-8 -148V-184M8 -148V-184'
+function frame(l: Lock, part: P) {
+  const toward = l.r ? undefined : Math.hypot(l.t[0] - part[0], l.t[1] - part[1]) || 1
+  const r: P = l.r ?? [part[0] + ((l.t[0] - part[0]) / toward!) * 4, part[1] + ((l.t[1] - part[1]) / toward!) * 4]
+  const d: P = [l.t[0] - r[0], l.t[1] - r[1]]
+  const len = Math.hypot(d[0], d[1]) || 1
+  const u: P = [d[0] / len, d[1] / len]
+  // The side normal always points to the right of the picture, so `b` and `f` read the same on every lock.
+  const n: P = -u[1] < 0 || (u[1] === 0 && u[0] > 0) ? [u[1], -u[0]] : [-u[1], u[0]]
+  const at = (k: number, off: number): P => [r[0] + d[0] * k + n[0] * off, r[1] + d[1] * k + n[1] * off]
+  const b = l.b ?? 0
+  const f = l.f ?? 0
+  const wave = l.wave ?? 0
+  // Locks are fat petals: full width a third of the way down, then tapering to the tip. A wave pushes the two
+  // control points opposite ways, turning the lock into an S.
+  const h = l.w * 0.8
+  const tip: P = [l.t[0] + n[0] * f, l.t[1] + n[1] * f]
+  const left: [P, P, P, P] = [at(0, -h * 0.45), at(0.35, -h * 1.05 + b * 0.7 + wave), at(0.78, -h * 0.55 + b + f * 0.4 - wave), tip]
+  const right: [P, P, P, P] = [at(0, h * 0.45), at(0.35, h * 1.05 + b * 0.7 + wave), at(0.78, h * 0.55 + b + f * 0.4 - wave), tip]
+  return { r, d, u, n, len, at, b, f, h, wave, tip, left, right }
 }
 
-/** Back part of long styles, drawn behind the head and body. */
+const cubic = ([a, b, c, d]: [P, P, P, P]) => `M${pt(a)}C${pt(b)} ${pt(c)} ${pt(d)}`
+
+/** Fill, outline (starting a fifth of the way down, so roots melt into the crown), cel shadow, strand line and shine. */
+function lockPaths(l: Lock, part: P, ringY: number) {
+  const g = frame(l, part)
+  const [a, a1, a2] = g.left
+  const [b0, b1, b2] = g.right
+  const fill = `M${pt(a)}C${pt(a1)} ${pt(a2)} ${pt(g.tip)}C${pt(b2)} ${pt(b1)} ${pt(b0)}Z`
+  const outline = `${cubic(tail(...g.left, 0.22))}${cubic(tail(...g.right, 0.22))}`
+  // Shadow: the right half of the lock from the middle down, the side away from the light.
+  const [s0, s1, s2] = tail(...g.right, 0.45)
+  const mid = g.at(0.45, g.b * 0.75)
+  const shadow = `M${pt(mid)}L${pt(s0)}C${pt(s1)} ${pt(s2)} ${pt(g.tip)}Q${pt(g.at(0.75, g.b * 0.9 + g.f * 0.3 - g.wave * 0.6))} ${pt(mid)}Z`
+  const strand = g.len > 28
+    ? `M${pt(g.at(0.38, -g.h * 0.28 + g.b * 0.5 + g.wave * 0.6))}Q${pt(g.at(0.7, -g.h * 0.18 + g.b + g.f * 0.3 - g.wave * 0.8))} ${pt(g.at(0.9, g.b * 0.5 + g.f * 0.7 - g.h * 0.05))}`
+    : ''
+  // Shine: a small lens where the lock crosses the shine ring, on its lit side.
+  let shine = ''
+  const k = Math.abs(g.d[1]) > 1 ? (ringY - g.r[1]) / g.d[1] : -1
+  if (k > 0.1 && k < 0.8) {
+    const c = g.at(k, -g.h * 0.2 + g.b * Math.min(1, k * 1.3))
+    const half = Math.min(7, g.len * 0.13)
+    const ends: [P, P] = [[c[0] - g.u[0] * half, c[1] - g.u[1] * half], [c[0] + g.u[0] * half, c[1] + g.u[1] * half]]
+    const ww = l.w * 0.17
+    shine = `M${pt(ends[0])}Q${pt([c[0] + g.n[0] * ww, c[1] + g.n[1] * ww])} ${pt(ends[1])}Q${pt([c[0] - g.n[0] * ww, c[1] - g.n[1] * ww])} ${pt(ends[0])}Z`
+  }
+  return { fill, outline, shadow, strand, shine }
+}
+
+function capPaths({ top, side, low }: Style['cap'], arch?: number) {
+  const outer = `M${-side} ${low}C${-side - 6} ${low - 60} ${fmt(-side * 0.74)} ${top} 0 ${top}C${fmt(side * 0.74)} ${top} ${side + 6} ${low - 60} ${side} ${low}`
+  // Without a drawn hairline the shell stops above the brows, hidden under the fringe.
+  const up = arch ?? low + 170
+  const hairline = `M${side} ${low}C${side - 2} ${fmt(low - up * 0.8)} ${fmt(side * 0.55)} ${low - up} 0 ${low - up}C${fmt(-side * 0.55)} ${low - up} ${-side + 2} ${fmt(low - up * 0.8)} ${-side} ${low}`
+  return { fill: `${outer}${hairline.replace(/^M[^C]+/, '')}Z`, outer, hairline }
+}
+
+/** No shadow of bangs on the forehead for styles that leave it free. */
+export const bareFront = (hair: Look['hair']) => STYLES[hair].arch !== undefined || hair === 'crew-cut' || hair === 'spiky'
+
+const ink = { fill: 'none', stroke: INK, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
+
+/** Base, shadow and highlight of a hair colour. Very dark hair is lifted a little so its layers still read apart. */
+function tones(color: string) {
+  const light = [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 3
+  const lift = light < 80 ? 0.2 : 0
+  return { base: tint(color, lift), shade: tint(color, lift - 0.2), light: tint(color, lift + 0.5), deep: tint(color, lift - 0.38) }
+}
+
+function Locks({ locks, part, ringY, color, front }: { locks: Lock[]; part: P; ringY: number; color: string; front: boolean }) {
+  const tone = tones(color)
+  const fill = front ? tone.base : tone.shade
+  const shadow = front ? tone.shade : tone.deep
+  return locks.map((l, i) => {
+    const p = lockPaths(l, part, ringY)
+    return (
+      <g key={i}>
+        <path d={p.fill} fill={fill} />
+        <path d={p.shadow} fill={shadow} />
+        {front && p.strand && <path d={p.strand} {...ink} stroke={tone.deep} strokeWidth={1} />}
+        {front && p.shine && <path d={p.shine} fill={tone.light} />}
+        <path d={p.outline} {...ink} strokeWidth={1.6} />
+      </g>
+    )
+  })
+}
+
+/** Locks behind the head (and behind the body, for long hair), darker, for volume around the silhouette. */
 export function HairBehind({ look }: { look: Look }) {
-  const back = BEHIND[look.hair]
-  return back ? <path d={back} fill={tint(look.hairColor, -0.2)} {...line} /> : null
-}
-
-/** A side braid hanging over the right shoulder. */
-function Braid({ color }: { color: string }) {
-  const links = [0, 1, 2, 3, 4, 5]
-  return (
-    <g {...line} strokeWidth={1.6}>
-      {links.map((i) => <ellipse key={i} cx={i % 2 ? 34 : 30} cy={-124 + i * 10} rx={7.5} ry={6.5} transform={`rotate(${i % 2 ? -25 : 25} ${i % 2 ? 34 : 30} ${-124 + i * 10})`} fill={i % 2 ? tint(color, -0.12) : color} />)}
-      <path d="M28 -66h10" stroke="#e5688a" strokeWidth={5} />
-      <path d="M28 -63Q26 -54 31 -52Q33 -57 33 -62Q36 -55 39 -54Q40 -60 38 -63Z" fill={color} />
-    </g>
-  )
+  const style = STYLES[look.hair]
+  return style.back ? <Locks locks={style.back} part={style.part} ringY={0} color={look.hairColor} front={false} /> : null
 }
 
 export function Hair({ look }: { look: Look }) {
-  if (look.hair === 'bald') return <path d="M-20 -171Q-6 -179 12 -175" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" opacity={0.6} />
+  const style = STYLES[look.hair]
   const color = look.hairColor
-  const short = look.hair === 'buzz'
+  const cap = capPaths(style.cap, style.arch)
+  const tone = tones(color)
+  const id = `hair${useId().replace(/\W/g, '')}`
+  const bare = style.arch !== undefined
+  const ringY = style.cap.top + 26
   return (
     <g>
-      {/* Undercut: sides shaved close, leaving only a faint hairline. */}
-      {look.hair === 'undercut' && <path d="M-36 -138C-40 -166 -24 -178 0 -178C24 -178 40 -166 36 -138L31 -154Q16 -166 -2 -164Q-20 -164 -31 -154Z" fill={color} opacity={0.45} />}
-      {look.hair === 'pigtails' && <path d="M-40 -140l-9 5M40 -140l9 5" stroke="#e5688a" strokeWidth={6} strokeLinecap="round" />}
-      {look.hair === 'bun' && <><circle cy={-195} r={17} fill={color} {...line} /><path d="M-10 -201Q0 -209 10 -201" fill="none" stroke={tint(color, 0.3)} strokeWidth={3} strokeLinecap="round" /></>}
-      {look.hair === 'twin-buns' && [-1, 1].map((s) => (
-        <g key={s}>
-          <circle cx={s * 30} cy={-181} r={14} fill={color} {...line} />
-          <path d={`M${s * 22} -186Q${s * 30} -192 ${s * 38} -186`} fill="none" stroke={tint(color, 0.3)} strokeWidth={2.6} strokeLinecap="round" />
-        </g>
-      ))}
-      {/* A buzz cut is barely there: the scalp shows through, with no heavy outline. */}
-      {short ? <path d={BANGS[look.hair]} fill={color} opacity={0.72} stroke={tint(color, -0.3)} strokeWidth={1.2} /> : <path d={BANGS[look.hair]} fill={color} {...line} />}
-      {look.hair === 'half-up' && <path d="M-6 -190l-6 -5v10zM6 -190l6 -5v10z" fill="#e5688a" {...line} strokeWidth={1.4} />}
-      {look.hair === 'braid' && <Braid color={color} />}
-      {short ? (
-        <g fill={tint(color, -0.4)}>{[[-22, -172], [-8, -178], [8, -178], [22, -172], [-15, -166], [0, -170], [15, -166]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={1.1} />)}</g>
-      ) : (
-        <>
-          {/* Highlight streaks and hair strands. */}
-          <path d="M-27 -171Q-8 -185 14 -180M20 -177Q26 -173 29 -168" fill="none" stroke={tint(color, 0.32)} strokeWidth={4.5} strokeLinecap="round" />
-          <path d={STRANDS[look.hair] ?? 'M-30 -160Q-24 -174 -10 -178M8 -176Q20 -168 24 -156M-2 -180Q2 -172 0 -166'} fill="none" stroke={tint(color, -0.5)} strokeWidth={1.3} strokeLinecap="round" />
-        </>
-      )}
+      {style.ornaments && <HairOrnaments ornaments={style.ornaments} tone={tone} layer="under" />}
+      {/* The shell: hair colour on the crown, darkening into the gaps between the fringe locks. */}
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={-184} x2={0} y2={-160}>
+        <stop offset={0} stopColor={tone.base} />
+        <stop offset={1} stopColor={bare ? tone.base : tone.deep} />
+      </linearGradient>
+      <path d={cap.fill} fill={`url(#${id})`} />
+      {/* Combed-back locks run on over the crown: they are cut to the shell so no tips stick out. */}
+      {bare && <clipPath id={`${id}c`}><path d={cap.fill} /></clipPath>}
+      {!bare && <path d={cap.outer} {...ink} strokeWidth={2.2} />}
+      <g clipPath={bare ? `url(#${id}c)` : undefined}>
+        <Locks locks={style.locks} part={style.part} ringY={ringY} color={color} front />
+      </g>
+      {bare && <path d={`${cap.outer}${cap.hairline.replace(/^M[^C]+/, '')}`} {...ink} strokeWidth={2.2} />}
+      {style.over && <Locks locks={style.over} part={style.part} ringY={ringY} color={color} front />}
+      {style.ornaments && <HairOrnaments ornaments={style.ornaments} tone={tone} layer="over" />}
     </g>
   )
 }

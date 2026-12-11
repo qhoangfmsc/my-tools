@@ -5,8 +5,8 @@ export const BUILDS = ['slim', 'medium', 'stocky'] as const
 export const BUSTS = ['small', 'medium', 'large'] as const
 /** Hairstyles by gender, so the character editor only suggests suitable styles. */
 export const HAIR_BY_GENDER = {
-  male: ['ivy-league', 'side-part', 'comma', 'middle-part', 'two-block', 'textured-crop', 'undercut', 'mullet', 'curly', 'messy', 'quiff', 'buzz', 'bald'],
-  female: ['layer', 'curtain', 'hime', 'wolf', 'wavy', 'long', 'half-up', 'braid', 'bob', 'pixie', 'ponytail', 'pigtails', 'bun', 'twin-buns']
+  male: ['side-part', 'middle-part', 'textured-crop', 'ivy-league', 'fluffy', 'messy', 'wolf-cut', 'mullet', 'emo-fringe', 'spiky', 'crew-cut', 'slick-back', 'long-straight', 'low-tail'],
+  female: ['long', 'hime', 'curtain', 'side-swept', 'wavy', 'curly-long', 'bob', 'wavy-bob', 'layer', 'ponytail', 'pigtails', 'braid', 'bun', 'half-up', 'ancient-bun']
 } as const
 export const HAIRS = [...HAIR_BY_GENDER.male, ...HAIR_BY_GENDER.female] as const
 export const TOPS_BY_GENDER = {
@@ -17,9 +17,13 @@ export const TOPS_BY_GENDER = {
 export const TOPS = ['tshirt', 'shirt', 'jacket', 'hoodie', 'hiphop', 'korean', 'vest', 'sporty', 'dress', 'scoop-dress', 'bodycon', 'nightgown', 'tank-set', 'deep-v-set', 'gala-gown', 'skirt', 'cardigan', 'croptop', 'cloak'] as const
 /** Outfits the AI may give a new character: the ones offered in the editor, plus the cloak. */
 export const NEW_TOPS = [...new Set([...TOPS_BY_GENDER.male, ...TOPS_BY_GENDER.female]), 'cloak'] as const
-export const EYE_SHAPES = ['round', 'almond', 'monolid', 'upturned', 'droopy'] as const
-export const NOSES = ['small', 'high', 'round'] as const
-export const LIPS = ['small', 'wide', 'full', 'cat'] as const
+export const EYE_SHAPES = ['round', 'almond', 'monolid', 'upturned', 'droopy', 'sparkle', 'sharp', 'sleepy', 'cat', 'dot'] as const
+export const BROW_STYLES = ['soft', 'arched', 'straight', 'thick', 'thin', 'dot'] as const
+export const NOSES = ['small', 'high', 'round', 'button', 'anime', 'pointed'] as const
+export const LIPS = ['small', 'wide', 'full', 'cat', 'heart', 'smirk', 'fang', 'pout', 'open'] as const
+/** Jaw line: "soft" follows the build, the others are fixed shapes. */
+export const CHINS = ['soft', 'v', 'round', 'square'] as const
+export const EARS = ['round', 'small', 'big', 'pointed'] as const
 export const EXTRAS = ['none', 'goggles', 'hat', 'horns', 'cat-ears', 'wings'] as const
 export const BEARDS = ['none', 'stubble', 'mustache', 'goatee', 'chinstrap', 'long'] as const
 export const GLASSES = ['none', 'rounded', 'round', 'square', 'cat-eye', 'sunglasses'] as const
@@ -54,6 +58,9 @@ export interface Look {
   skin: string
   eyes: string
   eyeShape: (typeof EYE_SHAPES)[number]
+  brows: (typeof BROW_STYLES)[number]
+  chin: (typeof CHINS)[number]
+  ears: (typeof EARS)[number]
   nose: (typeof NOSES)[number]
   mouth: (typeof LIPS)[number]
   top: (typeof TOPS)[number]
@@ -72,7 +79,7 @@ export interface Look {
 
 export const DEFAULT_LOOK: Look = {
   gender: 'male', height: 'medium', build: 'medium', bust: 'medium', hair: 'side-part', hairColor: '#2b2b33', skin: '#f6d3b8', eyes: '#3a2f2a',
-  eyeShape: 'round', nose: 'small', mouth: 'small', top: 'tshirt', topColor: '#479fd8', bottomColor: '#3b4256', extra: 'none',
+  eyeShape: 'round', brows: 'soft', chin: 'soft', ears: 'round', nose: 'small', mouth: 'small', top: 'tshirt', topColor: '#479fd8', bottomColor: '#3b4256', extra: 'none',
   beard: 'none', beardColor: '#2b2b33', glasses: 'none', glassesColor: '#2a1c2e', blush: 'on'
 }
 

@@ -4,7 +4,7 @@ import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { Switch } from '../../../core/renderer/components/ui/Switch'
 import { library } from '../shared/story'
 import {
-  BEARDS, BUILDS, BUSTS, DEFAULT_LOOK, EYE_SHAPES, GENDERS, GLASSES, HAIR_BY_GENDER, HEIGHTS, LIMITS, LIPS, ME, NOSES, TOPS_BY_GENDER, type Look, type Role
+  BEARDS, BROW_STYLES, BUILDS, BUSTS, CHINS, DEFAULT_LOOK, EARS, EYE_SHAPES, GENDERS, GLASSES, HAIR_BY_GENDER, HEIGHTS, LIMITS, LIPS, ME, NOSES, TOPS_BY_GENDER, type Look, type Role
 } from '../shared/types'
 import { Character } from './Character'
 import { useDream } from './store'
@@ -15,16 +15,21 @@ const NAMES = {
   build: { slim: 'Ốm', medium: 'Bình thường', stocky: 'Mập' },
   bust: { small: 'Nhỏ', medium: 'Vừa', large: 'Đầy đặn' },
   hair: {
-    'ivy-league': 'Ivy League', 'side-part': 'Side part', comma: 'Mái phẩy', 'middle-part': 'Rẽ ngôi giữa', 'textured-crop': 'Textured crop', buzz: 'Đầu đinh', 'two-block': 'Two block', undercut: 'Undercut', mullet: 'Mullet', curly: 'Uốn xoăn', messy: 'Ngắn rối', quiff: 'Vuốt dựng', bald: 'Đầu trọc',
-    layer: 'Layer mái bay', curtain: 'Mái thưa', 'half-up': 'Buộc nửa đầu', braid: 'Tết lệch', 'twin-buns': 'Búi hai bên', hime: 'Hime', wolf: 'Wolf cut', 'wavy': 'Uốn sóng', long: 'Dài rẽ ngôi', bob: 'Bob', pixie: 'Pixie', 'ponytail': 'Đuôi ngựa', 'pigtails': 'Hai bím', bun: 'Búi cao'
+    'side-part': 'Side part', 'middle-part': 'Rẽ giữa', 'textured-crop': 'Textured crop', 'ivy-league': 'Ivy League', fluffy: 'Xù bông', messy: 'Rối bù', 'wolf-cut': 'Wolf cut', mullet: 'Mullet',
+    'emo-fringe': 'Mái che mắt', spiky: 'Dựng nhọn', 'crew-cut': 'Cắt cua', 'slick-back': 'Vuốt ngược', 'long-straight': 'Dài buông', 'low-tail': 'Buộc thấp',
+    long: 'Suông dài', hime: 'Hime', curtain: 'Mái thưa', 'side-swept': 'Rẽ lệch', wavy: 'Uốn nhẹ', 'curly-long': 'Xoăn dài', bob: 'Bob', 'wavy-bob': 'Bob uốn', layer: 'Layer',
+    ponytail: 'Đuôi ngựa', pigtails: 'Hai đuôi', braid: 'Tết lệch', bun: 'Búi cao', 'half-up': 'Buộc nửa đầu', 'ancient-bun': 'Búi cổ trang'
   },
   top: {
     'tshirt': 'Cơ bản', 'shirt': 'Sơ mi', jacket: 'Áo khoác', hoodie: 'Hoodie', hiphop: 'Hiphop', 'korean': 'Hàn Quốc', vest: 'Vest lịch lãm', 'sporty': 'Thể thao',
     dress: 'Váy liền', 'scoop-dress': 'Đầm cổ khoét', bodycon: 'Đầm bó body', nightgown: 'Đồ ngủ', 'tank-set': 'Đồ ngủ', 'deep-v-set': 'Đồ ở nhà', 'gala-gown': 'Đầm dạ hội', 'skirt': 'Chân váy', cardigan: 'Nữ tính', croptop: 'Croptop', 'cloak': 'Áo choàng'
   },
-  eyeShape: { round: 'Tròn', 'almond': 'Hạnh nhân', 'monolid': 'Một mí', upturned: 'Xếch', droopy: 'Cụp hiền' },
-  nose: { small: 'Nhỏ', high: 'Cao', round: 'Tròn' },
-  mouth: { small: 'Nhỏ', wide: 'Cười rộng', full: 'Môi dày', cat: 'Môi mèo' },
+  eyeShape: { round: 'Tròn', 'almond': 'Hạnh nhân', 'monolid': 'Một mí', upturned: 'Xếch', droopy: 'Cụp hiền', sparkle: 'Long lanh', sharp: 'Sắc lạnh', sleepy: 'Lim dim', cat: 'Mắt mèo', dot: 'Hạt đậu' },
+  brows: { soft: 'Mềm', arched: 'Cong', straight: 'Ngang', thick: 'Rậm', thin: 'Mảnh', dot: 'Chấm' },
+  nose: { small: 'Nhỏ', high: 'Cao', round: 'Tròn', button: 'Nút', anime: 'Anime', pointed: 'Thon nhọn' },
+  mouth: { small: 'Nhỏ', wide: 'Cười rộng', full: 'Môi dày', cat: 'Môi mèo', heart: 'Trái tim', smirk: 'Nhếch mép', fang: 'Răng khểnh', pout: 'Chu môi', open: 'Cười tươi' },
+  chin: { soft: 'Theo dáng', v: 'V-line', round: 'Bầu bĩnh', square: 'Vuông' },
+  ears: { round: 'Thường', small: 'Nhỏ', big: 'To', pointed: 'Tiên' },
   beard: { none: 'Không', 'stubble': 'Lún phún', mustache: 'Ria mép', goatee: 'Râu dê', 'chinstrap': 'Quai nón', long: 'Râu dài' },
   glasses: { none: 'Không', 'rounded': 'Bo góc', round: 'Tròn', square: 'Vuông', 'cat-eye': 'Mắt mèo', sunglasses: 'Kính râm' }
 } as const
@@ -51,7 +56,7 @@ function withPatch(look: Look, patch: Partial<Look>): Look {
 const BODY = '-70 -235 140 245'
 const CROP: Record<keyof typeof NAMES, string> = {
   gender: BODY, height: BODY, build: BODY, top: BODY, bust: '-40 -112 80 58',
-  hair: '-55 -208 110 125', eyeShape: '-36 -162 72 50', nose: '-18 -142 36 30', mouth: '-19 -128 38 28', beard: '-40 -145 80 72', glasses: '-46 -164 92 60'
+  hair: '-64 -230 128 150', eyeShape: '-36 -162 72 50', brows: '-34 -166 68 32', chin: '-46 -160 92 66', ears: '-50 -170 100 60', nose: '-18 -142 36 30', mouth: '-19 -128 38 28', beard: '-40 -145 80 72', glasses: '-46 -164 92 60'
 }
 
 /** Each choice is a small picture of the very character being edited, to see before clicking. */
@@ -139,8 +144,11 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
                   </label>
                 )}
                 <Choice title="Mắt" field="eyeShape" options={EYE_SHAPES} look={look} change={change} />
+                <Choice title="Lông mày" field="brows" options={BROW_STYLES} look={look} change={change} />
                 <Choice title="Mũi" field="nose" options={NOSES} look={look} change={change} />
                 <Choice title="Miệng" field="mouth" options={LIPS} look={look} change={change} />
+                <Choice title="Cằm" field="chin" options={CHINS} look={look} change={change} />
+                <Choice title="Tai" field="ears" options={EARS} look={look} change={change} />
                 {look.gender === 'male' && <Choice title="Râu" field="beard" options={BEARDS} look={look} change={change} />}
               </>
             )}

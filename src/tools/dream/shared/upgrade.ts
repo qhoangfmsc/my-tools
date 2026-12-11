@@ -1,6 +1,6 @@
 /**
  * Upgrades stored dreams and settings written when the character options, poses, sounds and layouts still had
- * accent-less Vietnamese names. Every old name maps to an English one; a name that is already English passes through,
+ * accent-less Vietnamese names, and looks using hairstyles since retired. Every old name maps to a current one; a current name passes through,
  * so running it again changes nothing. This file is the only place that may still contain the old names.
  */
 type Raw = Record<string, unknown>
@@ -11,7 +11,13 @@ export const LEGACY = {
   gender: { nam: 'male', nu: 'female' },
   height: { thap: 'short', vua: 'medium', cao: 'tall' },
   build: { manh: 'slim', vua: 'medium', dam: 'stocky' },
-  hair: { xoan: 'curly', ngan: 'messy', dung: 'quiff', troc: 'bald', 'uon-song': 'wavy', dai: 'long', 'duoi-ngua': 'ponytail', 'hai-bim': 'pigtails', bui: 'bun' },
+  hair: {
+    xoan: 'fluffy', ngan: 'messy', dung: 'slick-back', troc: 'crew-cut', 'uon-song': 'wavy', dai: 'long', 'duoi-ngua': 'ponytail', 'hai-bim': 'pigtails', bui: 'bun',
+    // Retired male styles, each moved to the closest style still drawn.
+    curly: 'fluffy', undercut: 'textured-crop', quiff: 'slick-back', pompadour: 'slick-back', buzz: 'crew-cut', bald: 'crew-cut',
+    comma: 'side-part', 'two-block': 'textured-crop', shaggy: 'messy', 'center-fringe': 'wolf-cut', mushroom: 'ivy-league',
+    wolf: 'layer', pixie: 'bob', 'twin-buns': 'bun', 'ancient-flow': 'ancient-bun'
+  },
   top: { 'ao-thun': 'tshirt', 'so-mi': 'shirt', khoac: 'jacket', 'han-quoc': 'korean', 'the-thao': 'sporty', vay: 'dress', 'chan-vay': 'skirt', 'ao-choang': 'cloak', 'plunge-set': 'nightgown' },
   eyeShape: { tron: 'round', 'hanh-nhan': 'almond', 'mot-mi': 'monolid', xech: 'upturned', cup: 'droopy' },
   nose: { nho: 'small', cao: 'high', tron: 'round' },
