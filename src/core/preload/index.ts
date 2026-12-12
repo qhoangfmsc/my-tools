@@ -21,8 +21,10 @@ const core: CoreApi = {
     shortcuts: () => call('core:settings:shortcuts')
   },
   diagnostics: { run: () => call('core:diagnostics:run') },
+  claude: { locate: () => call('core:claude:locate'), login: () => call('core:claude:login'), dismiss: () => call('core:claude:dismiss') },
   storage: { size: () => call('core:storage:size'), tools: () => call('core:storage:tools') },
   update: { check: () => call('core:update:check'), install: (rebuild) => call('core:update:install', rebuild) },
+  mode: { get: () => call('core:mode:get'), switchTo: (mode) => call('core:mode:switch', mode) },
   system: { usage: () => call('core:system:usage') },
   window: { hide: () => call('core:window:hide'), fit: (size) => call('core:window:fit', size), sidePanel: (open) => call('core:window:side-panel', open) },
   permissions: { openSettings: (pane) => call('core:permissions:open', pane), askMicrophone: () => call('core:permissions:microphone'), testNotification: () => call('core:notifications:test') },

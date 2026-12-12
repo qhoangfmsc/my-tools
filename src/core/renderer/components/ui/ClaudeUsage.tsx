@@ -19,7 +19,9 @@ export function ClaudeUsage({ load, version = 0 }: { load: () => Promise<UsageWi
           <RefreshCw size={12} className={state === 'loading' ? 'animate-spin' : ''} />
         </button>
       </div>
-      {state === 'failed' && <p>Chưa đọc được mức đã dùng.</p>}
+      {state === 'failed' && (
+        <p>Chưa đọc được mức đã dùng. <button type="button" className="cursor-pointer font-semibold text-brand underline" onClick={refresh}>Thử lại</button></p>
+      )}
       {windows.map((w) => (
         <div key={w.label}>
           <div className="flex justify-between gap-2"><span>{w.label}</span><span>đã dùng {w.percent}%</span></div>

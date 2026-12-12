@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseUsage } from '../src/core/shared/claude-usage'
 import { burstOut, faceBox, placeBubbles } from '../src/tools/dream/shared/bubbles'
@@ -8,6 +9,7 @@ import { applyRange, markersOf, segments } from '../src/tools/dream/shared/range
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs, soundsOf } from '../src/tools/dream/shared/sound'
 import { marksOf } from '../src/tools/dream/renderer/marks'
 import { cleanSvg } from '../src/tools/dream/shared/svg'
+import { parseInvent, parseSplit, promptForInvent, promptForSplit } from '../src/tools/dream/shared/plot'
 import { LEGACY, upgradeDreamData, upgradeSettings } from '../src/tools/dream/shared/upgrade'
 import { ACTS, BEARDS, BLUSHES, BUBBLES, BUILDS, DEFAULT_LOOK, EFFECTS, EXTRAS, EYE_SHAPES, FACES, GENDERS, GLASSES, HAIRS, HEIGHTS, LIPS, MOODS, MOVES, NOSES, POSES, SOUNDS, TOPS, type Settings } from '../src/tools/dream/shared/types'
 
@@ -305,5 +307,54 @@ describe('upgrading stored data from the accent-less Vietnamese names', () => {
     expect(settings.me).toMatchObject({ gender: 'male', height: 'tall', glasses: 'sunglasses' })
     expect(settings.others[0]).toMatchObject({ id: 'role-1', look: { gender: 'female', build: 'slim' } })
     expect(upgradeSettings(undefined)).toBeUndefined()
+  })
+})
+
+describe('plot split', () => {
+  const mine = library({ me: DEFAULT_LOOK, others: [{ id: 'role-wife', name: 'Vợ', look: DEFAULT_LOOK }] })
+  it('keeps parts in order and drops unknown tags', () => {
+    const reply = JSON.stringify({ title: 'Biển đêm', parts: [{ text: ' Phần một ', who: ['me', 'role-ghost'] }, { text: 'Phần hai', who: ['role-wife'] }] })
+    expect(parseSplit(reply, mine)).toEqual({ title: 'Biển đêm', parts: [{ text: 'Phần một', who: ['me'] }, { text: 'Phần hai', who: ['role-wife'] }] })
+  })
+  it('rejects a reply with no parts', () => {
+    expect(() => parseSplit('{"title": "x", "parts": []}', mine)).toThrow()
+  })
+  it('sends the plot and the created characters', () => {
+    const data = JSON.parse(promptForSplit({ id: 'x', title: 'Giấc mơ', pinned: false, parts: [], cast: [], plot: 'Tôi bay', createdAt: '' }, mine))
+    expect(data.plot).toBe('Tôi bay')
+    expect(data.people.map((p: { id: string }) => p.id)).toEqual(['me', 'role-wife'])
+  })
+})
+
+describe('reading a reply', () => {
+  it('repairs raw line breaks inside strings and trailing commas', () => {
+    const reply = '{"title":"T","cast":[],"pages":[{"layout":"one","panels":[{"back":"<g>\n\t</g>","caption":"c",},],},],}'
+    expect(parseStory(reply).pages[0]!.panels[0]).toMatchObject({ back: '<g>\n\t</g>', caption: 'c' })
+  })
+  it('keeps the story when Claude draws more pages than asked', () => {
+    const page = '{"layout":"one","panels":[{"caption":"c"}]}'
+    expect(parseStory(`{"title":"T","cast":[],"pages":[${Array(6).fill(page).join(',')}]}`).pages).toHaveLength(6)
+  })
+})
+
+describe('plot invent', () => {
+  it('reads the written plot and title', () => {
+    expect(parseInvent('Here: {"title": " Cá voi ", "plot": " Tôi bay. "}')).toEqual({ title: 'Cá voi', plot: 'Tôi bay.' })
+  })
+  it('rejects an empty plot', () => {
+    expect(() => parseInvent('{"title": "x", "plot": ""}')).toThrow()
+  })
+  it('sends the current plot as the idea', () => {
+    const data = JSON.parse(promptForInvent({ id: 'x', title: 'Giấc mơ', pinned: false, parts: [], cast: [], plot: 'cá voi bay', createdAt: '' }, []))
+    expect(data.idea).toBe('cá voi bay')
+  })
+})
+
+describe('character performance rules (references/character.md)', () => {
+  const folder = 'src/tools/dream/renderer'
+  it('the drawing of a character uses no filter or mask, which cannot be cached as a layer', () => {
+    const parts = ['Character', 'Face', 'faceParts', 'Hair', 'Beard', 'Torso', 'Limbs', 'Costume', 'Fashion', 'Gown', 'Bust', 'Bottoms', 'Shoes', 'Physique', 'HairOrnaments', 'Props', 'Seasonal']
+    const used = parts.map((name) => `${folder}/${name}.tsx`).filter((file) => existsSync(file) && /<filter|filter=|<mask|mask=|blur\(|feGaussian/.test(readFileSync(file, 'utf8')))
+    expect(used).toEqual([])
   })
 })

@@ -17,6 +17,9 @@ import { ShortcutManager } from './shortcuts'
 import { storageSize, toolStorage } from './storage'
 import { ToolHost } from './tools/host'
 import type { BackgroundContext } from './tools/types'
+import { createClaudeSetup } from './ai/claude-setup'
+import { recovery } from './ai/recovery'
+import { modeStatus, switchMode } from './update/mode'
 import { Updater } from './update/updater'
 import { readUsage } from './usage'
 import { EdgeTab } from './windows/edge-tab'
@@ -31,6 +34,10 @@ const SPLASH_MS = 4000
 // The internal name decides the data folder: keep it even if the display name changes.
 app.setName('my-tools')
 if (process.env.APP_USER_DATA) app.setPath('userData', process.env.APP_USER_DATA)
+
+// A failure that slipped out of a background job (a Claude process, a socket) is logged; it must not pop up a crash dialog or stop the app.
+process.on('uncaughtException', (error) => console.error('Uncaught exception', error))
+process.on('unhandledRejection', (reason) => console.error('Unhandled rejection', reason))
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else void run()
@@ -112,7 +119,7 @@ async function run() {
   }
 
   ipc.handle('core:tools:open', [toolId], (id) => {
-    if (lock.isLocked(id)) throw new Error('App này đang khoá')
+    if (lock.isLocked(id)) throw new Error('App này đang khoá, hãy mở khoá trước')
     return host.open(id)
   })
   ipc.handle('core:tools:activity', [], () => host.activity)
@@ -124,12 +131,22 @@ async function run() {
   })
   ipc.handle('core:settings:shortcuts', [], () => shortcuts.status)
   ipc.handle('core:diagnostics:run', [], () => coreDiagnostics())
+  const claudeSetup = createClaudeSetup(window)
+  recovery.attach((need) => emit({ type: 'claude-help', need }))
+  ipc.handle('core:claude:locate', [], () => claudeSetup.locate())
+  ipc.handle('core:claude:login', [], () => claudeSetup.login())
+  ipc.handle('core:claude:dismiss', [], () => claudeSetup.dismiss())
   ipc.handle('core:storage:size', [], () => storageSize())
   ipc.handle('core:storage:tools', [], () => toolStorage(mainTools.map((tool) => tool.info)))
   ipc.handle('core:update:check', [], () => updater.check())
   ipc.handle('core:update:install', [z.boolean().optional()], (rebuild) => {
     if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi cập nhật')
     updater.install(rebuild)
+  })
+  ipc.handle('core:mode:get', [], () => modeStatus())
+  ipc.handle('core:mode:switch', [z.enum(['user', 'dev'])], (mode) => {
+    if (host.busiest !== 'idle') throw new Error('Có mini app đang chạy, hãy dừng trước khi chuyển chế độ')
+    switchMode(mode)
   })
   ipc.handle('core:system:usage', [], () => readUsage())
   ipc.handle('core:window:hide', [], () => main.hide())

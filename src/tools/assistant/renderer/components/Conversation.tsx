@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useNotices } from '../../../../core/renderer/notice/notices'
 import { rendererTools } from '../../../renderer'
 import mark from '../assets/mark.svg'
+import { ChangeSummary } from './ChangeSummary'
 import { MessageView } from './MessageView'
 import { PermissionCard } from './PermissionCard'
 import { TaskPanel } from './TaskPanel'
@@ -97,6 +98,7 @@ export function Conversation() {
       </div>
     </ChatScroll>
     <TaskPanel messages={list} busy={busy} />
+    <ChangeSummary messages={list} />
     </>
   )
 }

@@ -1,4 +1,5 @@
 import type { Folder, Places } from './arrange'
+import type { ClaudeNeed } from './claude-recovery'
 import type { LockState } from './lock'
 
 /** window: the normal app window; overlay: a small always-on-top frame, which becomes a screen-edge tab when hidden. */
@@ -93,6 +94,15 @@ export interface UpdateStatus {
   error: string | null
 }
 
+/** user: the installed app. dev: the source running live from the project folder, which reloads itself on every edit. */
+export type RunMode = 'user' | 'dev'
+
+export interface ModeStatus {
+  mode: RunMode
+  /** The other mode can be opened from here (dev needs the project folder with its dependencies; user needs the installed app). */
+  canSwitch: boolean
+}
+
 export type CoreEvent =
   | { type: 'lock'; state: LockState }
   | { type: 'update'; status: UpdateStatus }
@@ -105,3 +115,5 @@ export type CoreEvent =
   | { type: 'chime' }
   /** The main window was just hidden or shown, so the UI can pause animations when nobody sees them. */
   | { type: 'window'; shown: boolean }
+  /** The Claude CLI is missing or signed out and a job is waiting for the user's fix; null when nothing waits any more. */
+  | { type: 'claude-help'; need: ClaudeNeed | null }

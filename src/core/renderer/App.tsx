@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { core } from './api'
 import { Flight } from './components/Flight'
+import { ClaudeHelp } from './components/ClaudeHelp'
 import { ErrorToast } from './components/ErrorToast'
 import { NoticeStack } from './notice/NoticeStack'
+import { ScreenGuard } from './components/ScreenGuard'
 import { ToolScreen } from './components/LockGate'
 import { panelTools, SidePanel } from './components/SidePanel'
 import { isLocked } from '../shared/lock'
@@ -12,7 +14,7 @@ import { CoreSettingsView } from './views/CoreSettings'
 import { Home } from './views/Home'
 
 export function App() {
-  const { screen, errors, dismiss, init, opening, places } = useCore()
+  const { screen, errors, dismiss, init, opening, places, claudeNeed } = useCore()
   const destination = rendererTools.find((t) => t.info.id === opening)
   const wide = useCore((s) => s.settings.windowMode === 'window')
   // The panel hides while its own tool is on screen (the tool's screen already shows the same thing) and comes back on leaving.
@@ -52,16 +54,19 @@ export function App() {
   return (
     <div className="app-frame">
     <main className={`phone min-w-0 ${frozen ? 'shrink-0' : 'flex-1'} ${wide ? 'wide' : ''}`} style={frozen ? { width: frozen } : undefined}>
-      {screen.name === 'tool' ? <ToolScreen key={screen.id} id={screen.id} /> : screen.name === 'settings' ? <CoreSettingsView /> : <Home />}
+      <ScreenGuard key={screen.name === 'tool' ? screen.id : screen.name} label={screen.name === 'tool' ? screen.id : screen.name} home={screen.name !== 'home'}>
+        {screen.name === 'tool' ? <ToolScreen id={screen.id} /> : screen.name === 'settings' ? <CoreSettingsView /> : <Home />}
+      </ScreenGuard>
       {opening && <Flight name={destination?.info.name ?? 'app'} place={places[opening]} icon={destination?.icon} />}
       <NoticeStack className="absolute top-16 right-3 w-[300px] max-w-[calc(100%-1.5rem)]" />
-      {errors.length > 0 && (
+      {(errors.length > 0 || claudeNeed) && (
         <div className="absolute inset-x-3 top-14 z-40 space-y-1.5">
+          {claudeNeed && <ClaudeHelp need={claudeNeed} />}
           {errors.map((error, i) => <ErrorToast key={error} message={error} onClose={() => dismiss(i)} />)}
         </div>
       )}
     </main>
-    {panel && <SidePanel id={panel} />}
+    {panel && <ScreenGuard key={panel} label={`panel ${panel}`}><SidePanel id={panel} /></ScreenGuard>}
     </div>
   )
 }

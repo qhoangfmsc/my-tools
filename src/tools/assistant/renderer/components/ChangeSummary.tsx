@@ -1,4 +1,4 @@
-import { ChevronRight, FilePen, FilePlus } from 'lucide-react'
+import { ChevronDown, ChevronRight, FilePen, FilePlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { diffStats } from '../../shared/diff'
 import { baseName } from '../../shared/rules'
@@ -15,13 +15,21 @@ interface FileChange {
   created: boolean
 }
 
-/** The files a reply changed (successful edits only), one entry per file with its edits gathered. */
-function filesOf(message: Message): FileChange[] {
+/** Counting lines is repeated for every streamed character otherwise, so it is kept per stored change. */
+const counted = new WeakMap<Change, ReturnType<typeof diffStats>>()
+const statsOf = (change: Change) => {
+  let stats = counted.get(change)
+  if (!stats) counted.set(change, (stats = diffStats(change)))
+  return stats
+}
+
+/** The files this chat changed (successful edits only), one entry per file with its edits gathered. */
+function filesOf(messages: Message[]): FileChange[] {
   const files = new Map<string, FileChange>()
-  for (const block of message.blocks) {
+  for (const block of messages.flatMap((m) => m.blocks)) {
     if (block.type !== 'tool' || block.status !== 'done' || !block.change) continue
     const { path, edits } = block.change
-    const stats = diffStats(block.change)
+    const stats = statsOf(block.change)
     const file = files.get(path)
     if (file) {
       file.change = { path, edits: [...file.change.edits, ...edits] }
@@ -58,21 +66,26 @@ function FileRow({ file }: { file: FileChange }) {
   )
 }
 
-/** Under a finished reply: the files Claude changed, with lines added and removed in all; each opens to its diff. */
-export function ChangeSummary({ message }: { message: Message }) {
-  const files = useMemo(() => filesOf(message), [message])
-  if (message.status === 'streaming' || !files.length) return null
+/**
+ * Stuck above the message box as in code editors, not inside the conversation: the files Claude changed in this chat, with lines
+ * added and removed in all. The header folds the list; each file opens to its diff.
+ */
+export function ChangeSummary({ messages }: { messages: Message[] }) {
+  const [open, setOpen] = useState(false)
+  const files = useMemo(() => filesOf(messages), [messages])
+  if (!files.length) return null
   const added = files.reduce((n, f) => n + f.added, 0)
   const removed = files.reduce((n, f) => n + f.removed, 0)
   return (
-    <div className="rounded-xl border border-black/[0.07] bg-mist/60 text-[13px]">
-      <p className="flex items-center gap-2 border-b border-black/[0.06] px-2.5 py-1.5 font-medium">
+    <div className="mx-2 mb-1.5 shrink-0 rounded-2xl border border-black/[0.07] bg-white/80 text-[12.5px]">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+        className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left font-medium text-neutral-600">
+        <FilePen size={14} className="text-brand" />
         <span className="flex-1">Đã sửa {files.length} file</span>
-        <span className="font-mono text-[11px] font-normal">
-          <span className="text-leaf">+{added}</span> <span className="text-rose-600">−{removed}</span>
-        </span>
-      </p>
-      <ul>{files.map((file) => <FileRow key={file.path} file={file} />)}</ul>
+        <span className="font-mono text-[11px] font-normal"><span className="text-leaf">+{added}</span> <span className="text-rose-600">−{removed}</span></span>
+        <ChevronDown size={14} className={`text-neutral-400 transition ${open ? '' : '-rotate-90'}`} />
+      </button>
+      {open && <ul className="scroll max-h-64 overflow-y-auto border-t border-black/[0.06]">{files.map((file) => <FileRow key={file.path} file={file} />)}</ul>}
     </div>
   )
 }

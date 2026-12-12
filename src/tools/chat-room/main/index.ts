@@ -19,6 +19,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   ipc.handle('host:name', [name], (value) => lan.setHostName(value))
   ipc.handle('room:rename', [roomId, name], (id, value) => lan.renameRoom(id, value))
   ipc.handle('room:history', [roomId], (id) => lan.history(id))
+  ipc.handle('room:clear', [roomId], (id) => lan.clearHistory(id))
   ipc.handle('room:say', [roomId, text], (id, value) => lan.say(id, value))
   ipc.handle('member:kick', [roomId, memberId], (id, member) => lan.kick(id, member))
   ipc.handle('member:block', [memberId], (member) => lan.block(member))

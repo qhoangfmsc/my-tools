@@ -9,6 +9,8 @@ export interface ChatRoomApi {
   renameRoom(roomId: string, name: string): Promise<void>
   history(roomId: string): Promise<LanMessage[]>
   say(roomId: string, text: string): Promise<void>
+  /** Deletes every message of the room, for the guests too. */
+  clearHistory(roomId: string): Promise<void>
   /** Kick out of the room, can rejoin. */
   kick(roomId: string, memberId: string): Promise<void>
   /** Block the device outright. */

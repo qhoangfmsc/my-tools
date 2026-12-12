@@ -79,7 +79,7 @@ export class WhisperServer implements SpeechToTextProvider {
       await new Promise((r) => setTimeout(r, 300))
     }
     child.kill()
-    throw new Error('whisper-server khởi động quá lâu')
+    throw new Error('whisper-server khởi động quá lâu, hãy thử lại')
   }
 
   async transcribe(samples: Float32Array, language: string): Promise<Transcription> {
@@ -90,7 +90,7 @@ export class WhisperServer implements SpeechToTextProvider {
     form.append('language', language)
     form.append('temperature', '0')
     const res = await fetch(`${url}/inference`, { method: 'POST', body: form, signal: AbortSignal.timeout(60_000) })
-    if (!res.ok) throw new Error(`Whisper lỗi HTTP ${res.status}`)
+    if (!res.ok) throw new Error(`Whisper lỗi HTTP ${res.status}, hãy thử lại`)
     const json = (await res.json()) as { text?: string; language?: string; detected_language?: string; error?: string }
     if (json.error) throw new Error(`Whisper: ${json.error}`)
     return {

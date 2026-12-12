@@ -44,6 +44,13 @@ const identifiers = (file: string): Set<string> => {
 /** An accepted cross-borrow: the Globe character of the Avatar app is reused by the English-learning app. */
 const BORROWED = ['avatar/renderer/Globe', 'avatar/shared/types']
 
+describe('no test buttons in the interface', () => {
+  it('mini apps only show resource numbers: no "try the measurement" button and no self-running benchmark (measuring is done outside the app, see the performance skill)', () => {
+    const found = sources.filter((file) => /Đo thử|Do thu|Benchmark|PoseBench/.test(read(file)))
+    expect(found).toEqual([])
+  })
+})
+
 describe('shared mini app conventions', () => {
   it('every app is fully registered', () => {
     for (const tool of tools) {
@@ -84,7 +91,7 @@ describe('shared mini app conventions', () => {
     const docs = walk('.claude/skills/mini-app').map(read).join('\n')
     const shared = [
       ...walk('src/core/renderer/components/ui'), ...walk('src/core/renderer/audio'), ...walk('src/core/main/speech'), ...walk('src/core/renderer/motion'),
-      'src/core/main/reminder.ts', 'src/core/main/usage.ts', 'src/core/shared/date.ts', 'src/core/shared/audio.ts', 'src/core/shared/wav.ts', 'src/core/shared/share-cards.ts'
+      'src/core/main/reminder.ts', 'src/core/main/usage.ts', 'src/core/main/ai/recovery.ts', 'src/core/main/ai/locate.ts', 'src/core/main/ai/claude-setup.ts', 'src/core/renderer/components/ClaudeHelp.tsx', 'src/core/shared/date.ts', 'src/core/shared/audio.ts', 'src/core/shared/wav.ts', 'src/core/shared/share-cards.ts'
     ].filter((file) => /\.tsx?$/.test(file))
     expect(shared.map((file) => file.split('/').at(-1)!).filter((name) => !docs.includes(name))).toEqual([])
   })
@@ -234,5 +241,43 @@ describe('shared mini app conventions', () => {
       expect(options[flag], flag).toBe(flag === 'allowUnreachableCode' ? false : true)
     }
   })
+
+
+describe('errors fix themselves or say what to do', () => {
+  /** A message that tells the user a next step: wait, retry, choose, open, install, type something else... */
+  const ACTION = /thử lại|hãy|vui lòng|bấm|chọn|mở |cài|đăng nhập|chạy|đợi|chờ|kiểm tra|bật|dừng|nhập|dán|thêm|xóa|xoá|dùng|cắm|tô đen|sau \$\{/i
+  const ACCENTED = /[ăâêôơưđàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i
+  /** Messages written before this rule that still only report a problem. Fix one and delete it from the list; the list never grows. */
+  const NO_ACTION_YET: string[] = JSON.parse(read('tests/error-actions-baseline.json'))
+
+  /** Every Vietnamese text thrown as `new Error('...')` in the app, as "file: text". */
+  const thrown = walk('src').filter((file) => /\.tsx?$/.test(file)).flatMap((file) => {
+    const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+    const found: string[] = []
+    const visit = (node: ts.Node) => {
+      const first = ts.isNewExpression(node) && node.expression.getText(source) === 'Error' ? node.arguments?.[0] : undefined
+      if (first && (ts.isStringLiteralLike(first) || ts.isTemplateExpression(first)) && ACCENTED.test(first.getText(source))) {
+        found.push(`${file}: ${first.getText(source).slice(1, -1)}`)
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(source)
+    return found
+  })
+
+  it('an error message the user reads must tell them what to do next (or be fixed by a button, see references/errors.md)', () => {
+    const bare = thrown.filter((message) => !ACTION.test(message.slice(message.indexOf(': ') + 2)) && !NO_ACTION_YET.includes(message))
+    expect(bare, 'add the next step to the message (e.g. "..., hãy thử lại"), or let core recover by itself').toEqual([])
+  })
+
+  it('the list of old messages only shrinks: a message that was fixed or removed must leave it', () => {
+    expect(NO_ACTION_YET.filter((message) => !thrown.includes(message) || ACTION.test(message.slice(message.indexOf(': ') + 2)))).toEqual([])
+  })
+
+  it('a missing or signed-out Claude CLI is never reported as a plain error: it goes through the shared recovery', () => {
+    const own = sources.filter((file) => /Error\([^)]*(Claude Code CLI|claude auth login)/.test(read(file)))
+    expect(own).toEqual([])
+  })
+})
 
 })

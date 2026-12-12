@@ -219,8 +219,14 @@ export interface Dream {
   cast: Role[]
   /** Music of the story's first segment; if empty it changes with the scene. */
   music?: string
+  /** The whole plot written in one go, which Claude can split into parts. */
+  plot?: string
+  /** Which editor the dream opens in: the parts one by one (default) or the whole plot. */
+  mode?: DreamMode
   createdAt: string
 }
+export const DREAM_MODES = ['parts', 'plot'] as const
+export type DreamMode = (typeof DREAM_MODES)[number]
 
 export interface Settings {
   me: Look
@@ -233,4 +239,4 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { me: DEFAULT_LOOK, others: [], model: 'sonnet', sound: true, files: [] }
 
-export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, art: 60_000, about: 200, redraw: 24, holdMin: 1, holdMax: 60 }
+export const LIMITS = { title: 120, text: 6000, parts: 40, images: 4, note: 200, imageChars: 2_000_000, fix: 500, characters: 30, name: 40, files: 40, fileBytes: 20 * 1024 * 1024, panelSounds: 4, description: 2000, art: 60_000, about: 200, redraw: 24, holdMin: 1, holdMax: 60, plot: 30_000 }

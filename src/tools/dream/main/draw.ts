@@ -1,19 +1,20 @@
 import { randomUUID } from 'node:crypto'
 import { CancelledError, ClaudeProvider } from '../../../core/main/ai/claude'
+import { sessionPercentNow } from '../../../core/main/ai/claude-usage'
 import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
-import { parsePortrait, PORTRAIT_SYSTEM, SYSTEM } from '../shared/story'
+import { BROKEN, parsePortrait, PORTRAIT_SYSTEM, SYSTEM } from '../shared/story'
 import type { Cost, Part, Portrait, Settings } from '../shared/types'
 import { images } from './repository'
 
-/** Makes a very short call with the small model just so the server reports current usage. */
-async function sessionPercentNow(): Promise<number | null> {
-  const ai = new ClaudeProvider(() => ({ binary: claudeBinary(), cwd: claudeWorkdir(), model: 'haiku', systemPrompt: 'Reply with exactly one word: ok', persist: false, timeoutMs: 30_000 }))
-  try {
-    return (await ai.send({ appSessionId: randomUUID(), claudeSessionId: null, prompt: 'ok', onDelta: () => {} })).sessionPercent
-  } catch {
-    return null
-  } finally {
-    ai.dispose()
+/** A reply that comes back malformed is usually a one-off slip, so ask once more before giving up. */
+async function withRetry<R, T>(ask: () => Promise<R>, parse: (reply: R) => T): Promise<{ reply: R; result: T }> {
+  for (let attempt = 1; ; attempt++) {
+    const reply = await ask()
+    try {
+      return { reply, result: parse(reply) }
+    } catch (error) {
+      if (attempt >= 2 || !(error instanceof Error) || error.message !== BROKEN) throw error
+    }
   }
 }
 
@@ -48,17 +49,25 @@ export function createArtist() {
         const attached = await Promise.all(part.images.map((i) => images.read(i.id)))
         let written = ''
         let seen = 0
-        const reply = await ask(SYSTEM, model, prompt, attached, (delta) => {
-          written += delta
-          const count = written.split('"back"').length - 1
-          if (count !== seen) onPanels((seen = count))
-        })
-        const result = parse(reply.text)
+        const run = () => {
+          written = ''
+          seen = 0
+          return ask(SYSTEM, model, prompt, attached, (delta) => {
+            written += delta
+            const count = written.split('"back"').length - 1
+            if (count !== seen) onPanels((seen = count))
+          })
+        }
+        const { reply, result } = await withRetry(run, (r) => parse(r.text))
         const before = reply.sessionPercent
         const after = await sessionPercentNow()
         const session = before === null || after === null ? null : Math.max(0, after - before)
         return { result, cost: { ...reply.usage, session } }
       })
+    },
+    /** Plain text work with no pictures attached (splitting the plot into parts). */
+    write<T>(system: string, prompt: string, parse: (text: string) => T, model: Settings['model']): Promise<T> {
+      return turn(async (ask) => (await withRetry(() => ask(system, model, prompt, []), (reply) => parse(reply.text))).result)
     },
     /** Draws a character from an image (`image` is a base64 JPEG). */
     portrait(image: string, note: string, model: Settings['model']): Promise<Portrait> {

@@ -1,5 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { CLAUDE_MISSING } from '../../shared/claude-recovery'
+import { withClaudeRecovery } from './recovery'
 
 export interface AIRequest {
   appSessionId: string
@@ -116,6 +118,8 @@ interface Live {
  */
 export class ClaudeProvider implements AIProvider {
   private live: Live | null = null
+  /** Requests waiting for the user to fix the CLI; cancelling stops them. */
+  private readonly waiting = new Set<AbortController>()
 
   constructor(private readonly config: () => ClaudeConfig) {}
 
@@ -128,15 +132,24 @@ export class ClaudeProvider implements AIProvider {
     }
   }
 
+  /** Fixes by itself what it can: a missing or signed-out CLI waits for the user's button, then the request runs again. */
   async send(request: AIRequest): Promise<AIResponse> {
+    const waiting = new AbortController()
+    this.waiting.add(waiting)
     try {
-      return await this.attempt(request, request.claudeSessionId)
-    } catch (error) {
-      if (request.claudeSessionId && /No conversation found/i.test((error as Error).message)) {
-        this.dispose()
-        return this.attempt(request, null)
-      }
-      throw error
+      return await withClaudeRecovery(async () => {
+        try {
+          return await this.attempt(request, request.claudeSessionId)
+        } catch (error) {
+          if (request.claudeSessionId && /No conversation found/i.test((error as Error).message)) {
+            this.dispose()
+            return this.attempt(request, null)
+          }
+          throw error
+        }
+      }, waiting.signal)
+    } finally {
+      this.waiting.delete(waiting)
     }
   }
 
@@ -144,7 +157,7 @@ export class ClaudeProvider implements AIProvider {
     const config = this.config()
     const { binary, cwd, systemPrompt, persist } = config
     const model = override ?? config.model
-    if (!binary) throw new Error('Không tìm thấy Claude Code CLI. Cài đặt rồi chạy: claude auth login')
+    if (!binary) throw new Error(CLAUDE_MISSING)
     const key = `${appSessionId}|${model}`
     const live = this.live
     if (live && !live.dead && live.key === key && (!claudeSessionId || live.sessionId === claudeSessionId)) return live
@@ -215,10 +228,10 @@ export class ClaudeProvider implements AIProvider {
   private attempt(request: AIRequest, resume: string | null): Promise<AIResponse> {
     const live = this.ensure(request.appSessionId, resume, request.model)
     if (live.dead) return Promise.reject(live.dead)
-    if (live.turn) return Promise.reject(new Error('Claude đang xử lý yêu cầu trước'))
+    if (live.turn) return Promise.reject(new Error('Claude đang xử lý yêu cầu trước, đợi xong rồi thử lại'))
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        reject(new Error('Claude phản hồi quá lâu (timeout)'))
+        reject(new Error('Claude phản hồi quá lâu, hãy thử lại'))
         this.dispose()
       }, this.config().timeoutMs ?? 120_000)
       live.turn = {
@@ -237,6 +250,7 @@ export class ClaudeProvider implements AIProvider {
   }
 
   cancel(): void {
+    for (const waiting of this.waiting) waiting.abort(new CancelledError())
     const turn = this.live?.turn
     if (!turn) return
     this.live!.turn = null

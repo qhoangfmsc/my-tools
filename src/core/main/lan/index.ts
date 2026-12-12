@@ -31,6 +31,8 @@ export interface Lan {
   stop(): Promise<LanStatus>
   say(roomId: string, text: string): Promise<void>
   history(roomId: string): Promise<LanMessage[]>
+  /** Deletes the whole conversation of a room, on every device. */
+  clearHistory(roomId: string): Promise<void>
   renameRoom(roomId: string, name: string): Promise<void>
   setHostName(name: string): Promise<LanStatus>
   kick(roomId: string, memberId: string): void
@@ -107,6 +109,7 @@ export function createLan(): LanHost {
     },
     say: (roomId, text) => hub.say(roomId, text),
     history: (roomId) => hub.history(roomId),
+    clearHistory: (roomId) => hub.clearHistory(roomId),
     renameRoom: (roomId, name) => hub.renameRoom(roomId, name),
     async setHostName(name) {
       await settings.update({ hostName: cleanName(name, DEFAULT_SETTINGS.hostName) })

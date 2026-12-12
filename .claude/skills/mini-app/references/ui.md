@@ -33,7 +33,7 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 | `Action.tsx` | nút cho việc chậm | `busy` thì xoay và khoá |
 | `Switch.tsx` | công tắc gạt Bật/Tắt, Có/Không | lớp mặc định `.switch`; `className` để đổi kiểu (mẫu: Vườn cây) |
 | `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; `width` để rộng hơn; khung cha `relative`; Esc xử lý ở `escape()` |
-| `UsagePanel.tsx` | xem app tốn CPU/GPU/RAM | xem `effects.md` |
+| `UsagePanel.tsx` | hiện số CPU/GPU/RAM đang dùng (chỉ xem, không có nút đo) | xem `effects.md` |
 | `AutoIcon.tsx` | icon bật/tắt chế độ tự động | |
 | `ClaudeUsage.tsx` | xem gói Claude đã dùng bao nhiêu | `load` gọi `claudeUsage()` ở `core/main/ai/claude-usage.ts` qua IPC; không tốn token |
 
@@ -54,6 +54,6 @@ trong cài đặt chung (`sidePanel`), mở lại app vẫn còn. Mở khung l�
 `useCore.getState().togglePanel(id)`; chia store với `Screen` để khung và màn app thấy cùng một dữ liệu. Mẫu: `tools/assistant/renderer/Panel.tsx`.
 
 ## Báo lỗi
-`reportError(error)` từ `core/renderer/store` (hiện toast chung). Không tự làm toast riêng.
+`reportError(error)` từ `core/renderer/store` (hiện toast chung). Không tự làm toast riêng. Lỗi phải đi kèm cách sửa: xem `errors.md`.
 
 `ListItem` có tuỳ chọn `thumb` để gắn ảnh nhỏ đứng đầu mục (ví dụ ảnh bìa giấc mơ).

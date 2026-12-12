@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { rendererTools } from '../../tools/renderer'
+import type { ClaudeNeed } from '../shared/claude-recovery'
 import { isLocked, NO_LOCK, type LockState } from '../shared/lock'
 import { DEFAULT_CORE_SETTINGS, SIDE_PANEL_WIDTH, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
 import { core } from './api'
@@ -23,6 +24,8 @@ interface State {
   /** What a clicked notification asked a tool to show (e.g. which chat room); `at` tells repeated clicks apart. */
   opened: { toolId: string; detail: string; at: number } | null
   errors: string[]
+  /** The Claude CLI needs the user's help (see `ClaudeHelp`); null when it does not. */
+  claudeNeed: ClaudeNeed | null
   /** While the side panel opens or closes: the page keeps this width (px) so it does not jump as the window resizes. */
   frozen: number | null
   /** The side panel is sliding out. */
@@ -78,6 +81,7 @@ export const useCore = create<State>((set, get) => ({
   opening: null,
   opened: null,
   errors: [],
+  claudeNeed: null,
   frozen: null,
   panelLeaving: false,
   panelArriving: false,
@@ -180,6 +184,7 @@ export const useCore = create<State>((set, get) => ({
     else if (event.type === 'lock') set({ lock: event.state })
     else if (event.type === 'open-tool') void get().openTool(event.toolId, event.detail)
     else if (event.type === 'chime') playChime()
+    else if (event.type === 'claude-help') set({ claudeNeed: event.need })
     else if (event.type === 'notice') {
       const { toolId, detail } = event
       useNotices.getState().push([{ title: event.title, body: event.body, tag: event.tag, open: () => void get().openTool(toolId, detail) }], event.chime)

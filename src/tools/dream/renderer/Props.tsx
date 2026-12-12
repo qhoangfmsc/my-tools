@@ -137,6 +137,7 @@ export function Vehicle({ act, color }: { act: Act; color: string }) {
         <path d="M-46 -48Q-30 -60 -6 -58L12 -64Q30 -70 40 -58L46 -48Q30 -42 16 -44H-36Q-44 -44 -46 -48Z" fill={color} {...line} />
         <path d="M-40 -50Q-24 -56 -4 -55" fill="none" stroke={tint(color, 0.4)} strokeWidth={2} strokeLinecap="round" />
         <path d="M-44 -36H-74" stroke="#9aa1ad" strokeWidth={4} strokeLinecap="round" />
+        <path d="M10 -21H32" stroke={INK} strokeWidth={4} strokeLinecap="round" />
         <circle cx={44} cy={-72} r={4} fill="#ffe9a8" {...line} strokeWidth={1.4} />
         {wheel(-48, -30, 16)}
         {wheel(52, -30, 16)}

@@ -15,7 +15,6 @@ export const assistantBridge: AssistantApi = {
     setModel: (id, model) => invoke('chats:model', id, model),
     setFocus: (id, focus) => invoke('chats:focus', id, focus),
     remove: (id) => invoke('chats:remove', id),
-    toDesktop: (id) => invoke('chats:desktop', id),
     remote: (id, on) => invoke('chats:remote', id, on),
     trust: (id) => invoke('chats:trust', id),
     trustFolder: (id) => invoke('chats:trust-folder', id),

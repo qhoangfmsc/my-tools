@@ -6,31 +6,22 @@ import { api } from '../api'
 import mark from '../assets/mark.svg'
 import { useAssistant } from '../store'
 
-/**
- * One Claude button for Claude Desktop. Installed: moves the open chat there (or just opens Claude Desktop when there is no chat
- * to move yet, or Claude is still answering). Not installed: greyed out and not clickable.
- */
+/** The Claude button: just opens the Claude Desktop app. Not installed: greyed out and not clickable. */
 function ToDesktop() {
   const installed = useAssistant((s) => s.desktop)
-  const chat = useAssistant((s) => s.chats.find((c) => c.id === s.chatId))
-  const busy = useAssistant((s) => !!s.chatId && s.busy.includes(s.chatId))
-  const toDesktop = useAssistant((s) => s.toDesktop)
-  const movable = !!chat?.resumable && !busy && !chat.remote
-  const label = installed ? 'Chuyển sang Claude Desktop' : 'Chưa có Claude Desktop'
+  const label = installed ? 'Mở Claude Desktop' : 'Chưa có Claude Desktop'
   return (
-    <Tooltip side="bottom" align="right" tip={installed
-      ? { title: label, hint: movable ? 'Mở cuộc này trong Claude Desktop để làm tiếp ở đó' : 'Mở Claude Desktop' }
-      : { title: label }}>
+    <Tooltip side="bottom" align="right" tip={{ title: label }}>
       <button type="button" aria-label={label} disabled={!installed}
         className={`ib ib-mini ib-plain shadow-none ${installed ? '' : 'cursor-default opacity-45 grayscale'}`}
-        onClick={() => void (movable ? toDesktop() : api.desktop.open().catch(reportError))}>
+        onClick={() => void api.desktop.open().catch(reportError)}>
         <img src={mark} alt="" width={17} height={17} className="size-[17px]" />
       </button>
     </Tooltip>
   )
 }
 
-/** The top-bar buttons that take the open chat elsewhere: Claude Desktop, or Remote Control (claude.ai/code, phone). */
+/** The top-bar buttons: open Claude Desktop, or take the open chat to Remote Control (claude.ai/code, phone). */
 export function Handoff() {
   const chat = useAssistant((s) => s.chats.find((c) => c.id === s.chatId))
   const switching = useAssistant((s) => !!s.chatId && s.switching === s.chatId)

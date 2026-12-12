@@ -106,8 +106,8 @@ export interface LanStatus {
   shares: LanShareView[]
 }
 
-/** What the host needs to know right away: the list changed, or there is a new message. */
-export type LanHostEvent = { type: 'status'; status: LanStatus } | { type: 'message'; message: LanMessage }
+/** What the host needs to know right away: the list changed, there is a new message, or a room's history was wiped. */
+export type LanHostEvent = { type: 'status'; status: LanStatus } | { type: 'message'; message: LanMessage } | { type: 'cleared'; roomId: string }
 
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g
 

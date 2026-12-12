@@ -10,8 +10,6 @@ export interface AssistantApi {
     setModel(id: string, model: string): Promise<Chat>
     setFocus(id: string, focus: string): Promise<Chat>
     remove(id: string): Promise<void>
-    /** Opens this chat's conversation in Claude Desktop. */
-    toDesktop(id: string): Promise<void>
     /** Turns Remote Control on (continue on claude.ai/code or the phone) or off (back to the app). */
     remote(id: string, on: boolean): Promise<Chat>
     /** The folder this chat's Claude session runs in, and whether Claude Code trusts it (Remote Control needs that). */

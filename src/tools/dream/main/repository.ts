@@ -5,15 +5,15 @@ import { basename, join } from 'node:path'
 import { db } from '../../../core/main/database/client'
 import { formatStamp } from '../../../core/shared/text'
 import { upgradeDreamData } from '../shared/upgrade'
-import type { Dream, Part, Role } from '../shared/types'
+import type { Dream, DreamMode, Part, Role } from '../shared/types'
 
 const imageDir = () => join(app.getPath('userData'), 'dream-images')
 // basename: an id never leads outside the image folder.
 const imagePath = (id: string) => join(imageDir(), `${basename(id)}.jpg`)
 
 const toDream = (r: { id: string; title: string; pinned: boolean; data: string; createdAt: Date }): Dream => {
-  const data = upgradeDreamData(JSON.parse(r.data) as { parts: Part[]; cast: Role[]; music?: string; note?: string; cover?: string })
-  return { id: r.id, title: r.title, pinned: r.pinned, parts: data.parts, cast: data.cast, music: data.music, note: data.note, cover: data.cover, createdAt: r.createdAt.toISOString() }
+  const data = upgradeDreamData(JSON.parse(r.data) as { parts: Part[]; cast: Role[]; music?: string; note?: string; cover?: string; plot?: string; mode?: DreamMode })
+  return { id: r.id, title: r.title, pinned: r.pinned, parts: data.parts, cast: data.cast, music: data.music, note: data.note, cover: data.cover, plot: data.plot, mode: data.mode, createdAt: r.createdAt.toISOString() }
 }
 export const newPart = (): Part => ({ id: randomUUID(), text: '', images: [], pages: [], cost: null, stale: false })
 
@@ -32,7 +32,7 @@ export const dreams = {
   change: (id: string, edit: (dream: Dream) => void) => inTurn(async () => {
     const dream = await dreams.get(id)
     edit(dream)
-    return toDream(await db().dreamEntry.update({ where: { id }, data: { title: dream.title, pinned: dream.pinned, data: JSON.stringify({ parts: dream.parts, cast: dream.cast, music: dream.music, note: dream.note, cover: dream.cover }) } }))
+    return toDream(await db().dreamEntry.update({ where: { id }, data: { title: dream.title, pinned: dream.pinned, data: JSON.stringify({ parts: dream.parts, cast: dream.cast, music: dream.music, note: dream.note, cover: dream.cover, plot: dream.plot, mode: dream.mode }) } }))
   }),
   delete: (id: string) => inTurn(async () => {
     const dream = await dreams.get(id)

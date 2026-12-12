@@ -5,13 +5,14 @@ import { z } from 'zod'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { claudeBinary, projectDir } from '../../../core/main/env'
 import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
+import { CLAUDE_MISSING } from '../../../core/shared/claude-recovery'
 import { CLAUDE_MODELS, type ClaudeModel } from '../../../core/shared/models'
 import { assistant } from '../info'
 import { codePrompt, enabledTools, FOCUS, parseMcp, systemPrompt } from '../shared/rules'
 import { DEFAULT_SETTINGS, type AssistantEvent, type Chat, type Command, type Settings } from '../shared/types'
 import type { AgentConfig } from './agent'
 import { ChatService } from './chat'
-import { desktopApp, moveToDesktop, openDesktop, startRemote, stopRemote } from './desktop'
+import { desktopApp, openDesktop, startRemote, stopRemote } from './desktop'
 import { isTrusted, trustFolder } from './trust'
 import { chats, messages } from './repository'
 
@@ -69,7 +70,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   const emit = (event: AssistantEvent) => tool.emit(event)
   const binary = () => {
     const found = claudeBinary()
-    if (!found) throw new Error('Không tìm thấy Claude Code CLI. Cài đặt rồi chạy: claude auth login')
+    if (!found) throw new Error(CLAUDE_MISSING)
     return found
   }
   const agentConfig = (chosen: string, dirs: string[], focus: string): AgentConfig => {
@@ -158,10 +159,6 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     service.close(chatId)
     return { chat, sessionId: claudeSessionId, cwd: cwdOf(chat) }
   }
-  ipc.handle('chats:desktop', [id], async (chatId) => {
-    const { sessionId, cwd } = await handOff(chatId)
-    await moveToDesktop(binary(), cwd, sessionId)
-  })
   ipc.handle('chats:trust', [id], async (chatId) => {
     const folder = cwdOf((await chats.get(chatId)).chat)
     return { folder, trusted: isTrusted(folder) }

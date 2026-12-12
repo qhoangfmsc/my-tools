@@ -13,6 +13,7 @@ export const chatRoomBridge: ChatRoomApi = {
   renameRoom: (roomId, name) => invoke('room:rename', roomId, name),
   history: (roomId) => invoke('room:history', roomId),
   say: (roomId, text) => invoke('room:say', roomId, text),
+  clearHistory: (roomId) => invoke('room:clear', roomId),
   kick: (roomId, memberId) => invoke('member:kick', roomId, memberId),
   block: (memberId) => invoke('member:block', memberId),
   unblock: (memberId) => invoke('member:unblock', memberId),

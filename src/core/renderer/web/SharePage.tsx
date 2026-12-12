@@ -82,7 +82,7 @@ export function SharePage({ id, device, onLost }: { id: string; device: string; 
   const View = entry?.View
   const readFile = useCallback(async (fileId: string) => {
     const res = await fetch(`/api/share/${id}/file/${fileId}?device=${device}`)
-    if (!res.ok) throw new Error('Không tải được file')
+    if (!res.ok) throw new Error('Không tải được file, hãy thử lại')
     return new Uint8Array(await res.arrayBuffer())
   }, [id, device])
 

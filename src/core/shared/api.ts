@@ -1,7 +1,7 @@
 import type { LockOptions, LockState } from './lock'
 import type { PermissionPane } from './permissions'
 import type { Usage } from './usage'
-import type { Activity, CoreEvent, CoreSettings, Diagnostic, ShortcutStatus, StorageBreakdown, StorageSize, UpdateStatus } from './types'
+import type { Activity, CoreEvent, CoreSettings, Diagnostic, ModeStatus, RunMode, ShortcutStatus, StorageBreakdown, StorageSize, UpdateStatus } from './types'
 
 export interface CoreApi {
   tools: {
@@ -26,10 +26,24 @@ export interface CoreApi {
     shortcuts(): Promise<ShortcutStatus[]>
   }
   diagnostics: { run(): Promise<Diagnostic[]> }
+  /** The buttons of the card that appears when the Claude CLI is missing or signed out; the work that was waiting runs again by itself. */
+  claude: {
+    /** Opens a file picker for the `claude` file; false if the user closed it. */
+    locate(): Promise<boolean>
+    /** Runs `claude auth login` and resolves once signed in. */
+    login(): Promise<void>
+    /** Closes the card; the waiting work fails with its original error. */
+    dismiss(): Promise<void>
+  }
   storage: { size(): Promise<StorageSize>; tools(): Promise<StorageBreakdown> }
   update: {
     check(): Promise<UpdateStatus>
     install(rebuild?: boolean): Promise<void>
+  }
+  /** Which copy is running and a way to swap it for the other one (the app closes and the other opens). */
+  mode: {
+    get(): Promise<ModeStatus>
+    switchTo(mode: RunMode): Promise<void>
   }
   system: {
     /** Resources the app is using; see `UsagePanel`. */

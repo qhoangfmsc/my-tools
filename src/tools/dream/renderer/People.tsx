@@ -1,4 +1,4 @@
-import { Eye, Footprints, Glasses, Hand, ImagePlus, Layers, Palette, PersonStanding, Plus, Scissors, Shirt, Smile, Sparkles } from 'lucide-react'
+import { Eye, Footprints, Glasses, Hand, ImagePlus, Layers, Palette, PersonStanding, Plus, RotateCcw, Save, Scissors, Shirt, Smile, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { Switch } from '../../../core/renderer/components/ui/Switch'
@@ -142,10 +142,23 @@ function Outfit({ look, change }: { look: Look; change: (patch: Partial<Look>) =
 const SECTIONS = [['body', 'Dáng người', PersonStanding], ['style', 'Phong cách', Shirt], ['face', 'Gương mặt', Smile], ['color', 'Màu', Palette]] as const
 type SectionId = (typeof SECTIONS)[number][0]
 
-function Editor({ role, save, remove, section, setSection }: { role: Role; save: (role: Role) => void; remove?: () => void; section: SectionId; setSection: (id: SectionId) => void }) {
-  const [name, setName] = useState(role.name)
+/** Compares a draft with the saved character, ignoring outfit parts that older looks leave to defaults. */
+const sameRole = (a: Role, b: Role) => JSON.stringify({ ...a, look: filled(a.look) }) === JSON.stringify({ ...b, look: filled(b.look) })
+
+/**
+ * Changes stay in a draft until the save button is pressed; leaving the character (another character, another tab) drops the draft,
+ * so a wrong click or an unwanted surprise look never overwrites the saved one.
+ */
+function Editor({ role: saved, save, remove, section, setSection }: { role: Role; save: (role: Role) => void; remove?: () => void; section: SectionId; setSection: (id: SectionId) => void }) {
+  const [role, setRole] = useState(saved)
   const look = filled(role.look)
-  const change = (patch: Partial<Look>) => save({ ...role, look: withPatch(look, patch) })
+  const change = (patch: Partial<Look>) => setRole({ ...role, look: withPatch(look, patch) })
+  const dirty = !sameRole(role, saved)
+  const commit = () => {
+    const next = { ...role, name: role.name.trim() || saved.name }
+    setRole(next)
+    save(next)
+  }
   const colors = [...COLORS, ...(look.beard !== 'none' ? [['beardColor', 'Râu', Smile] as const] : []), ...(look.glasses !== 'none' ? [['glassesColor', 'Gọng kính', Glasses] as const] : [])]
   return (
     <div className="@container">
@@ -154,17 +167,24 @@ function Editor({ role, save, remove, section, setSection }: { role: Role; save:
           <Figure role={role} className="h-72 w-48 rounded-2xl bg-petal" />
           {role.id === ME ? <b>Tôi</b> : (
             <div className="flex items-center gap-2">
-              <input aria-label="Tên nhân vật" className="field w-36 !py-1 text-center" maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)}
-                onBlur={() => (name.trim() ? save({ ...role, name: name.trim() }) : setName(role.name))} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()} />
+              <input aria-label="Tên nhân vật" className="field w-36 !py-1 text-center" maxLength={LIMITS.name} value={role.name} onChange={(e) => setRole({ ...role, name: e.target.value })}
+                onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && dirty && commit()} />
               {remove && <Delete compact label="Xóa nhân vật" onConfirm={remove} />}
             </div>
           )}
           {!role.art && (
-            <button type="button" onClick={() => save({ ...role, look: surpriseLook(role.id === ME ? look.gender : undefined) })}
+            <button type="button" onClick={() => setRole({ ...role, look: surpriseLook(role.id === ME ? look.gender : undefined) })}
               className="flex cursor-pointer items-center gap-1.5 rounded-full border border-brand/30 bg-white px-3 py-1 text-[12px] font-medium text-brand hover:bg-blush">
               <Sparkles size={14} />Làm tôi bất ngờ
             </button>
           )}
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-soft" disabled={!dirty} title="Bỏ thay đổi, về hình đã lưu" onClick={() => setRole(saved)}>
+              <RotateCcw size={14} />Hoàn tác
+            </button>
+            <button type="button" className="btn" disabled={!dirty} onClick={commit}><Save size={14} />Lưu</button>
+          </div>
+          {dirty && <p className="w-48 text-center text-[11px] text-amber-700">Chưa lưu: rời nhân vật này là về hình đã lưu.</p>}
         </div>
         {role.art ? (
           <div className="min-w-0 flex-1 space-y-2 text-[12px]">

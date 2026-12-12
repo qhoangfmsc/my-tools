@@ -1,7 +1,9 @@
 import { Check, Pencil, Share2, Users, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppHeader } from '../../../core/renderer/components/AppHeader'
+import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { Switch } from '../../../core/renderer/components/ui/Switch'
+import { Tooltip } from '../../../core/renderer/components/ui/Tooltip'
 import { useCore } from '../../../core/renderer/store'
 import { chatRoom } from '../info'
 import { api } from './api'
@@ -76,8 +78,13 @@ export function Screen() {
           {room && <div className="flex min-w-0 items-center gap-1.5 text-neutral-500">Phòng: <EditableName value={room.name} label="Đổi tên phòng" className="font-semibold text-ink" onSave={(name) => void act(() => api.renameRoom(room.id, name))} /></div>}
           {room && (
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" className="btn btn-soft" onClick={() => setPopup('members')}><Users size={14} />Trong phòng ({room.members.length})</button>
-              <button type="button" className="btn" disabled={!room.url} title={room.url ? undefined : 'Máy đang không ở mạng này'} onClick={() => setPopup('share')}><Share2 size={14} />Chia sẻ phòng</button>
+              <Tooltip side="bottom" align="right" tip={{ title: `Trong phòng (${room.members.length})`, hint: 'Xem ai đang vào, mời ra hoặc chặn' }}>
+                <button type="button" aria-label={`Trong phòng (${room.members.length})`} className="btn btn-soft" onClick={() => setPopup('members')}><Users size={14} />{room.members.length}</button>
+              </Tooltip>
+              <Tooltip side="bottom" align="right" tip={{ title: 'Chia sẻ phòng', hint: room.url ? 'Gửi lời mời, link và mã QR' : 'Máy đang không ở mạng này' }}>
+                <button type="button" aria-label="Chia sẻ phòng" className="btn" disabled={!room.url} onClick={() => setPopup('share')}><Share2 size={14} /></button>
+              </Tooltip>
+              <Delete label="Xoá toàn bộ cuộc trò chuyện" onConfirm={() => void act(() => api.clearHistory(room.id))} />
             </div>
           )}
         </section>

@@ -30,7 +30,7 @@ function run(binary: string, args: string[], cwd: string, timeoutMs = 60_000): P
     let out = ''
     child.stdout.on('data', (d) => (out += d))
     child.stderr.on('data', (d) => (out += d))
-    const timer = setTimeout(() => (child.kill(), reject(new Error('Claude CLI phản hồi quá lâu'))), timeoutMs)
+    const timer = setTimeout(() => (child.kill(), reject(new Error('Claude CLI phản hồi quá lâu, hãy thử lại'))), timeoutMs)
     child.on('error', (error) => (clearTimeout(timer), reject(error)))
     child.on('close', (code) => {
       clearTimeout(timer)
@@ -46,12 +46,6 @@ function cliError(output: string): string {
   const text = output.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trim()
   if (/not trusted/i.test(text)) return `Claude Code chưa tin cậy thư mục này. Mở Terminal, chạy "claude" trong thư mục đó một lần và chọn tin cậy, rồi thử lại.\n${text}`
   return text.split('\n').slice(-3).join('\n')
-}
-
-/** Hands a saved conversation to Claude Desktop, which opens it and carries on. */
-export async function moveToDesktop(binary: string, cwd: string, sessionId: string): Promise<void> {
-  if (!desktopApp()) throw new Error('Chưa cài Claude Desktop')
-  await run(binary, ['--desktop', '--resume', sessionId], cwd)
 }
 
 /**

@@ -209,7 +209,7 @@ export class AgentSession {
   /** Sends one user message; resolves when Claude has finished the whole reply (tool calls included). */
   send(content: unknown, hooks: TurnHooks): Promise<TurnResult> {
     if (this.dead) return Promise.reject(this.dead)
-    if (this.turn) return Promise.reject(new Error('Claude đang trả lời tin trước'))
+    if (this.turn) return Promise.reject(new Error('Claude đang trả lời tin trước, đợi xong rồi gửi tiếp'))
     this.lastUsed = Date.now()
     return new Promise((resolve, reject) => {
       const turn: Turn = { resolve, reject, model: null, context: 0, said: false, fresh: true, asking: 0, timer: undefined, hooks: {

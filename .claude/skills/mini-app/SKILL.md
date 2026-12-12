@@ -9,7 +9,8 @@ description: Cách tạo và sửa mini app trong Our Globe cho đồng bộ c�
 1. **Dùng lại trước, viết mới sau.** Tra bảng dưới; có rồi thì dùng, thiếu chút thì thêm tuỳ chọn vào bản chung.
 2. Mini app chỉ nói chuyện với khung qua `ToolContext`, `BackgroundContext` và `core.*`. Không import mini app khác.
 3. Hai mini app cần cùng một thứ thì chuyển nó vào `src/core/`, rồi ghi vào bảng này.
-4. **Code luôn tiếng Anh** (chú thích, tên test, log, prompt gửi AI, mọi tên và giá trị lưu); **tiếng Việt chỉ là chữ hiển thị cho người dùng**. Quy ước đầy đủ: `references/conventions.md`.
+4. **Lỗi phải tự sửa**: tự làm lại trước, rồi nút làm đúng việc, rồi câu có bước tiếp theo (`references/errors.md`).
+5. **Code luôn tiếng Anh** (chú thích, tên test, log, prompt gửi AI, mọi tên và giá trị lưu); **tiếng Việt chỉ là chữ hiển thị cho người dùng**. Quy ước đầy đủ: `references/conventions.md`.
 
 ## Tạo app mới
 ```bash
@@ -25,9 +26,12 @@ Có ngay đủ khung (info, main, preload, store, màn hình, icon tạm) và đ
 | Thẻ thông báo trượt từ trên xuống (app và web), tiếng chuông, gộp "n tin nhắn mới" | `core/renderer/notice/`, `notify(…, { chime, tag, detail })` | `references/reminders.md`, mục "Thẻ thông báo trong app" |
 | Micro, ghi âm, chép lời, file WAV | `core/renderer/audio/`, `core/main/speech/` | `references/audio.md` |
 | Header, danh sách, nút xoá, popup, tooltip, nút chờ, cài đặt, báo lỗi, lớp CSS | `core/renderer/components/` | `references/ui.md` |
-| Chuyển cảnh, hiệu ứng, đo CPU/RAM | `Flight`, `UsagePanel` | `references/effects.md` |
+| Chuyển cảnh, hiệu ứng | `Flight` | `references/effects.md` |
+| App nặng, chậm, tốn CPU/GPU/RAM, cần tối ưu hoặc đo | skill `performance` (đo bên ngoài app, không đưa số liệu lên giao diện) | `.claude/skills/performance/SKILL.md` |
+| Lỗi: CLI Claude biến mất, hết đăng nhập, `/usage` hỏng; viết thông báo lỗi mới | `core/main/ai/recovery.ts`, `locate.ts`, `claude-setup.ts`, `ClaudeHelp.tsx` | `references/errors.md` |
 | Chat, chia sẻ cho điện thoại/iPad/máy khác trong cùng mạng | `ToolContext.lan` (`core/main/lan/`) | `references/lan.md` |
 | Thiệp chia sẻ (ảnh xem trước, lời nhắn "Tên app: …") | `core/shared/share-cards.ts` | `references/lan.md`, mục "Thiệp chia sẻ" |
+| Thêm hay sửa nhân vật, dáng, vẻ mặt, hình động trong Nhật ký giấc mơ (giữ nhẹ CPU/GPU/RAM) | `dream/renderer/Character.tsx`, `Poses.tsx`, `dream.css` | `references/character.md` |
 | Đặt tên, tầng import, cỡ file, đổi tên dữ liệu đã lưu, quy trình làm app mới | `tests/conventions.test.ts` | `references/conventions.md` |
 
 ## Trước khi báo xong

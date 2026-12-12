@@ -1,9 +1,16 @@
 import { create } from 'zustand'
 import { reportError } from '../../../core/renderer/store'
 import type { FrameRef } from '../shared/story'
-import { DEFAULT_SETTINGS, ME, type Dream, type Portrait, type Settings } from '../shared/types'
+import { DEFAULT_SETTINGS, ME, type Dream, type Part, type Portrait, type Settings } from '../shared/types'
 import { api } from './api'
 import { shrink } from './images'
+
+/** A part that "draw part by part" still has to draw. */
+export const undrawn = (part: Part) => !!part.text.trim() && !part.pages.length
+/** The `drawing.partId` used while Claude splits a plot into parts. */
+export const SPLITTING = 'plot'
+/** The `drawing.partId` used while Claude writes a plot. */
+export const INVENTING = 'invent'
 
 /** The frame range picked in the background music or colour popup; `was` is the old segment being edited. */
 export interface Draft { kind: 'music' | 'paper'; from: number; to: number; value: string; was?: { from: number; to: number } }
@@ -46,6 +53,14 @@ interface Store {
   change(work: () => Promise<Dream>): Promise<void>
   addImages(dreamId: string, partId: string, files: File[]): Promise<void>
   draw(dreamId: string, partId: string, fix?: string, frames?: FrameRef[]): Promise<boolean>
+  /** Drawing the undrawn parts one after another; `stopping`: stop once the part being drawn is done. */
+  batch: { dreamId: string; stopping: boolean } | null
+  drawAll(dreamId: string): Promise<void>
+  pauseAll(): void
+  /** Claude splits the dream's plot into parts. */
+  split(dreamId: string): Promise<void>
+  /** Claude writes the dream's plot; returns the new plot, or null if it failed or was stopped. */
+  invent(dreamId: string): Promise<string | null>
   cancel(): void
   saveSettings(patch: Partial<Settings>): Promise<void>
   /** Puts an audio file into the store; returns the reference "file:<id>", or null if it failed. */
@@ -92,7 +107,7 @@ export const useDream = create<Store>((set, get) => ({
     set({ portrait: null, person: id })
     await saveSettings({ others: [...settings.others, { id, name: name.trim() || `Nhân vật ${settings.others.length + 1}`, look: DEFAULT_SETTINGS.me, ...portrait.result }] })
   },
-  dreams: [], settings: DEFAULT_SETTINGS, dreamId: null, query: '', tab: 'dreams', reading: null, picking: null, viewing: null, drawing: null, usageVersion: 0,
+  dreams: [], settings: DEFAULT_SETTINGS, dreamId: null, query: '', tab: 'dreams', reading: null, picking: null, viewing: null, drawing: null, batch: null, usageVersion: 0,
   setPicking: (picking) => set({ picking }),
   setViewing: (viewing) => set({ viewing }),
   async init() {
@@ -147,6 +162,45 @@ export const useDream = create<Store>((set, get) => ({
       // If the user clicked stop themselves, no error is reported.
       if (!(error as Error).message.includes('Đã hủy')) reportError(error)
       return false
+    } finally {
+      set((s) => ({ drawing: null, usageVersion: s.usageVersion + 1 }))
+    }
+  },
+  async drawAll(dreamId) {
+    if (get().drawing || get().batch) return
+    set({ batch: { dreamId, stopping: false } })
+    try {
+      while (!get().batch?.stopping) {
+        const part = get().dreams.find((d) => d.id === dreamId)?.parts.find(undrawn)
+        if (!part || !(await get().draw(dreamId, part.id))) break
+      }
+    } finally {
+      set({ batch: null })
+    }
+  },
+  pauseAll: () => set((s) => ({ batch: s.batch && { ...s.batch, stopping: true } })),
+  async invent(dreamId) {
+    if (get().drawing) return null
+    set({ drawing: { partId: INVENTING, panels: 0 } })
+    try {
+      const next = await api.dreams.invent(dreamId)
+      set((s) => ({ dreams: s.dreams.map((d) => (d.id === next.id ? next : d)) }))
+      return next.plot ?? ''
+    } catch (error) {
+      if (!(error as Error).message.includes('Đã hủy')) reportError(error)
+      return null
+    } finally {
+      set((s) => ({ drawing: null, usageVersion: s.usageVersion + 1 }))
+    }
+  },
+  async split(dreamId) {
+    if (get().drawing) return
+    set({ drawing: { partId: SPLITTING, panels: 0 } })
+    try {
+      const next = await api.dreams.split(dreamId)
+      set((s) => ({ dreams: s.dreams.map((d) => (d.id === next.id ? next : d)) }))
+    } catch (error) {
+      if (!(error as Error).message.includes('Đã hủy')) reportError(error)
     } finally {
       set((s) => ({ drawing: null, usageVersion: s.usageVersion + 1 }))
     }

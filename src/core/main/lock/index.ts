@@ -47,7 +47,7 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
   ipc.handle('core:lock:now', [toolId], (id) => done(lock.lock((other) => other === id)))
   ipc.handle('core:lock:reset', [password], async (next) => {
     await verifyOwner().catch(() => {
-      throw new Error('Chưa xác minh được chủ máy nên mật khẩu giữ nguyên')
+      throw new Error('Chưa xác minh được chủ máy nên mật khẩu giữ nguyên, hãy thử lại')
     })
     return done(lock.reset(next))
   })

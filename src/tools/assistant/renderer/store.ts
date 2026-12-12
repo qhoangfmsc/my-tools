@@ -45,7 +45,6 @@ interface Store {
   pin(id: string, pinned: boolean): Promise<void>
   setModel(model: string): Promise<void>
   setFocus(focus: string): Promise<void>
-  toDesktop(): Promise<void>
   setRemote(on: boolean): Promise<void>
   /** Trusts the folder `trustAsk` names, then turns Remote Control on; null just closes the question. */
   answerTrust(trust: boolean): Promise<void>
@@ -225,11 +224,6 @@ export const useAssistant = create<Store>((set, get) => ({
     } catch (error) {
       reportError(error)
     }
-  },
-
-  async toDesktop() {
-    const chatId = get().chatId
-    if (chatId) await api.chats.toDesktop(chatId).catch(reportError)
   },
 
   async setRemote(on) {

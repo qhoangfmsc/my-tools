@@ -20,6 +20,8 @@ export interface LanStore {
   saveRoom(room: LanRoom): Promise<void>
   messages(roomId: string, after: number | null, limit: number): Promise<LanMessage[]>
   addMessage(message: Omit<LanMessage, 'id'>): Promise<LanMessage>
+  /** Deletes every message of a room. */
+  clear(roomId: string): Promise<void>
   /** Keeps only the newest `keep` messages of a room. */
   prune(roomId: string, keep: number): Promise<void>
   devices(): Promise<StoredDevice[]>
@@ -62,6 +64,9 @@ export function prismaLanStore(): LanStore {
     async addMessage(message) {
       const row = await db().chatMessage.create({ data: { roomId: message.roomId, senderId: message.from, name: message.name, host: message.host, text: message.text, share: message.share ? JSON.stringify(message.share) : '', createdAt: new Date(message.at) } })
       return toMessage(row)
+    },
+    async clear(roomId) {
+      await db().chatMessage.deleteMany({ where: { roomId } })
     },
     async prune(roomId, keep) {
       const edge = await db().chatMessage.findFirst({ where: { roomId }, orderBy: { id: 'desc' }, skip: keep, select: { id: true } })

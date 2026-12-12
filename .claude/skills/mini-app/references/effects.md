@@ -36,6 +36,7 @@ Cửa sổ chính đặt `backgroundThrottling: false` (để ghi âm khi ẩn):
 còn mọi thứ đi qua nhịp chung thì tự dừng. Cửa sổ phụ (tab mép) không có nhịp chung: dùng `steps()`.
 
 ## Đo trước, đoán sau
-`<UsagePanel />` hiện CPU, GPU cả máy, RAM với bốn mức màu (ngưỡng ở `core/shared/usage.ts`);
-phần đo ở `core/main/usage.ts`, gọi qua `core.system.usage()`.
+Tối ưu hiệu năng theo skill `performance` (`.claude/skills/performance/SKILL.md`): hiểu cơ chế, đo gốc, đề xuất, làm, đo lại, chỉ giữ khi giảm.
+Đo bằng Chrome thật và `scripts/perf-measure.mjs`, bên ngoài app. `<UsagePanel />` hiện CPU, GPU cả máy, RAM với bốn mức màu (ngưỡng ở `core/shared/usage.ts`, phần đo ở `core/main/usage.ts`, gọi qua `core.system.usage()`):
+chỉ để người dùng xem số, **không kèm nút đo thử, nút đổi chế độ hay bảng so sánh**.
 Đo thì để cửa sổ **nhìn thấy được**: bị che hoặc màn hình tắt thì macOS không vẽ, CPU ra gần 0.

@@ -31,6 +31,7 @@ export const useChatRoom = create<Store>((set, get) => ({
       listening = true
       api.onEvent((event) => {
         if (event.type === 'status') set({ status: event.status })
+        else if (event.type === 'cleared') set((s) => ({ messages: { ...s.messages, [event.roomId]: [] } }))
         // A room that is not open yet keeps no messages; opening it loads the whole history.
         else if (get().messages[event.message.roomId]) set((s) => ({ messages: { ...s.messages, [event.message.roomId]: mergeMessages(s.messages[event.message.roomId] ?? [], [event.message]) } }))
       })

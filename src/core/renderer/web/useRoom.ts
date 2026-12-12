@@ -93,6 +93,11 @@ export function useRoom(onIncoming: (messages: LanMessage[]) => void) {
       learn([message], true)
       setChat((c) => (c ? { ...c, messages: mergeMessages(c.messages, [message]) } : c))
     })
+    stream.addEventListener('cleared', () => {
+      // Forget the old ids as well, so nothing counts as missed or new.
+      if (known.current) known.current.ids.clear()
+      setChat((c) => (c ? { ...c, messages: [] } : c))
+    })
     stream.addEventListener('members', (event) => setChat((c) => (c ? { ...c, members: read<LanMember[]>(event) } : c)))
     stream.addEventListener('room', (event) => setChat((c) => (c ? { ...c, room: read<LanRoom>(event) } : c)))
     stream.addEventListener('kicked', () => {

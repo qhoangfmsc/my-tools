@@ -218,6 +218,15 @@ export class LanHub {
     return this.deps.store.messages(roomId, null, LAN_LIMITS.history)
   }
 
+  /** Wipes a room's whole conversation, for everyone connected too. */
+  async clearHistory(roomId: string): Promise<void> {
+    const state = this.rooms.get(roomId)
+    if (!state) return
+    await this.deps.store.clear(roomId)
+    this.broadcast(state, 'cleared', {})
+    this.deps.onChange({ type: 'cleared', roomId })
+  }
+
   /** The host posts into the room (no need to open the web page). */
   async say(roomId: string, rawText: string): Promise<void> {
     const state = this.rooms.get(roomId)

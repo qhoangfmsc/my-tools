@@ -1,19 +1,28 @@
-import { ArrowLeft, ImagePlus, Play, Plus, Share, X } from 'lucide-react'
+import { ArrowLeft, ImagePlus, Layers, Pause, Play, Plus, Share, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
 import { modelLabel } from '../../../core/shared/models'
-import { LIMITS, MODELS, type Dream, type Settings } from '../shared/types'
+import { Action } from '../../../core/renderer/components/ui/Action'
+import { LIMITS, MODELS, type Dream, type DreamMode, type Settings } from '../shared/types'
 import { reportError } from '../../../core/renderer/store'
 import { api } from './api'
 import { Cover } from './Cover'
 import { shrink } from './images'
 import { PartCard } from './PartCard'
+import { PlotEditor } from './PlotEditor'
 import { ShareDialog } from './ShareDialog'
-import { useDream } from './store'
+import { undrawn, useDream } from './store'
 import { useSavedText } from './useSavedText'
 
+const MODES: [DreamMode, string, string][] = [
+  ['parts', 'Từng phần', 'Viết và vẽ từng phần một'],
+  ['plot', 'Cốt truyện', 'Viết cả cốt truyện một lần, Claude chia thành từng phần']
+]
+
 export function DreamView({ dream, back }: { dream: Dream; back: boolean }) {
-  const { settings, select, read, change, saveSettings } = useDream()
+  const { settings, drawing, batch, select, read, change, saveSettings, drawAll, pauseAll } = useDream()
+  const mode = dream.mode ?? 'parts'
+  const left = dream.parts.filter(undrawn).length
   const picker = useRef<HTMLInputElement>(null)
   const first = dream.parts.find((p) => p.pages.length)
   const [sharing, setSharing] = useState(false)
@@ -56,14 +65,35 @@ export function DreamView({ dream, back }: { dream: Dream; back: boolean }) {
             placeholder="Truyện này kể về… (hiện ở trang giới thiệu khi chia sẻ, không gửi cho người vẽ)" value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => void saveNote()} />
         </div>
       </div>
-      <label className="flex items-center gap-2 text-[11px] text-neutral-500">
-        Người vẽ
-        <select className="field !py-1" value={settings.model} onChange={(e) => void saveSettings({ model: e.target.value as Settings['model'] })}>
-          {MODELS.map((model) => <option key={model} value={model}>{modelLabel(model)}</option>)}
-        </select>
-      </label>
-      {dream.parts.map((part, i) => <PartCard key={part.id} dream={dream} part={part} index={i} />)}
-      <button type="button" className="btn btn-soft" onClick={() => void change(() => api.parts.add(dream.id))}><Plus size={15} />Thêm phần tiếp theo</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="mr-auto flex items-center gap-2 text-[11px] text-neutral-500">
+          Người vẽ
+          <select className="field !py-1" value={settings.model} onChange={(e) => void saveSettings({ model: e.target.value as Settings['model'] })}>
+            {MODELS.map((model) => <option key={model} value={model}>{modelLabel(model)}</option>)}
+          </select>
+        </label>
+        <span role="group" aria-label="Cách viết" className="flex gap-0.5 rounded-full bg-mist p-0.5">
+          {MODES.map(([id, label, hint]) => (
+            <button key={id} type="button" aria-pressed={mode === id} title={hint} onClick={() => mode !== id && void change(() => api.dreams.mode(dream.id, id))}
+              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium ${mode === id ? 'bg-white text-brand shadow-sm' : 'text-neutral-500 hover:text-ink'}`}>{label}</button>
+          ))}
+        </span>
+      </div>
+      {mode === 'plot' ? <PlotEditor key={dream.id} dream={dream} /> : <>
+        {dream.parts.map((part, i) => <PartCard key={part.id} dream={dream} part={part} index={i} />)}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn btn-soft mr-auto" disabled={dream.parts.length >= LIMITS.parts} onClick={() => void change(() => api.parts.add(dream.id))}><Plus size={15} />Thêm phần tiếp theo</button>
+          {batch?.dreamId === dream.id ? (
+            <button type="button" className="btn btn-soft" disabled={batch.stopping} title="Vẽ xong phần đang vẽ thì dừng; bấm “Vẽ từng phần” để vẽ tiếp" onClick={pauseAll}>
+              <Pause size={14} />{batch.stopping ? 'Sẽ dừng sau phần này…' : 'Tạm dừng'}
+            </button>
+          ) : (
+            <Action icon={Layers} disabled={!!drawing || !!batch || !left} onClick={() => void drawAll(dream.id)}>
+              Vẽ từng phần{left > 0 && ` (${left})`}
+            </Action>
+          )}
+        </div>
+      </>}
     </div>
   )
 }

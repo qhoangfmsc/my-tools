@@ -4,7 +4,6 @@ import { diffStats } from '../../shared/diff'
 import { baseName, modelName, toolLabel } from '../../shared/rules'
 import type { Block, Message, Usage } from '../../shared/types'
 import { AnsiText } from './Ansi'
-import { ChangeSummary } from './ChangeSummary'
 import { ChangeView } from './ChangeView'
 import { Markdown } from './Markdown'
 
@@ -149,7 +148,6 @@ function AssistantMessage({ message, after }: { message: Message; after?: ReactN
       ))}
       {waiting && <p className="flex items-center gap-2 text-neutral-400"><LoaderCircle size={14} className="animate-spin" />Đang nghĩ…</p>}
       {after}
-      <ChangeSummary message={message} />
       {message.status === 'error' && <p className="rounded-xl bg-rose-50 px-3 py-2 text-[12px] text-rose-700 select-text">{message.error ?? 'Có lỗi'}</p>}
       {message.status === 'cancelled' && <p className="text-[11px] text-neutral-400">Đã dừng</p>}
       {message.status === 'done' && message.model && (

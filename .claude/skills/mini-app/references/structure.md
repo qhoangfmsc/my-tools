@@ -65,8 +65,13 @@ ai.dispose()
 Gửi kèm ảnh: `images: [{ mediaType, data }]` (base64). Số token của lượt: `usage` trong kết quả.
 Mức đã dùng của gói: `claudeUsage()` (`core/main/ai/claude-usage.ts`).
 Claude có công cụ (tìm web, đọc/sửa file, MCP, hỏi quyền người dùng qua stdio) và chế độ sửa chính mã nguồn Our Globe: xem `tools/assistant/main/agent.ts`.
-Mở Claude Desktop, chuyển phiên sang Claude Desktop (`claude --desktop --resume`), Remote Control (`claude --bg --remote-control --resume`): `tools/assistant/main/desktop.ts`. Tin cậy thư mục cho Claude Code (`~/.claude.json`): `tools/assistant/main/trust.ts`.
+Mở Claude Desktop (chỉ mở app, không chuyển cuộc chat), Remote Control (`claude --bg --remote-control --resume`): `tools/assistant/main/desktop.ts`. Tin cậy thư mục cho Claude Code (`~/.claude.json`): `tools/assistant/main/trust.ts`.
 Thư mục mã nguồn của app (bản cài nhớ nơi nó được build): `projectDir()` ở `core/main/env.ts`.
+
+## Chế độ Dev / User
+Nút cạnh nút Claude trên thanh trên (`core/renderer/components/ModeSwitch.tsx`, logic ở `core/main/update/mode.ts`, script `scripts/switch-mode.sh`).
+User = bản đã cài; Dev = `electron-vite dev` chạy thẳng từ mã nguồn, sửa file là giao diện tự tải lại, không đóng gói. Hai bản dùng chung thư mục dữ liệu
+và khoá một-cửa-sổ, nên chuyển chế độ là đóng bản này rồi mở bản kia. Khi người dùng đang ở Dev, chạy thử ngay trên chính bản Dev đó.
 
 ## Chạy thử cho người dùng xem
 Mở cửa sổ thật (không chạy ẩn), dùng dữ liệu giả ở thư mục riêng, báo trước khi mở hoặc cho script bấm:

@@ -13,6 +13,10 @@ export const dreamBridge: DreamApi = {
     pin: (id, pinned) => invoke('dreams:pin', id, pinned),
     cover: (id, data) => invoke('dreams:cover', id, data),
     note: (id, note) => invoke('dreams:note', id, note),
+    plot: (id, plot) => invoke('dreams:plot', id, plot),
+    mode: (id, mode) => invoke('dreams:mode', id, mode),
+    split: (id) => invoke('dreams:split', id),
+    invent: (id) => invoke('dreams:invent', id),
     delete: (id) => invoke('dreams:delete', id)
   },
   parts: {

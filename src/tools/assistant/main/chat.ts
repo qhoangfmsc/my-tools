@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { CancelledError } from '../../../core/main/ai/claude'
+import { withClaudeRecovery } from '../../../core/main/ai/recovery'
 import { changeOf } from '../shared/diff'
 import { folderOf, preAllowed, previewOf, titleFrom, toolLabel, toolTarget } from '../shared/rules'
 import type { Answer, AnswerExtra, AssistantEvent, Block, Command, Draft, Message, Permission, Question, Settings } from '../shared/types'
@@ -57,6 +58,8 @@ export class ChatService {
   private live = new Map<string, AgentSession>()
   private asked = new Map<string, Asked>()
   private running = new Set<string>()
+  /** Chats whose message waits for the user to fix the CLI; stopping the chat ends the wait. */
+  private waiting = new Map<string, AbortController>()
   private sweeper: NodeJS.Timeout
 
   constructor(
@@ -157,12 +160,15 @@ export class ChatService {
       }
     }
     try {
-      const result = await this.session(chatId, model, focus, dirs, resume).send(content, hooks).catch(async (error: Error) => {
+      // A missing or signed-out CLI waits for the user's button in the app, then the message is sent again.
+      const waiting = new AbortController()
+      this.waiting.set(chatId, waiting)
+      const result = await withClaudeRecovery(() => Promise.resolve().then(() => this.session(chatId, model, focus, dirs, resume).send(content, hooks)).catch(async (error: Error) => {
         // The CLI lost the saved conversation: start over without its memory rather than failing.
         if (!resume || !/No conversation found/i.test(error.message)) throw error
         this.close(chatId)
         return this.session(chatId, model, focus, dirs, null).send(content, hooks)
-      })
+      }), waiting.signal)
       reply.status = 'done'
       reply.model = result.model ?? model
       reply.usage = result.usage
@@ -172,6 +178,7 @@ export class ChatService {
       reply.error = error instanceof CancelledError ? null : (error as Error).message
       for (const block of reply.blocks) if (block.type === 'tool' && block.status === 'running') block.status = 'error'
     } finally {
+      this.waiting.delete(chatId)
       clearTimeout(flush)
       this.dropQuestions(chatId)
       const saved = await messages.save(reply).catch(() => reply)
@@ -262,6 +269,7 @@ export class ChatService {
 
   /** Stops the reply being written: the process is closed and the next message resumes the conversation from disk. */
   stop(chatId: string): void {
+    this.waiting.get(chatId)?.abort(new CancelledError())
     this.dropQuestions(chatId)
     this.close(chatId)
   }

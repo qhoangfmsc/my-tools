@@ -24,6 +24,7 @@ function memoryStore(): LanStore {
       messages.push(saved)
       return saved
     },
+    clear: async (roomId) => void messages.splice(0, messages.length, ...messages.filter((m) => m.roomId !== roomId)),
     prune: async () => {},
     devices: async () => [...devices.values()],
     saveDevice: async (device) => void devices.set(device.id, { ...device }),
@@ -142,6 +143,17 @@ describe('internal room server', () => {
     expect(a.has('message')).toHaveLength(2)
     expect(b.has('message')[1]!.data).toMatchObject({ name: 'Chủ phòng', host: true, from: HOST_ID })
     expect(events.filter((e) => e.type === 'message')).toHaveLength(2)
+  })
+
+  it('clearing the conversation wipes the history and tells the guests and the host', async () => {
+    await enter(A, 'Lan')
+    const a = await listen(A)
+    await hub.say('r-abc', 'một')
+    await vi.waitFor(() => expect(a.has('message')).toHaveLength(1))
+    await hub.clearHistory('r-abc')
+    await vi.waitFor(() => expect(a.has('cleared')).toHaveLength(1))
+    expect(await hub.history('r-abc')).toEqual([])
+    expect(events).toContainEqual({ type: 'cleared', roomId: 'r-abc' })
   })
 
   it('renaming midway makes everyone see the new name', async () => {

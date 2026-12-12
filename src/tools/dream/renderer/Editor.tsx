@@ -1,15 +1,16 @@
 /** The adjustment panel to the right of the story page: background music and colour for the whole story, then what is specific to the frame being viewed. */
-import { Clock, FolderOpen, MessageCircle, Minus, Music, PaintBucket, Play, Plus, Settings, Upload, Volume2, X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { ChevronLeft, Clock, FolderOpen, MessageCircle, Minus, Music, PaintBucket, Play, Plus, Settings, Upload, Volume2, X } from 'lucide-react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { Delete } from '../../../core/renderer/components/ui/Delete'
 import { IconButton } from '../../../core/renderer/components/ui/IconButton'
 import { DEFAULT_PAPER, paperName } from '../shared/paper'
 import { applyRange, segments } from '../shared/ranges'
 import { fileId, fileRef, holdOf, musicColor, musicName, SOUND_NAMES, soundRefs } from '../shared/sound'
-import { LIMITS, SOUNDS, type Dream, type Panel, type PanelAudio, type Sound, type SoundFile } from '../shared/types'
+import { LIMITS, type Dream, type Panel, type PanelAudio, type Sound, type SoundFile } from '../shared/types'
 import { api } from './api'
 import { saveMusic } from './MusicDialog'
 import { Section } from './Section'
+import { SoundPicker } from './SoundPicker'
 import { savePaper } from './PaperDialog'
 import { Timeline, type Legend } from './RangeDialog'
 import { TextCard } from './TextCard'
@@ -63,6 +64,9 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
   const { settings, change, removeSound, addSound } = useDream()
   const picker = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<Tab>('general')
+  // The "Add sound" button while its floating list is open.
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const closePicker = useCallback(() => setAnchor(null), [])
   const { files } = settings
   const { panel, partId, page, index } = frames[at]!
   const sounds = soundRefs(panel, files)
@@ -133,11 +137,11 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
           {!sounds.length && <span className="text-neutral-400">Khung này im lặng.</span>}
         </div>
         <div className="flex items-center gap-1.5">
-          <select className="field min-w-0 flex-1 !py-1" value="" aria-label="Thêm tiếng" onChange={(e) => add(e.target.value)}>
-            <option value="">+ Thêm tiếng…</option>
-            {files.map((f) => <option key={f.id} value={fileRef(f.id)}>♪ {f.name}</option>)}
-            {SOUNDS.map((sound) => <option key={sound} value={sound}>{SOUND_NAMES[sound]}</option>)}
-          </select>
+          <button type="button" aria-expanded={!!anchor} className="btn min-w-0 flex-1 !py-1" onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
+            <ChevronLeft size={13} /><span className="truncate">Thêm tiếng</span>
+          </button>
+          {anchor && <SoundPicker anchor={anchor} files={files} chosen={sounds} full={sounds.length >= LIMITS.panelSounds} preview={preview} close={closePicker}
+            toggle={(ref) => (sounds.includes(ref) ? save({ sounds: sounds.filter((s) => s !== ref) }) : add(ref))} />}
           <IconButton icon={Upload} className="ib-mini" align="right" tip={{ title: 'Thêm tiếng từ file trên máy' }} onClick={() => picker.current?.click()} />
           <input ref={picker} type="file" accept="audio/*" hidden onChange={async (e) => {
             const file = e.target.files?.[0]

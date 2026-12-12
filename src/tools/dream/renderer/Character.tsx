@@ -207,6 +207,10 @@ const WING = 'M10 -86C40 -138 86 -138 96 -108C86 -110 82 -104 84 -96C74 -102 68 
 const TUCKED: Look['top'][] = ['croptop', 'bra', 'bikini', 'shirtless', 'tattoo', 'tube', 'halter', 'micro-bikini', 'swimsuit']
 /** The elderly stand with slightly bowed knees. */
 const OLD_LEGS: Limbs = [[[-13, -35], [-11, -10]], [[13, -35], [11, -10]]]
+/** Riding seen from the side: both knees forward over the tank, feet up on the footpeg (far leg, near leg). */
+const RIDE_LEGS: Limbs = [[[24, -54], [16, -33]], [[30, -52], [22, -31]]]
+/** On a vehicle the body below this line is hidden: inside the car only the upper body shows, on the motorbike long skirts stop at the seat. */
+const SEAT_LINE: Partial<Record<NonNullable<Actor['act']>, number>> = { 'drive': -30, 'ride': -48 }
 
 function Neck({ look }: { look: Dressed }) {
   const shade = tint(look.skin, -0.2)
@@ -229,6 +233,8 @@ function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
   const free = act ? acting?.arms : actor.arms
   const [leftArm, rightArm] = free ? fit(free, 15, -96, 28) : ARMS[pose]
   const old = look.build === 'elderly'
+  const clip = `seat${useId().replace(/\W/g, '')}`
+  const seat = act && SEAT_LINE[act]
   const [leftLeg, rightLeg] = actor.legs && !act ? fit(actor.legs, 9, -60, 32) : old && LEGS[pose] === STAND ? OLD_LEGS : LEGS[pose]
   const skinShade = tint(look.skin, -0.2)
   const tall = TALL[look.height] ?? 1
@@ -245,9 +251,15 @@ function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
     <g transform={TILT[pose]}>
       {look.extra === 'wings' && <g fill="#fdfbff" {...line} transform={body}><path d={WING} /><path d={WING} transform="scale(-1 1)" /></g>}
       <g className="dm-head"><g transform={head}><HairBehind look={look} /></g></g>
-      <g transform={body}>
-      <Leg side={-1} knee={leftLeg[0]} ankle={leftLeg[1]} look={look} />
-      <g className="dm-leg-r"><Leg side={1} knee={rightLeg[0]} ankle={rightLeg[1]} look={look} /></g>
+      {seat !== undefined && <clipPath id={clip} clipPathUnits="userSpaceOnUse"><rect x={-200} y={-400} width={400} height={400 + seat} /></clipPath>}
+      {act === 'ride' && <g transform={body}><Leg side={1} knee={RIDE_LEGS[0][0]} ankle={RIDE_LEGS[0][1]} look={look} /></g>}
+      <g transform={body} clipPath={seat !== undefined ? `url(#${clip})` : undefined}>
+      {act !== 'drive' && act !== 'ride' && (
+        <>
+          <Leg side={-1} knee={leftLeg[0]} ankle={leftLeg[1]} look={look} />
+          <g className="dm-leg-r"><Leg side={1} knee={rightLeg[0]} ankle={rightLeg[1]} look={look} /></g>
+        </>
+      )}
       {!TUCKED.includes(look.top) && <Waist look={look} />}
       <Neck look={look} />
       <Torso look={look} />
@@ -278,6 +290,8 @@ function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
       </g>
       </g>
       {act && <g transform={body}><Vehicle act={act} color={act === 'ride' ? '#3d7bd9' : '#e0524a'} /></g>}
+      {/* The near leg rests on the footpeg in front of the motorbike. */}
+      {act === 'ride' && <g transform={body}><Leg side={1} knee={RIDE_LEGS[1][0]} ankle={RIDE_LEGS[1][1]} look={look} /></g>}
       {act && (
         <g transform={body}>
           <FrontProp act={act} />

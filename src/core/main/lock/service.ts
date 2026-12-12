@@ -95,7 +95,7 @@ export class LockService {
 
   private async check(password: string) {
     const { password: stored, blockedUntil } = this.store.current
-    if (!stored) throw new Error('Chưa đặt mật khẩu')
+    if (!stored) throw new Error('Chưa đặt mật khẩu, hãy đặt mật khẩu trước')
     const wait = Math.ceil((blockedUntil - this.now()) / 1000)
     if (wait > 0) throw new Error(`Nhập sai quá nhiều lần, thử lại sau ${wait} giây`)
     // Count before comparing, so rapid-fire guessing cannot get around it.

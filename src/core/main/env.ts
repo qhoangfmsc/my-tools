@@ -1,7 +1,10 @@
 import { app } from 'electron'
-import { accessSync, constants, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
+import { createClaudeLocator, findBinary, shellProbe } from './ai/locate'
+
+export { findBinary }
 
 const EXTRA_PATHS = ['/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.local/bin'), join(homedir(), '.claude/local')]
 
@@ -19,19 +22,6 @@ export function loadEnv(): void {
   process.env.PATH = [...new Set([...(process.env.PATH ?? '').split(delimiter), ...EXTRA_PATHS])].join(delimiter)
 }
 
-export function findBinary(name: string, override = ''): string | null {
-  const candidates = override ? [override] : (process.env.PATH ?? '').split(delimiter).map((d) => join(d, name))
-  for (const file of candidates) {
-    try {
-      accessSync(file, constants.X_OK)
-      return file
-    } catch {
-      // try the next path
-    }
-  }
-  return null
-}
-
 /** Written into the app at build time (see electron.vite.config.ts). */
 declare const __BUILD__: { projectDir: string }
 
@@ -44,7 +34,16 @@ export function projectDir(): string | null {
   return existsSync(join(dir, 'package.json')) && existsSync(join(dir, 'src/tools')) ? dir : null
 }
 
-export const claudeBinary = () => findBinary('claude', process.env.CLAUDE_PATH)
+/** Finds the Claude CLI; when it is not found, rescans the usual folders and asks the login shell before giving up. */
+export const claudeBinary = createClaudeLocator({ env: process.env, extra: EXTRA_PATHS, probe: shellProbe, now: Date.now })
+
+/** Remembers where the user pointed to the Claude CLI: used now and written to the data folder's .env for the next launches. */
+export function rememberClaudePath(file: string): void {
+  process.env.CLAUDE_PATH = file
+  const env = join(app.getPath('userData'), '.env')
+  const lines = existsSync(env) ? readFileSync(env, 'utf8').split('\n').filter((line) => !/^\s*CLAUDE_PATH\s*=/.test(line) && line !== '') : []
+  writeFileSync(env, [...lines, `CLAUDE_PATH=${file}`].join('\n') + '\n')
+}
 
 export function claudeWorkdir(): string {
   const dir = join(app.getPath('userData'), 'claude-workdir')

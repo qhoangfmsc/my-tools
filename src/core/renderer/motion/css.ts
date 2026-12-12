@@ -6,23 +6,27 @@ import { isStill, onFrame, slowFps } from './clock'
  * (window pop-out, page slide-up) is left alone to stay smooth.
  */
 export function steadyCss(): void {
-  const held = new Set<Animation>()
+  /** Each held animation with the time last pushed into it: reading `currentTime` back would force the browser to recalculate styles once per animation. */
+  const held = new Map<Animation, number>()
   let release: (() => void) | undefined
   let looking = false
 
   const step = (seconds: number) => {
-    for (const animation of held) {
+    const slow = slowFps()
+    for (const [animation, shown] of held) {
       const target = (animation.effect as KeyframeEffect | null)?.target
-      if (animation.playState === 'idle' || !target?.isConnected) {
+      if (!target?.isConnected) {
         held.delete(animation)
         continue
       }
       if (isStill(target)) continue
       // Changing a stroke inside an SVG repaints the whole shape, far more expensive than sliding a layer: push it less often.
       const redraws = target instanceof SVGElement && !(target instanceof SVGSVGElement)
-      const slow = slowFps()
       const time = (redraws ? Math.floor(seconds * slow) / slow : seconds) * 1000
-      if (animation.currentTime !== time) animation.currentTime = time
+      if (shown !== time) {
+        animation.currentTime = time
+        held.set(animation, time)
+      }
     }
     if (!held.size) {
       release?.()
@@ -36,7 +40,9 @@ export function steadyCss(): void {
       if (held.has(animation) || animation.effect?.getComputedTiming().iterations !== Infinity) continue
       animation.pause()
       animation.currentTime = performance.now()
-      held.add(animation)
+      held.set(animation, animation.currentTime)
+      // A removed animation (its class went away) must not be revived by a later write.
+      animation.addEventListener('cancel', () => held.delete(animation), { once: true })
     }
     if (held.size) release ??= onFrame(step)
   }

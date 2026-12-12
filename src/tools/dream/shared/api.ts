@@ -1,6 +1,6 @@
 import type { UsageWindow } from '../../../core/shared/claude-usage'
 import type { FrameRef } from './story'
-import type { Dream, PanelAudio, PanelText, Portrait, Settings } from './types'
+import type { Dream, DreamMode, PanelAudio, PanelText, Portrait, Settings } from './types'
 
 import type { LanShareChoices } from '../../../core/shared/lan'
 
@@ -15,6 +15,12 @@ export interface DreamApi {
     /** Sets the cover image (base64 JPEG) or `null` to go back to the default logo. */
     cover(id: string, data: string | null): Promise<Dream>
     note(id: string, note: string): Promise<Dream>
+    plot(id: string, plot: string): Promise<Dream>
+    mode(id: string, mode: DreamMode): Promise<Dream>
+    /** Claude splits the plot into parts, replacing the existing parts. Stop with `parts.cancel`. */
+    split(id: string): Promise<Dream>
+    /** Claude writes the whole plot, taking the current plot as the idea; replaces the plot. Stop with `parts.cancel`. */
+    invent(id: string): Promise<Dream>
     delete(id: string): Promise<void>
   }
   parts: {

@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { claudeUsage } from '../../../core/main/ai/claude-usage'
 import { SettingsStore } from '../../../core/main/database/settings-store'
-import { claudeBinary, claudeWorkdir } from '../../../core/main/env'
 import type { BackgroundContext, MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { dream as info } from '../info'
 import { library, lookSchema, mergeCast, parseRedraw, parseStory, promptFor, promptForRedraw, replacePanels, snapshot, textSchema, type FrameRef } from '../shared/story'
-import { DEFAULT_SETTINGS, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
+import { DEFAULT_SETTINGS, DREAM_MODES, LIMITS, MODELS, type Part, type Settings } from '../shared/types'
+import { INVENT_SYSTEM, parseInvent, parseSplit, promptForInvent, promptForSplit, SPLIT_SYSTEM } from '../shared/plot'
 import { DREAM_SHARE_KIND } from '../shared/share'
 import { upgradeSettings } from '../shared/upgrade'
 import { createArtist } from './draw'
@@ -49,6 +49,45 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   handle('dreams:create', [], () => dreams.create())
   handle('dreams:rename', [id, z.string().trim().max(LIMITS.title)], (dreamId, title) => dreams.change(dreamId, (d) => void (d.title = title || d.title)))
   handle('dreams:note', [id, z.string().max(LIMITS.description)], (dreamId, note) => dreams.change(dreamId, (d) => void (d.note = note || undefined)))
+  handle('dreams:plot', [id, z.string().max(LIMITS.plot)], (dreamId, plot) => dreams.change(dreamId, (d) => void (d.plot = plot || undefined)))
+  handle('dreams:mode', [id, z.enum(DREAM_MODES)], (dreamId, mode) => dreams.change(dreamId, (d) => void (d.mode = mode === 'parts' ? undefined : mode)))
+  // Claude reads the whole plot and writes it out as parts; the new parts replace the old ones (and their drawings).
+  handle('dreams:split', [id], async (dreamId) => {
+    tool.assertNotUpdating()
+    const before = await dreams.get(dreamId)
+    if (!before.plot?.trim()) throw new Error('Hãy viết cốt truyện trước đã')
+    tool.setActivity('processing')
+    try {
+      const mine = library(store.current)
+      const { title, parts } = await artist.write(SPLIT_SYSTEM, promptForSplit(before, mine), (text) => parseSplit(text, mine), store.current.model)
+      const gone: string[] = []
+      const next = await dreams.change(dreamId, (d) => {
+        gone.push(...d.parts.flatMap((p) => p.images.map((i) => i.id)))
+        d.parts = parts.map(({ text, who }) => ({ ...newPart(), text, who }))
+        d.mode = undefined
+        if (title && /^Giấc mơ \d/.test(d.title)) d.title = title
+      })
+      await Promise.all(gone.map(images.discard))
+      return next
+    } finally {
+      tool.setActivity('idle')
+    }
+  })
+  // Claude writes a whole plot, using what is already in the plot box as the idea; the result replaces the plot.
+  handle('dreams:invent', [id], async (dreamId) => {
+    tool.assertNotUpdating()
+    const before = await dreams.get(dreamId)
+    tool.setActivity('processing')
+    try {
+      const { title, plot } = await artist.write(INVENT_SYSTEM, promptForInvent(before, library(store.current)), parseInvent, store.current.model)
+      return await dreams.change(dreamId, (d) => {
+        d.plot = plot
+        if (title && /^Giấc mơ \d/.test(d.title)) d.title = title
+      })
+    } finally {
+      tool.setActivity('idle')
+    }
+  })
   handle('dreams:pin', [id, z.boolean()], (dreamId, pinned) => dreams.change(dreamId, (d) => void (d.pinned = pinned)))
   // Cover image: a new image replaces the old; empty data goes back to the default cover.
   handle('dreams:cover', [id, z.string().max(LIMITS.imageChars).nullable()], async (dreamId, data) => {
@@ -223,7 +262,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   })
   handle('files:read', [id], (fileId) => sounds.read(fileId))
 
-  handle('usage:get', [], () => claudeUsage(claudeBinary(), claudeWorkdir()))
+  handle('usage:get', [], () => claudeUsage())
 
   // Shares a story into the internal room (one link per story).
   handle('share:info', [id], async (dreamId) => ({
