@@ -33,7 +33,7 @@ export function trustFolder(folder: string): void {
   if (!existsSync(file)) throw new Error('Chưa thấy cấu hình Claude Code. Chạy "claude" trong Terminal một lần trước.')
   const state = JSON.parse(readFileSync(file, 'utf8')) as ClaudeState
   state.projects = { ...state.projects, [folder]: { ...state.projects?.[folder], hasTrustDialogAccepted: true } }
-  const temp = `${file}.our-globe-${process.pid}`
+  const temp = `${file}.our-world-${process.pid}`
   writeFileSync(temp, JSON.stringify(state, null, 2), { mode: statSync(file).mode })
   renameSync(temp, file)
 }

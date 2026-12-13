@@ -3,19 +3,23 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { z } from 'zod'
 import { SettingsStore } from '../database/settings-store'
+import { APP_LOCK } from '../../shared/lock'
 import type { Ipc } from '../ipc'
-import { EMPTY_LOCK, LockService, lockSchema, sessionSchema, type LockData } from './service'
-
-/** When the machine sleeps or the screen locks, sessions this many minutes or shorter get locked. */
-const SENSITIVE_MINUTES = 5
+import { closedBySleep, EMPTY_LOCK, LockService, lockSchema, sessionSchema, type LockData } from './service'
 
 /** Verifies the machine's owner: Touch ID, or the macOS admin password dialog if the machine has none. */
 async function verifyOwner() {
   if (systemPreferences.canPromptTouchID()) return systemPreferences.promptTouchID('đặt lại mật khẩu khoá app')
-  await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Our Globe muốn đặt lại mật khẩu khoá app." with administrator privileges'])
+  await promisify(execFile)('/usr/bin/osascript', ['-e', 'do shell script "true" with prompt "Our World muốn đặt lại mật khẩu khoá app." with administrator privileges'])
 }
 
-export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (state: ReturnType<LockService['state']>) => void) {
+export async function createLock(
+  ipc: Ipc,
+  toolId: z.ZodType<string>,
+  emit: (state: ReturnType<LockService['state']>) => void,
+  /** Tools doing work right now (a recording, an answer being written). */
+  working: () => string[]
+) {
   const store = new SettingsStore<LockData>('lock', lockSchema, EMPTY_LOCK)
   await store.load()
   const lock = new LockService(store)
@@ -29,7 +33,13 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
     emit(state)
   }
   // Sessions expire on their own so they must be polled periodically.
-  const timer = setInterval(publish, 1000)
+  const timer = setInterval(() => {
+    // Work in progress counts as use: nothing locks under the user's hands.
+    const busy = working()
+    busy.forEach((id) => lock.touch(id))
+    if (busy.length) lock.touch(APP_LOCK)
+    publish()
+  }, 1000)
   const done = async (work: Promise<void> | void) => {
     await work
     publish()
@@ -42,7 +52,10 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
   ipc.handle('core:lock:set', [toolId, password, options], (id, value, o) => done(lock.set(id, value, o)))
   ipc.handle('core:lock:remove', [toolId, password], (id, value) => done(lock.remove(id, value)))
   ipc.handle('core:lock:unlock', [toolId, password], (id, value) => done(lock.unlock(id, value)))
-  ipc.handle('core:lock:touch', [toolId], (id) => lock.touch(id))
+  // Behind the app's lock screen, key presses must not keep tool sessions alive.
+  ipc.handle('core:lock:touch', [toolId], (id) => {
+    if (!lock.isLocked(APP_LOCK)) lock.touch(id)
+  })
   ipc.handle('core:lock:leave', [toolId], (id) => done(lock.lock((other, session) => other === id && session === 0)))
   ipc.handle('core:lock:now', [toolId], (id) => done(lock.lock((other) => other === id)))
   ipc.handle('core:lock:reset', [password], async (next) => {
@@ -52,12 +65,13 @@ export async function createLock(ipc: Ipc, toolId: z.ZodType<string>, emit: (sta
     return done(lock.reset(next))
   })
 
-  const sleep = () => void done(lock.lock((_, session) => session >= 0 && session <= SENSITIVE_MINUTES))
+  const sleep = () => void done(lock.lock(closedBySleep))
   powerMonitor.on('lock-screen', sleep)
   powerMonitor.on('suspend', sleep)
 
   return {
-    isLocked: (id: string) => lock.isLocked(id),
+    /** Closed by its own lock, or because the whole app is locked. */
+    isLocked: (id: string) => lock.isLocked(APP_LOCK) || lock.isLocked(id),
     /** A hidden window also counts as leaving the tool. */
     hidden: () => void done(lock.lock((_, session) => session === 0)),
     dispose: () => clearInterval(timer)

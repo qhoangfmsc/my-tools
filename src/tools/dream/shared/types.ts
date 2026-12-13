@@ -67,9 +67,11 @@ export const POSES = ['stand', 'sit', 'lie', 'run', 'fly', 'fall', 'point', 'wav
   'sneak', 'sprint', 'arms-wide', 'reach', 'sit-floor', 'lie-prone', 'think', 'cover-face', 'hands-on-hips', 'arms-crossed', 'bow', 'kick', 'punch', 'hug', 'refuse', 'tiptoe', 'resolve', 'meditate', 'collapse', 'dejected', 'strain', 'tilt-head'] as const
 export const FACES = ['normal', 'happy', 'scared', 'sad', 'angry', 'surprised', 'closed', 'pain', 'cry', 'cool', 'laugh', 'sob', 'dizzy', 'love', 'shy', 'sleepy', 'wink', 'tongue', 'doubt', 'blank', 'pleading', 'sly',
   'meme-smirk', 'meme-snicker', 'meme-disgust', 'meme-puzzled', 'meme-dazed', 'furious', 'hatred', 'scornful', 'fierce', 'despair', 'gritted'] as const
+/** Interactions: both characters of a pair get the same one, the app stands them together. */
+export const PAIR_ACTS = ['high-five', 'handshake', 'toast', 'hold-hands', 'embrace', 'pat-head', 'give', 'argue', 'brawl'] as const
 /** Action poses: each body part moves for a few beats then rests, repeating. Separate from the still poses `POSES`. */
 export const ACTS = ['talk', 'phone', 'nod', 'shake-head', 'look-around', 'doze', 'wave-hello', 'clap', 'shrug', 'giggle', 'cheer', 'stomp', 'punch-rapid', 'sway', 'sigh',
-  'drive', 'ride', 'bat', 'sword', 'umbrella', 'guitar', 'book', 'drink'] as const
+  'drive', 'ride', 'bat', 'sword', 'umbrella', 'guitar', 'book', 'drink', ...PAIR_ACTS] as const
 /** Action poses with something in hand or a vehicle, which the app draws. */
 export const PROP_ACTS = ['phone', 'drive', 'ride', 'bat', 'sword', 'umbrella', 'guitar', 'book', 'drink'] as const
 /** Looping motion of the whole body while the frame is showing. */
@@ -149,6 +151,8 @@ export interface Actor { who: string; x: number; y: number; h: number; pose: (ty
   move?: (typeof MOVES)[number]
   /** Action pose; if present it replaces the limbs of `pose`. */
   act?: (typeof ACTS)[number]
+  /** Set while drawing, never stored: this actor's side of an interaction, and how much higher or lower the hand reaches. */
+  pair?: { side: 0 | 1; lift: number }
   /** Only for characters drawn from photos: the picture redrawn to match this frame's pose and expression. */
   art?: string
 }
@@ -181,7 +185,8 @@ export interface Panel {
  */
 export interface PanelAudio { music?: string; sounds?: string[]; hold?: number }
 /** Audio file the user brought in, usable for both background music and sound effects. */
-export interface SoundFile { id: string; name: string }
+export interface SoundFile { id: string; name: string; /** Missing on files added before this was noted. */ kind?: SoundKind }
+export type SoundKind = 'music' | 'effect'
 export interface Page { layout: string; panels: Panel[] }
 
 export interface DreamImage { id: string; note: string }

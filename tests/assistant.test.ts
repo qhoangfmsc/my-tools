@@ -33,7 +33,7 @@ describe('assistant: Claude CLI arguments', () => {
   })
 })
 
-describe('assistant: code mode (editing Our Globe from the chat)', () => {
+describe('assistant: code mode (editing Our World from the chat)', () => {
   it('gives Claude Code its tools (to-do list included) and the user\'s own setup, Manual still asking every permission in the app', () => {
     const args = agentArgs({ ...CONFIG, code: true, cwd: '/project' }, null, 'id')
     const tools = args[args.indexOf('--tools') + 1]!.split(',')

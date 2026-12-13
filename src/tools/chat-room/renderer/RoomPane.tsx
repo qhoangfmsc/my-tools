@@ -47,7 +47,7 @@ export function RoomPane({ room }: { room: LanRoomView }) {
         <div className="pr-1 select-text">
           {list.length === 0 && <p className="py-6 text-center text-neutral-400">Chưa có tin nhắn nào.</p>}
           <Thread messages={list} isMine={(m) => m.from === HOST_ID}
-            card={(m) => <ShareCard kind={m.share!.kind} title={m.text} link={room.url ? new URL(lanPaths.share(m.share!.id), room.url).href : null} mine={m.from === HOST_ID} />} />
+            card={(m) => <ShareCard kind={m.share!.kind} title={m.text} link={room.url ? new URL(lanPaths.share(m.share!.id) + new URL(room.url).search, room.url).href : null} mine={m.from === HOST_ID} />} />
         </div>
       </ChatScroll>
       <form className="mt-2 flex shrink-0 items-center gap-2" onSubmit={(e) => (e.preventDefault(), send())}>

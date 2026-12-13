@@ -3,6 +3,7 @@ import { rendererTools } from '../../../tools/renderer'
 import { isLocked } from '../../shared/lock'
 import { SIDE_PANEL_WIDTH } from '../../shared/types'
 import { useCore } from '../store'
+import { keepAlive } from './LockGate'
 import { Tooltip } from './ui/Tooltip'
 
 /** Tools that offer a side panel (`ToolInfo.panel`), in Home order. */
@@ -19,8 +20,11 @@ export function SidePanel({ id }: { id: string }) {
   const arriving = useCore((s) => s.panelArriving)
   const tool = panelTools.find((t) => t.info.id === id)
   if (!tool) return null
+  // Working in the panel is using the tool, although its own screen is not the one showing.
+  const use = () => keepAlive(id)
   return (
-    <aside aria-label={tool.info.panel?.title} className={`side-panel ${leaving ? 'side-panel-out' : arriving ? 'side-panel-wait' : ''}`} style={{ width: SIDE_PANEL_WIDTH }}>
+    <aside aria-label={tool.info.panel?.title} className={`side-panel ${leaving ? 'side-panel-out' : arriving ? 'side-panel-wait' : ''}`} style={{ width: SIDE_PANEL_WIDTH }}
+      onPointerMoveCapture={use} onPointerDownCapture={use} onKeyDownCapture={use} onWheelCapture={use}>
       {locked ? (
         <button type="button" className="m-auto grid cursor-pointer justify-items-center gap-2 p-6 text-center text-neutral-500"
           onClick={() => void useCore.getState().openTool(id)}>

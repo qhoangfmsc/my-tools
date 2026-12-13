@@ -26,7 +26,7 @@ export function loadEnv(): void {
 declare const __BUILD__: { projectDir: string }
 
 /**
- * The project folder holding Our Globe's source code (the installed app remembers where it was built from), or null when it is
+ * The project folder holding Our World's source code (the installed app remembers where it was built from), or null when it is
  * gone. Used to let Claude edit the app itself; the installed app then picks the change up through its local update.
  */
 export function projectDir(): string | null {

@@ -191,12 +191,15 @@ describe('composition store', () => {
     await expect(files.importMedia(bad)).rejects.toThrow('Chỉ nhận file âm thanh')
     const source = join(dir, 'beat.mp3')
     writeFileSync(source, 'not really mp3')
+    await expect(files.importMedia(source)).rejects.toThrow('đổi đuôi')
+    // The first bytes of an MP3 with tags.
+    writeFileSync(source, 'ID3 then sound')
     const first = await files.importMedia(source)
     expect(first).toMatchObject({ mediaKind: 'file', mediaName: 'beat.mp3' })
     expect(existsSync(join(media, first.mediaRef))).toBe(true)
     const withFile = await songs.setMedia(song.id, first)
     expect(withFile).toMatchObject({ mediaKind: 'file', semitones: 0 }) // key returns to the original when the music changes
-    expect(Buffer.from(await files.readMedia(song.id)).toString()).toBe('not really mp3')
+    expect(Buffer.from(await files.readMedia(song.id)).toString()).toBe('ID3 then sound')
 
     // Switching to YouTube cleans up the old music file
     await songs.setMedia(song.id, { mediaKind: 'youtube', mediaRef: 'dQw4w9WgXcQ', mediaName: '' })

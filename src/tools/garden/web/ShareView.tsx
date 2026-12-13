@@ -102,7 +102,7 @@ export function GardenShare({ view, busy, message, act }: ShareViewProps) {
           </div>
         </div>
         <a href="/" aria-label="Về phòng chat" className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/80 py-1 pr-3 pl-1.5 text-[13px] font-semibold text-ink shadow-sm backdrop-blur active:scale-95">
-          <ArrowLeft size={16} /><img src={appIcon} alt="" width={22} height={22} />Our Globe
+          <ArrowLeft size={16} /><img src={appIcon} alt="" width={22} height={22} />Our World
         </a>
         {message && <p className="absolute inset-x-3 top-14 z-10 rounded-2xl bg-amber-50 px-3 py-2.5 text-center text-[13px] text-amber-800 shadow" role="alert">{message}</p>}
       </div>

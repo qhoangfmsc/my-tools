@@ -1,5 +1,5 @@
 {
-  "name": "my-tools",
+  "name": "my-apps",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "package": "npm run build && electron-builder --mac --dir",
-    "app": "npm run db:migrate && npm run package && open dist/mac-arm64/Our\\ Globe.app",
+    "app": "npm run db:migrate && npm run package && open dist/mac-arm64/Our\\ World.app",
     "install-app": "bash scripts/install.sh",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -30,6 +30,7 @@
     "@prisma/client": "^6.19.3",
     "mammoth": "^1.13.0",
     "onnxruntime-node": "^1.31.1",
+    "postal-mime": "^4.2.1",
     "soundtouchjs": "^0.3.0",
     "systeminformation": "^5.33.32",
     "unpdf": "^2.2.3",

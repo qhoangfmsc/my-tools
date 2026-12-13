@@ -8,7 +8,7 @@ import { projectDir } from '../env'
 /** Written into the app at build time (see electron.vite.config.ts). */
 declare const __BUILD__: { nodeDir: string }
 
-const INSTALLED_APP = '/Applications/Our Globe.app'
+const INSTALLED_APP = '/Applications/Our World.app'
 
 /** The installed app is "user"; the source running live from the project folder (`electron-vite dev`) is "dev". */
 export function modeStatus(): ModeStatus {

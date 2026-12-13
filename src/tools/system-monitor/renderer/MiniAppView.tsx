@@ -22,7 +22,7 @@ function groups({ app, tools, shared }: StorageBreakdown): Group[] {
   const empty = tools.filter((tool) => tool.total === 0).map((tool) => tool.name)
   return [
     {
-      title: 'Phần mềm Our Globe',
+      title: 'Phần mềm Our World',
       bytes: app ?? 0,
       rows: app === null ? [] : [{ label: 'Gói app đã cài', bytes: app }],
       note: app === null ? 'Bản chạy thử chưa cài thành app nên không có phần này.' : undefined
@@ -47,7 +47,7 @@ export function MiniAppView({ data }: { data: StorageBreakdown }) {
     <div className="space-y-3">
       <section className="card space-y-2 p-3">
         <div className="flex items-baseline justify-between">
-          <p className="text-[11px] font-semibold text-neutral-400 uppercase">Our Globe chiếm</p>
+          <p className="text-[11px] font-semibold text-neutral-400 uppercase">Our World chiếm</p>
           <p className="text-[22px] leading-none font-bold tabular-nums">{readableSize(data.total)}</p>
         </div>
         <div className="flex h-2 overflow-hidden rounded-full bg-neutral-200" aria-hidden>

@@ -20,6 +20,12 @@ export const assistantBridge: AssistantApi = {
     trustFolder: (id) => invoke('chats:trust-folder', id),
     messages: (id) => invoke('chats:messages', id)
   },
+  picture: (chatId, file) => invoke('picture', chatId, file),
+  retries: {
+    list: () => invoke('retry:list'),
+    arm: (chatId) => invoke('retry:arm', chatId),
+    cancel: (chatId) => invoke('retry:cancel', chatId)
+  },
   send: (chatId, draft) => invoke('send', chatId, draft),
   stop: (chatId) => invoke('stop', chatId),
   pending: () => invoke('pending'),

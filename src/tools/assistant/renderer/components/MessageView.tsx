@@ -6,6 +6,7 @@ import type { Block, Message, Usage } from '../../shared/types'
 import { AnsiText } from './Ansi'
 import { ChangeView } from './ChangeView'
 import { Markdown } from './Markdown'
+import { SentPicture } from './SentPicture'
 
 const TOOL_ICONS: Record<string, typeof Globe> = {
   WebSearch: Search, WebFetch: Globe, Read: FileText, Glob: FolderSearch, Grep: TextSearch, Write: FilePen, Edit: FilePen, MultiEdit: FilePen,
@@ -122,7 +123,7 @@ function UserMessage({ message }: { message: Message }) {
     <div className="flex flex-col items-end gap-1 pl-10">
       {pictures.length > 0 && (
         <div className="flex flex-wrap justify-end gap-1">
-          {pictures.map((p, i) => <img key={i} src={p.thumb} alt="Ảnh đã gửi" className="max-h-32 rounded-xl border border-black/5 object-cover" />)}
+          {pictures.map((p, i) => <SentPicture key={i} chatId={message.chatId} thumb={p.thumb} file={p.file} />)}
         </div>
       )}
       {files.map((f) => (

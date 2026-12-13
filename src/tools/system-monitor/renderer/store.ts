@@ -16,7 +16,7 @@ interface Store {
   connections: Connections | null
   machine: Machine | null
   devices: Devices | null
-  /** Data of each mini app in Our Globe. */
+  /** Data of each mini app in Our World. */
   miniapps: StorageBreakdown | null
   history: Record<Series, number[]>
   /** Reads one group of figures; on error keeps the old figures, reading again next time. */

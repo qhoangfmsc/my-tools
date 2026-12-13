@@ -45,7 +45,7 @@ export function MacWidgetGuide() {
           </>
         )}
         <Step done={installed} title="Cài app kèm widget">App tự đóng, build lại rồi mở, mất vài phút.</Step>
-        <Step title="Đưa widget ra desktop">Chuột phải vào desktop → Sửa tiện ích → tìm “Our Globe” → kéo “Vườn cây” ra.</Step>
+        <Step title="Đưa widget ra desktop">Chuột phải vào desktop → Sửa tiện ích → tìm “Our World” → kéo “Vườn cây” ra.</Step>
       </ol>
       <div className="mt-2 flex gap-2">
         {!installed && (
@@ -55,7 +55,7 @@ export function MacWidgetGuide() {
         )}
         <button type="button" className="garden-button bg-slate-400" onClick={check}>Kiểm tra lại</button>
       </div>
-      <p className="mt-2 text-[11px] text-neutral-400">Mỗi máy Mac làm một lần. Widget là hình tĩnh; tưới, bón, thu hoạch, gieo ngay trên đó khi Our Globe đang chạy.</p>
+      <p className="mt-2 text-[11px] text-neutral-400">Mỗi máy Mac làm một lần. Widget là hình tĩnh; tưới, bón, thu hoạch, gieo ngay trên đó khi Our World đang chạy.</p>
     </details>
   )
 }

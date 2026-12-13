@@ -5,8 +5,11 @@ type ToolStatus = 'running' | 'done' | 'error' | 'denied'
 /** One piece of a message, in order. */
 export type Block =
   | { type: 'text'; text: string }
-  /** A picture the user sent: a small JPEG data URL kept for the history (the full picture only goes to Claude). */
-  | { type: 'image'; thumb: string }
+  /**
+   * A picture the user sent: a small JPEG data URL for the history, and the file name of the sharp copy (see `main/pictures.ts`;
+   * missing on messages sent by an older version).
+   */
+  | { type: 'image'; thumb: string; file?: string }
   /** A file the user attached: Claude gets its path and may read it. */
   | { type: 'file'; path: string }
   /** `change` is what a file tool writes (shown as removed and added lines, like the terminal); `output` what came back. */
@@ -61,7 +64,7 @@ export interface Chat {
   model: ClaudeModel
   pinned: boolean
   preview: string
-  /** What Claude may edit in Our Globe's own source: `''` (plain chat), `'app'` (the whole app) or a mini app id. */
+  /** What Claude may edit in Our World's own source: `''` (plain chat), `'app'` (the whole app) or a mini app id. */
   focus: string
   /** Claude has a saved conversation for this chat (needed to hand it to Claude Desktop or Remote Control). */
   resumable: boolean
@@ -151,11 +154,15 @@ export const DEFAULT_SETTINGS: Settings = {
   fullAccess: false
 }
 
-/** A picture sent with a message: `data` (base64) goes to Claude, `thumb` is stored. */
+/**
+ * A picture sent with a message: `data` (base64) goes to Claude; `view` is a larger JPEG kept for zooming, only when the
+ * original has more detail than `data`; `thumb` shows in the history.
+ */
 export interface Picture {
   mediaType: 'image/jpeg' | 'image/png'
   data: string
   thumb: string
+  view?: string
 }
 
 export interface Draft {
@@ -164,7 +171,21 @@ export interface Draft {
   files: string[]
 }
 
+/** A failed reply the user asked to run again by itself once it can (see `main/retry.ts`). */
+export interface Retry {
+  chatId: string
+  /** A plan limit stopped it: the usage is looked at before sending. */
+  limit: boolean
+  /** Failed tries that were not about a limit. */
+  tries: number
+  /** ISO time of the next try. */
+  nextAt: string
+  /** Why it is still waiting, for the user; empty before the first try. */
+  note: string
+}
+
 export type AssistantEvent =
+  | { type: 'retries'; retries: Retry[] }
   | { type: 'message'; message: Message }
   | { type: 'chats' }
   | { type: 'permission'; permission: Permission }

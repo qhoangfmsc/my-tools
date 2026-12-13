@@ -10,7 +10,7 @@ export interface AgentConfig {
   /** Built-in tools (`--tools`); empty for none. Ignored in code mode, which has `CODE_TOOLS`. */
   tools: string[]
   /**
-   * Code mode: Claude works on Our Globe's own source (`cwd` is the project) like Claude Code in a terminal: every built-in tool
+   * Code mode: Claude works on Our World's own source (`cwd` is the project) like Claude Code in a terminal: every built-in tool
    * including the shell, and the user's Claude Code setup (plugins, hooks, MCP servers, memory) with the project's CLAUDE.md,
    * skills and settings, as in their terminal. Every tool use still asks the user unless allowed.
    */

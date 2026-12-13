@@ -7,6 +7,7 @@ import { ChatList } from './components/ChatList'
 import { Composer } from './components/Composer'
 import { Conversation } from './components/Conversation'
 import { Handoff, RemoteBanner } from './components/Handoff'
+import { WaitingRuns } from './components/Retry'
 import { ChatPane } from './Panel'
 import { SettingsView } from './SettingsView'
 import { useAssistant } from './store'
@@ -22,7 +23,7 @@ function WideChats() {
   return (
     <div className="flex min-h-0 flex-1 gap-2">
       <div className="flex w-[300px] shrink-0 flex-col"><ChatList /></div>
-      <div className="sheet flex min-h-0 min-w-0 flex-col !p-0">
+      <div className="sheet relative flex min-h-0 min-w-0 flex-col !p-0">
         <div className="flex shrink-0 items-center gap-1 border-b border-black/[0.06] py-2 pr-2 pl-4">
           <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">{title}</p>
           <Handoff />
@@ -30,6 +31,7 @@ function WideChats() {
         <RemoteBanner />
         <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col">
           <Conversation />
+          <WaitingRuns />
           <Composer autoFocus />
         </div>
       </div>

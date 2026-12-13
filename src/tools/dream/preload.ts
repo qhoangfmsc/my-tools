@@ -47,7 +47,7 @@ export const dreamBridge: DreamApi = {
   },
   paper: (dreamId, markers) => invoke('paper:set', dreamId, markers),
   files: {
-    add: (name, bytes) => invoke('files:add', name, bytes),
+    add: (name, bytes, kind) => invoke('files:add', name, bytes, kind),
     remove: (id) => invoke('files:remove', id),
     read: (id) => invoke('files:read', id)
   },

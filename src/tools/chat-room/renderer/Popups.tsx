@@ -55,9 +55,9 @@ export function SharePopup({ room, onClose }: { room: LanRoomView; onClose: () =
           <label htmlFor="share-invite" className="font-semibold">Lời nhắn kèm theo <span className="font-normal text-neutral-400">(sửa tuỳ ý)</span></label>
           <textarea id="share-invite" rows={3} value={invite} maxLength={300} onChange={(e) => setCustom(e.target.value)} className="field w-full resize-none py-1.5 select-text" />
         </div>
-        <img src={`.${shareImage('room')}`} alt="Thiệp mời Our Globe" className="w-full rounded-xl" />
+        <img src={`.${shareImage('room')}`} alt="Thiệp mời Our World" className="w-full rounded-xl" />
         <button type="button" className="btn w-full py-2" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? 'Đã sao chép' : 'Sao chép lời nhắn và link'}</button>
-        <p className="text-neutral-500">Chỉ vào được khi người nhận dùng chung Wi‑Fi với máy này và Our Globe đang mở phòng.</p>
+        <p className="text-neutral-500">Chỉ vào được khi người nhận dùng chung Wi‑Fi với máy này và Our World đang mở phòng. Link và mã QR có mã vào phòng: chỉ gửi cho người bạn muốn mời.</p>
         {room.url && (
           <div className="flex items-center gap-3 rounded-2xl bg-petal p-2.5">
             <Qr url={room.url} />

@@ -18,7 +18,7 @@
 			APPLICATION_EXTENSION_API_ONLY = YES;
 			CODE_SIGNING_ALLOWED = NO;
 			INFOPLIST_FILE = Info.plist;
-			PRODUCT_BUNDLE_IDENTIFIER = "local.my-tools.garden-widget";
+			PRODUCT_BUNDLE_IDENTIFIER = "local.my-apps.garden-widget";
 			PRODUCT_NAME = GardenWidget;
 			SKIP_INSTALL = YES;
 			SWIFT_VERSION = 5.0;

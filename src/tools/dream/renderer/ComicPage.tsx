@@ -12,6 +12,7 @@ import { DEFAULT_PAPER } from '../shared/paper'
 import { cleanSvg, MOTIONS } from '../shared/svg'
 import { DEFAULT_LOOK, type Page, type Panel, type Role } from '../shared/types'
 import { Character } from './Character'
+import { pairUp } from './pairs'
 import { Caption, SoundEffect, SpeechBubble } from './Lettering'
 
 /** Fixed numbers by order, so rain and snow do not jump around on each redraw. */
@@ -130,7 +131,11 @@ function letter(page: Page, slots: Slot[]): Words[] {
 export function ComicPage({ page: source, id, cast = [], reveal = Infinity, paper = DEFAULT_PAPER, crop, className, live }: { page: Page; id: string; cast?: Role[]; reveal?: number; paper?: string; crop?: Slot; className?: string; live?: boolean }) {
   const looks = useMemo(() => new Map(cast.map((r) => [r.id, r])), [cast])
   const slots = LAYOUTS[source.layout]?.slots ?? LAYOUTS.one!.slots
-  const page = useMemo(() => ({ ...source, panels: source.panels.map((panel, i) => ({ ...panel, actors: panel.actors.map((a) => burstOut(a, slots[i] ?? slots[0]!)) })) }), [source, slots])
+  const page = useMemo(() => {
+    const lookOf = (who: string) => (looks.get(who)?.art ? undefined : looks.get(who)?.look)
+    const place = (panel: Panel, slot: Slot) => pairUp(panel.actors.map((a) => burstOut(a, slot)), lookOf)
+    return { ...source, panels: source.panels.map((panel, i) => ({ ...panel, actors: place(panel, slots[i] ?? slots[0]!) })) }
+  }, [source, slots, looks])
   const words = useMemo(() => letter(page, slots), [page, slots])
   const each = <T,>(draw: (panel: Panel, slot: Slot, i: number) => T) => slots.map((slot, i) => page.panels[i] && draw(page.panels[i], slot, i))
   const viewBox = crop ? `${crop.x} ${crop.y} ${crop.w} ${crop.h}` : `0 0 ${PAGE.width} ${PAGE.height}`

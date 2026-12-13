@@ -10,6 +10,10 @@ export interface ToolModule {
   escape?(): boolean
   /** The side panel declared by `ToolInfo.panel`: fills the docked pane on the right, below the pane's own top edge. */
   Panel?: ComponentType
+  /** The card declared by `ToolInfo.dropdown`, and an optional mark drawn over its button. */
+  dropdown?: { Content: ComponentType<{ close(): void }>; Badge?: ComponentType }
+  /** Drawn over the app's screen when `ToolInfo.startup` is set; it decides itself when to show anything. */
+  Startup?: ComponentType
 }
 
 export interface RendererTool {

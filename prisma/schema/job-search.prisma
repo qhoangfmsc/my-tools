@@ -1,0 +1,84 @@
+model JobCv {
+  id        String   @id @default(uuid())
+  name      String
+  /// Original file name copied into the data folder, for viewing again.
+  file      String
+  text      String
+  selected  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+/// One analysis of a JD against the CVs.
+model JobReport {
+  id        String   @id @default(uuid())
+  title     String
+  jdText    String
+  sourceUrl String   @default("")
+  /// Contents of the CVs at the time of analysis: [{name, text}].
+  cvs       Json
+  analysis  Json
+  createdAt DateTime @default(now())
+  /// The JobPost this analysis belongs to, empty when the JD was pasted by hand.
+  postId    String   @default("")
+}
+
+/// Store of topics and questions shared across every JD: review once, use in many places.
+model JobTopic {
+  id        String        @id @default(uuid())
+  name      String        @unique
+  group     String
+  createdAt DateTime      @default(now())
+  questions JobQuestion[]
+}
+
+model JobQuestion {
+  id        String   @id @default(uuid())
+  topicId   String
+  topic     JobTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  level     String
+  kind      String   @default("")
+  question  String
+  answer    String
+  say       String   @default("")
+  starred   Boolean  @default(false)
+  manual    Boolean  @default(false)
+  fromNote  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([topicId, level])
+}
+
+model JobNote {
+  id        String   @id @default(uuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  /// The JobPost this note is about, empty for a general note.
+  postId    String   @default("")
+}
+
+/// A job posting found on a job site or tracked by hand, and how far the application got.
+model JobPost {
+  id        String    @id @default(uuid())
+  /// "<source>:<id on that site>", or "manual:<report id>": the same posting is never added twice.
+  key       String    @unique
+  source    String
+  url       String    @default("")
+  title     String
+  company   String    @default("")
+  location  String    @default("")
+  salary    String    @default("")
+  jd        String
+  /// ISO time the site says it was posted, empty when unknown.
+  postedAt  String    @default("")
+  keyword   String    @default("")
+  /// found | saved | applied | interview | offer | failed | hidden
+  stage     String    @default("found")
+  seen      Boolean   @default(false)
+  starred   Boolean   @default(false)
+  appliedAt DateTime?
+  foundAt   DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([stage])
+}

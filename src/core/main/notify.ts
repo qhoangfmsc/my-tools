@@ -2,7 +2,7 @@ import { Notification } from 'electron'
 import type { CoreEvent } from '../shared/types'
 import { NoticeWindow } from './windows/notice-window'
 
-/** Where a device notification ended up: the system's notification centre, or Our Globe's own corner card. */
+/** Where a device notification ended up: the system's notification centre, or Our World's own corner card. */
 export type NoticeRoute = 'system' | 'corner'
 
 /**

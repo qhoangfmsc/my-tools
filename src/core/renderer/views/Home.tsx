@@ -17,7 +17,7 @@ export function Home() {
   const containers = useAppLayout().containers.filter((c) => c.apps.length > 0)
   return (
     <>
-      <AppHeader title="Our Globe" />
+      <AppHeader title="Our World" />
       <div className="sheet scroll @container mx-auto w-full max-w-[920px]">
         <Scenery />
         {containers.map(({ id: folder, name, apps }) => (

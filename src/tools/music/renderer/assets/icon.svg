@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6dbf8"/><stop offset="1" stop-color="#e4f5ff"/></linearGradient>
+    <linearGradient id="vinyl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a9fd0"/><stop offset="1" stop-color="#38649a"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#sky)"/>
+  <!-- a record -->
+  <circle cx="31" cy="31" r="25" fill="url(#vinyl)"/>
+  <g fill="none" stroke="#fff" stroke-opacity="0.22"><circle cx="31" cy="31" r="21"/><circle cx="31" cy="31" r="17"/><circle cx="31" cy="31" r="13.5"/></g>
+  <path d="M12.5 27A19 19 0 0 1 27 12.500" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="31" cy="31" r="10" fill="#e4f5ff"/>
+  <circle cx="31" cy="31" r="2.8" fill="#38649a"/>
+  <!-- a soft cloud drifting by -->
+  <path d="M35 59a7 7 0 0 1 1.5-13.800a9 9 0 0 1 16.500-0.700A7.300 7.300 0 0 1 53.500 59z" fill="#fff"/>
+</svg>

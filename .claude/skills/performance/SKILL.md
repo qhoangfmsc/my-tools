@@ -1,6 +1,6 @@
 ---
 name: performance
-description: Cách làm việc tối ưu hiệu năng trong Our Globe (CPU, GPU, RAM, thời gian dựng, tốc độ mở). Dùng khi người dùng nói app nặng, chậm, tốn máy, giật, hoặc khi thêm thứ có thể làm nặng (hình động, nhiều thẻ, danh sách dài, vẽ canvas/SVG). Quy trình bắt buộc: hiểu cơ chế, đo gốc, đề xuất, làm, đo lại, chỉ giữ khi giảm.
+description: Cách làm việc tối ưu hiệu năng trong Our World (CPU, GPU, RAM, thời gian dựng, tốc độ mở). Dùng khi người dùng nói app nặng, chậm, tốn máy, giật, hoặc khi thêm thứ có thể làm nặng (hình động, nhiều thẻ, danh sách dài, vẽ canvas/SVG). Quy trình bắt buộc: hiểu cơ chế, đo gốc, đề xuất, làm, đo lại, chỉ giữ khi giảm.
 ---
 
 # Tối ưu hiệu năng
@@ -44,3 +44,4 @@ Ngắn, bằng lời thường, không thuật ngữ nội bộ. Dạng:
 ## Bài học đã có
 - Hoạt ảnh vòng lặp trong SVG: chi phí tỉ lệ với số hình/giây; chi tiết trong `mini-app/references/character.md`.
 - Trong vòng lặp nhịp chung đừng đọc lại `currentTime` hay `playState` của hoạt ảnh: mỗi lần đọc buộc trình duyệt tính lại style (đã sửa ở `core/renderer/motion/css.ts`).
+- Xoay liên tục một phần tử nhỏ bằng CSS (đĩa nhạc 48px) vẫn tốn thêm ~4% một nhân (renderer + GPU: 3,7% → 7,8%, bản build thử); `steps()` không giảm. Đã bỏ, để đĩa đứng yên.

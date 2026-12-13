@@ -10,7 +10,8 @@ export async function decodeFile(
 ): Promise<void> {
   const child = spawn(
     ffmpeg,
-    ['-nostdin', '-loglevel', 'error', '-i', file, '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 'f32le', 'pipe:1'],
+    // The whitelist stops a crafted file from making ffmpeg fetch addresses or follow playlists.
+    ['-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-i', file, '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 'f32le', 'pipe:1'],
     { stdio: ['ignore', 'pipe', 'pipe'], signal }
   )
   let stderr = ''

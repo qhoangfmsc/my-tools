@@ -13,7 +13,9 @@ import { bareFront, Hair, HairBehind } from './Hair'
 import { INK, line, tint } from './ink'
 import { Arm, Cane, Leg } from './Limbs'
 import { dressed, type Dressed } from './outfit'
-import { Canopy, FrontProp, HeldProp, PROP_FX, PROP_LIMBS, Streak, Vehicle } from './Props'
+import { PairFx, PairHeld } from './PairProps'
+import { isPair, PAIRS, sideOf, TALL } from './pairs'
+import { BANG, Canopy, FrontProp, HeldProp, PROP_FX, PROP_LIMBS, Streak, Vehicle } from './Props'
 import { Torso } from './Torso'
 import { Waist } from './Bottoms'
 
@@ -111,8 +113,6 @@ const ACT_LIMBS: Partial<Record<NonNullable<Actor['act']>, { pose?: Pose; arms?:
   'sway': { pose: 'hands-on-hips' }
 }
 
-/** Impact star, used for punches and stomps. */
-const BANG = 'M0 -17L4 -6L15 -10L8 0L17 7L5 7L3 18L-3 7L-14 12L-8 1L-17 -6L-5 -6Z'
 const puff = (x: number, s: number) => <path d={`M${x} 2q${s * 4} -14 ${s * 14} -7q${s * 12} -4 ${s * 10} 9z`} />
 
 /** Small details that go with a few action poses. Uses shapes only, no text, because the character may be flipped horizontally. */
@@ -199,8 +199,6 @@ function Extra({ look }: { look: Look }) {
   return null
 }
 
-const TALL: Record<Look['height'], number> = { short: 0.86, medium: 1, tall: 1.17 }
-
 const WING = 'M10 -86C40 -138 86 -138 96 -108C86 -110 82 -104 84 -96C74 -102 68 -96 70 -86C60 -92 52 -86 54 -76C40 -82 22 -74 10 -68Z'
 
 /** Tops that leave the waist bare: the waistband or skirt is drawn over the torso instead of under it. */
@@ -228,10 +226,11 @@ function Neck({ look }: { look: Dressed }) {
 function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
   const look = dressed(saved)
   const { face, act } = actor
-  const acting = act ? (ACT_LIMBS[act] ?? PROP_LIMBS[act]) : undefined
+  const pair = isPair(act) ? sideOf(act, actor.pair) : undefined
+  const acting = act ? (pair ?? ACT_LIMBS[act] ?? PROP_LIMBS[act]) : undefined
   const pose = act ? (acting?.pose ?? 'stand') : actor.pose
   const free = act ? acting?.arms : actor.arms
-  const [leftArm, rightArm] = free ? fit(free, 15, -96, 28) : ARMS[pose]
+  const [leftArm, rightArm] = free ? fit(free, 15, -96, pair ? 34 : 28) : ARMS[pose]
   const old = look.build === 'elderly'
   const clip = `seat${useId().replace(/\W/g, '')}`
   const seat = act && SEAT_LINE[act]
@@ -241,19 +240,20 @@ function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
   const body = `scale(${buildOf(look).wide} ${tall})`
   // Height only stretches the body and legs; the head keeps its size, raised along with the neck.
   // The elderly stoop: the head sinks between the shoulders and the gaze drops a little.
-  const head = `translate(0 ${-105 * (tall - 1) + (old ? 6 : 0)})`
-  const [turn, nod] = act === 'phone' || act === 'book' ? [0, 8] : act === 'drive' || act === 'ride' ? [7, 0] : (GAZE[pose] ?? [0, old ? 2 : 0])
+  const buried = isPair(act) && PAIRS[act].buried ? actor.pair : undefined
+  const head = `translate(0 ${-105 * (tall * (buried?.lift ?? 1) - 1) + (old ? 6 : 0)})`
+  const [turn, nod] = pair ? [pair.turn, 0] : act === 'phone' || act === 'book' ? [0, 8] : act === 'drive' || act === 'ride' ? [7, 0] : (GAZE[pose] ?? [0, old ? 2 : 0])
   // Turning sideways pushes the features to one side and narrows them a little.
   const gaze = turn || nod ? `translate(${turn} ${nod}) scale(${turn ? 0.88 : 1} 1)` : undefined
   return (
-    <g className={act && `dm-act-${act}`}>
+    <g className={act && `dm-act-${act}${actor.pair ? ` dm-side-${actor.pair.side}` : ''}`}>
     <g className="dm-whole">
     <g transform={TILT[pose]}>
       {look.extra === 'wings' && <g fill="#fdfbff" {...line} transform={body}><path d={WING} /><path d={WING} transform="scale(-1 1)" /></g>}
       <g className="dm-head"><g transform={head}><HairBehind look={look} /></g></g>
       {seat !== undefined && <clipPath id={clip} clipPathUnits="userSpaceOnUse"><rect x={-200} y={-400} width={400} height={400 + seat} /></clipPath>}
       {act === 'ride' && <g transform={body}><Leg side={1} knee={RIDE_LEGS[0][0]} ankle={RIDE_LEGS[0][1]} look={look} /></g>}
-      <g transform={body} clipPath={seat !== undefined ? `url(#${clip})` : undefined}>
+      {!buried && <g transform={body} clipPath={seat !== undefined ? `url(#${clip})` : undefined}>
       {act !== 'drive' && act !== 'ride' && (
         <>
           <Leg side={-1} knee={leftLeg[0]} ankle={leftLeg[1]} look={look} />
@@ -266,8 +266,8 @@ function Body({ look: saved, actor }: { look: Look; actor: Actor }) {
       {TUCKED.includes(look.top) && <Waist look={look} />}
       {old && pose === 'stand' && !free && <Cane hand={rightArm[1]} />}
       <g className="dm-arm-l"><Arm side={-1} elbow={leftArm[0]} hand={leftArm[1]} look={look} /></g>
-      <g className="dm-arm-r">{act && <HeldProp act={act} hand={rightArm[1]} />}<Arm side={1} elbow={rightArm[0]} hand={rightArm[1]} look={look} pointing={pose === 'point' && !free} /></g>
-      </g>
+      <g className="dm-arm-r">{act && <HeldProp act={act} hand={rightArm[1]} />}{isPair(act) && <PairHeld act={act} side={actor.pair?.side} hand={rightArm[1]} />}<Arm side={1} elbow={rightArm[0]} hand={rightArm[1]} look={look} pointing={pair ? pair.point : pose === 'point' && !free} /></g>
+      </g>}
       {/* Head */}
       <g transform={`${head} ${DROOP[pose] ?? ''}`}>
       <g className="dm-head">
@@ -342,6 +342,7 @@ export function Character({ actor, role, delay = 0 }: { actor: Actor; role: Pick
         </g>
       </g>
       {actor.act && (FX[actor.act] ?? PROP_FX[actor.act]) && <g className={`dm-act-${actor.act}`}>{FX[actor.act] ?? PROP_FX[actor.act]}</g>}
+      {isPair(actor.act) && actor.pair && <g className={`dm-act-${actor.act} dm-side-${actor.pair.side}`}><PairFx act={actor.act} at={actor.pair} look={role.art ? undefined : role.look} /></g>}
     </g>
   )
 }

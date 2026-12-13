@@ -1,4 +1,5 @@
 import { dialog, shell } from 'electron'
+import { inspectMedia } from '../../../core/main/security/file-guard'
 import { z } from 'zod'
 import type { AIProvider } from '../../../core/main/ai/claude'
 import type { SettingsStore } from '../../../core/main/database/settings-store'
@@ -84,6 +85,7 @@ export function registerIpc(c: Context): void {
       filters: [{ name: 'Audio / Video', extensions: ['mp3', 'm4a', 'wav', 'aac', 'flac', 'ogg', 'opus', 'mp4', 'mov', 'mkv', 'webm', 'avi'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return false
+    await inspectMedia(picked.filePaths[0], ['audio', 'video'])
     // Runs in the background; progress and errors go through events.
     c.recorder.importFile(sessionId, ffmpeg, picked.filePaths[0]).catch((e) => c.emit({ type: 'error', message: (e as Error).message }))
     return true

@@ -3,7 +3,6 @@ import { useEffect, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { rendererTools } from '../../../tools/renderer'
 import { COLUMNS, emptyFolder, layout, moveApp, ROOT, type Folder, type Places } from '../../shared/arrange'
 import { useCore } from '../store'
-import { ToolLockForm } from './LockForms'
 import { Section } from './settings'
 
 const MAX_FOLDERS = 20
@@ -31,12 +30,11 @@ function FolderName({ folder, rename }: { folder: Folder; rename: (name: string)
   )
 }
 
-/** Reorder mini apps, move to a folder, star, set a lock. */
-export function AppLayout() {
+/** Reorder mini apps, move to a folder, star, set a lock (`onLock` opens the lock popup, which must sit outside the sheet). */
+export function AppLayout({ onLock }: { onLock: (id: string) => void }) {
   const { settings, updateSettings } = useCore()
   const lock = useCore((s) => s.lock)
   const { places, containers } = useAppLayout()
-  const [editing, setEditing] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const { folders, starredTools } = settings
@@ -113,19 +111,13 @@ export function AppLayout() {
                         </button>
                         <button type="button" aria-label={`Khoá ${info.name}`} aria-pressed={locked} title={locked ? 'Đang đặt khoá' : 'Đặt khoá'}
                           className={`cursor-pointer rounded-full p-1 hover:bg-petal ${locked ? 'text-brand' : 'text-neutral-400'}`}
-                          onClick={() => setEditing(editing === id ? null : id)}>
+                          onClick={() => onLock(id)}>
                           {locked ? <Lock size={14} /> : <LockOpen size={14} />}
                         </button>
                       </span>
                     </div>
                   )
                 })}
-              </div>
-            )}
-            {editing && places[editing]?.folder === folder && (
-              <div className="rounded-2xl bg-white p-2">
-                <p className="pb-2 font-medium">Khoá {rendererTools.find((t) => t.info.id === editing)?.info.name}</p>
-                <ToolLockForm key={editing} id={editing} onDone={() => setEditing(null)} />
               </div>
             )}
           </div>

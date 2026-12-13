@@ -1,0 +1,20 @@
+/* The daily notice, dressed like a game's: a framed board, chunky tabs, a red number on what is new. */
+.today-pop { background: linear-gradient(180deg, #e3f3ff, #fff 40%); border: 3px solid #9fd1f5; }
+.today-pop > header h2 { color: #2f6c9c; }
+/* The list scrolls inside its own pane, not the popup. */
+.today-pop > .scroll { display: flex; flex-direction: column; overflow: hidden; }
+.today-pop > .scroll > div { flex: 1; min-height: 0; }
+.today-sheet { display: flex; flex-direction: column; }
+.today-tabs { display: flex; width: 76px; flex-shrink: 0; flex-direction: column; gap: 6px; overflow-y: auto; padding: 2px 4px 2px 0; }
+.today-tab {
+  position: relative; display: grid; flex-shrink: 0; justify-items: center; gap: 2px; padding: 7px 2px; cursor: pointer;
+  border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #cfe6f7; color: #4a7598; font-size: 10px; font-weight: 600; line-height: 1.2;
+}
+.today-tab[aria-pressed='true'] { background: linear-gradient(180deg, #6fbcf0, #4a9fd8); box-shadow: 0 3px 0 #3580b4; color: #fff; }
+.today-count { position: absolute; top: -3px; right: -3px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: #f0625f; color: #fff; font-size: 9px; line-height: 16px; }
+.today-pane { min-width: 0; flex: 1; overflow-y: auto; border-radius: 16px; background: #f3f9fe; padding: 10px; }
+.today-pane > * + * { margin-top: 8px; }
+.today-row { display: block; width: 100%; cursor: pointer; border-radius: 12px; background: #fff; padding: 7px 10px; text-align: left; box-shadow: 0 2px 0 #dcecf9; }
+.today-row:hover:not(:disabled) { background: #fbfdff; box-shadow: 0 2px 0 #b9dcf4; }
+.today-row:disabled { cursor: default; }
+.today-new { border-radius: 6px; background: #f0625f; padding: 0 5px; color: #fff; font-weight: 700; }

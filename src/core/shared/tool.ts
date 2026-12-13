@@ -13,6 +13,13 @@ export interface ToolInfo {
    * top bar and by ⌘/Ctrl + `key`. Its UI is `ToolModule.Panel`. Text is shown to the user (Vietnamese).
    */
   panel?: { title: string; hint: string; key: string }
+  /**
+   * The tool also offers a button in every screen's top bar that opens a small card under it (controls of something running,
+   * like a player). Its UI is `ToolModule.dropdown`. Text is shown to the user (Vietnamese).
+   */
+  dropdown?: { title: string; hint: string }
+  /** The tool shows something over the app once it is open and unlocked (`ToolModule.Startup`), so it is loaded at launch. */
+  startup?: boolean
 }
 
 export const toolChannel = (toolId: string, name: string) => `tool:${toolId}:${name}`

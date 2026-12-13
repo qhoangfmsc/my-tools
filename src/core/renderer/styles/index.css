@@ -6,6 +6,8 @@
 @import "../../../tools/compose/renderer/compose.css";
 @import "../../../tools/garden/renderer/garden.css";
 @import "../../../tools/dream/renderer/dream.css";
+@import "../../../tools/music/renderer/music.css";
+@import "../../../tools/today/renderer/today.css";
 
 /* The tools' UI lives outside Vite's root folder so Tailwind must be told to scan it. */
 @source "../../../tools";
@@ -51,6 +53,15 @@ body { user-select: none; font-family: var(--font-sans); color-scheme: light; -w
   .tab { @apply flex h-9 whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-neutral-500 transition hover:text-ink; }
   .phone:not(.wide) .tab { @apply px-2.5; }
   .tab-on { @apply bg-brand text-white hover:text-white; }
+
+  /* The overlay is too narrow for the app's buttons and a tool's tabs side by side: the tabs (or title) take a second row. */
+  .phone:not(.wide) .app-header { grid-template-columns: auto 1fr; row-gap: 4px; }
+  .phone:not(.wide) .app-header > :first-child { grid-area: 1 / 1; }
+  .phone:not(.wide) .app-header > :last-child { grid-area: 1 / 2; }
+  .phone:not(.wide) .app-header > :nth-child(2) { grid-area: 2 / 1 / 3 / 3; justify-self: center; }
+  .phone:not(.wide) .app-header > p { height: 1.75rem; }
+  .phone:not(.wide) .app-header .ib { width: 2rem; height: 2rem; }
+  .phone:not(.wide) .mode-switch:not([data-armed]) .mode-label { display: none; }
 
 
   /* A coloured pill with a white circle holding the icon. */

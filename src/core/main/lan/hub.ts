@@ -22,6 +22,8 @@ export interface LanDeps {
   /** Folder holding the web build (web.html and assets/). */
   webRoot: string
   hostName: () => string
+  /** Secret a new device must present, carried by the invite link and QR code. Without it anyone on the network could join. */
+  joinKey?: () => string
   /** Looks up the MAC address of an IP on the network (ARP table); null if unknown. */
   resolveMac?: (ip: string) => Promise<string | null>
   onChange: (event: LanHostEvent) => void
@@ -94,6 +96,12 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 }
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+/**
+ * A browser is only served when it asked for this machine by address or a local name. A web page that points its own domain
+ * name here (DNS rebinding) to read a room is refused.
+ */
+const localHost = (header: string): boolean => /^(\d{1,3}(\.\d{1,3}){3}|localhost|\[::1\]|[a-z0-9-]+(\.local)?)(:\d+)?$/i.test(header)
 
 const hostOf = (origin: string): string | null => {
   try {
@@ -206,12 +214,17 @@ export class LanHub {
       return {
         ...room,
         online: !!network,
-        url: network && this.port !== null ? `http://${network.address}:${this.port}/` : null,
+        url: network && this.port !== null ? `http://${network.address}:${this.port}/${this.keyQuery()}` : null,
         members: [...members.values()].map((m) => ({ id: publicId(m.deviceId), name: m.name, host: false, address: m.address, mac: m.mac }))
       }
     }).sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, 'vi'))
     const blocked = [...this.devices.values()].filter((d) => d.blocked).map((d) => ({ id: publicId(d.id), name: d.name, address: d.address, mac: d.mac }))
     return { running: this.running, port: this.port, error: this.error, hostName: this.deps.hostName(), rooms, blocked, shares: this.shareList() }
+  }
+
+  private keyQuery(): string {
+    const key = this.deps.joinKey?.()
+    return key ? `?k=${key}` : ''
   }
 
   history(roomId: string): Promise<LanMessage[]> {
@@ -402,6 +415,7 @@ export class LanHub {
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     try {
       const url = new URL(req.url ?? '/', 'http://local')
+      if (!localHost(req.headers.host ?? '')) throw new HttpError(403, 'host')
       if (url.pathname.startsWith('/api/')) await this.api(req, res, url)
       else await this.serve(req, url.pathname, res)
     } catch (error) {
@@ -435,6 +449,8 @@ export class LanHub {
         const body = await readJson(req)
         const id = deviceId(body.device)
         const before = this.devices.get(id)
+        // A device that joined before stays welcome; a new one needs the invite.
+        if (!before && this.deps.joinKey && body.key !== this.deps.joinKey()) throw new HttpError(401, 'need-key')
         const address = plainAddress(req.socket.remoteAddress ?? '')
         const now = this.now()
         const device: StoredDevice = { id, name: cleanName(body.name, before?.name ?? 'Khách'), address, mac: before?.mac ?? '', blocked: before?.blocked ?? false, firstSeen: before?.firstSeen ?? now, lastSeen: now }
@@ -566,7 +582,7 @@ export class LanHub {
     } catch {
       if (at >= 0 || file !== 'web.html') throw new HttpError(404, 'not-found')
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' })
-      return void res.end('Chưa có bản web của Our Globe. Hãy chạy "npm run build" rồi mở lại app.')
+      return void res.end('Chưa có bản web của Our World. Hãy chạy "npm run build" rồi mở lại app.')
     }
     // Invite card: fills the room name and address into the og: tags so pasting the link in a chat shows a card.
     if (file === 'web.html') body = Buffer.from(this.withCard(body.toString('utf8'), req, path))
@@ -574,7 +590,10 @@ export class LanHub {
     const headers: Record<string, string> = {
       'Content-Type': MIME[type] ?? 'application/octet-stream',
       'Cache-Control': at >= 0 ? 'public, max-age=31536000, immutable' : file === 'web.html' ? 'no-cache' : 'public, max-age=86400',
-      'X-Content-Type-Options': 'nosniff'
+      'X-Content-Type-Options': 'nosniff',
+      // The page's address carries the invite key: it must not be passed on to another site, nor shown inside one.
+      'Referrer-Policy': 'no-referrer',
+      'X-Frame-Options': 'DENY'
     }
     if (COMPRESSIBLE.has(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
       const key = `${full}:${body.length}`
@@ -597,7 +616,7 @@ export class LanHub {
     const shareId = shareIdOf(path)
     const share = shareId ? this.shares.get(shareId) : undefined
     const kind: ShareKind = share && state && share.roomId === state.room.id && isShareKind(share.kind) ? share.kind : 'room'
-    const title = kind !== 'room' && share ? share.title : state ? roomCardTitle(state.room.name) : 'Our Globe'
+    const title = kind !== 'room' && share ? share.title : state ? roomCardTitle(state.room.name) : 'Our World'
     return html
       .replaceAll('__OG_URL__', escapeHtml(`${origin}${req.url ?? '/'}`))
       .replaceAll('__OG_IMAGE__', escapeHtml(`${origin}${shareImage(kind)}`))

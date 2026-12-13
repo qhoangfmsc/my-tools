@@ -13,7 +13,7 @@ import { useMic } from './useMic'
 const guide = (name: string) => [
   `Bấm "Thả ${name} ra màn hình" ở trên.`,
   'Mở OBS. Ở ô Sources bấm +, chọn "macOS Screen Capture". Lần đầu macOS hỏi quyền quay màn hình: cho phép rồi mở lại OBS.',
-  'Trong Properties: Method chọn "Window Capture", Window chọn "[Our Globe] Avatar", bỏ tick "Show cursor".',
+  'Trong Properties: Method chọn "Window Capture", Window chọn "[Our World] Avatar", bỏ tick "Show cursor".',
   'Bấm chuột phải vào nguồn vừa thêm → Transform → Fit to screen (hoặc ⌘F).',
   'Bấm "Start Virtual Camera" (góc dưới phải). macOS hỏi cho phép phần mở rộng camera thì vào System Settings bật lên.',
   'Trong Google Meet, Discord, Zoom: chọn camera "OBS Virtual Camera". App đó đã mở sẵn thì tắt đi mở lại.'

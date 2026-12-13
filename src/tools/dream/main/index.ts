@@ -11,12 +11,13 @@ import { upgradeSettings } from '../shared/upgrade'
 import { createArtist } from './draw'
 import { dreamShare } from './share'
 import { dreams, images, newPart, partOf, sounds } from './repository'
+import { dreamSounds } from './sounds'
 
 const id = z.string().uuid()
 // A self-created character has no fantasy accessories part.
 const ownLook = lookSchema.transform((look) => ({ ...look, extra: 'none' as const }))
 const role = z.object({ id: z.string().regex(/^role-[\w-]{1,40}$/), name: z.string().trim().min(1).max(LIMITS.name), look: ownLook, art: z.string().max(LIMITS.art).optional(), about: z.string().max(LIMITS.about).optional() })
-const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS), sound: z.boolean(), files: z.array(z.object({ id, name: z.string().max(120) })).max(LIMITS.files) })
+const settingsSchema = z.object({ me: ownLook, others: z.array(role).max(LIMITS.characters), model: z.enum(MODELS), sound: z.boolean(), files: z.array(z.object({ id, name: z.string().max(120), kind: z.enum(['music', 'effect']).optional() })).max(LIMITS.files) })
 const audioRef = z.string().regex(/^(file:[0-9a-f-]{36}|[a-z-]{2,20})$/)
 const panelAudio = z.object({ music: audioRef.optional(), sounds: z.array(audioRef).max(LIMITS.panelSounds).optional(), hold: z.number().min(LIMITS.holdMin).max(LIMITS.holdMax).optional() }).strict()
 const index = z.number().int().min(0).max(200)
@@ -248,11 +249,11 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
       if (panel) panel.paper = paper
     }
   }))
-  handle('files:add', [z.string().trim().min(1).max(120), z.instanceof(Uint8Array)], async (name, bytes) => {
+  handle('files:add', [z.string().trim().min(1).max(120), z.instanceof(Uint8Array), z.enum(['music', 'effect'])], async (name, bytes, kind) => {
     if (bytes.byteLength > LIMITS.fileBytes) throw new Error('File âm thanh tối đa 20 MB')
     if (store.current.files.length >= LIMITS.files) throw new Error(`Tối đa ${LIMITS.files} file, hãy xóa bớt`)
     const fileId = await sounds.save(bytes)
-    return store.update({ files: [...store.current.files, { id: fileId, name }] })
+    return store.update({ files: [...store.current.files, { id: fileId, name, kind }] })
   })
   // A frame using a deleted file goes back to automatic sound.
   handle('files:remove', [id], async (fileId) => {
@@ -280,4 +281,4 @@ function background(context: BackgroundContext): ToolInstance {
   return { dispose: dreamShare(context.lan) }
 }
 
-export const dreamMain: MainTool = { info, activate, background }
+export const dreamMain: MainTool = { info, activate, background, sounds: dreamSounds }

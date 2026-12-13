@@ -1,0 +1,23 @@
+/* The listening corner: a pale afternoon sky behind the player and the library. */
+.lounge, .card.lounge { background: linear-gradient(165deg, #c9e8fc, #e6f5ff 65%, #f8fcff); color: #24537a; }
+.card.lounge { border-color: #d3ebfb; }
+.lounge .ib { background: #fff; color: #3f7fb3; box-shadow: none; }
+.lounge .ib:hover { background: #f2faff; }
+.lounge .ib-dark { background: #57a4db; color: #fff; }
+.lounge .ib-dark:hover { background: #4694cc; }
+.lounge .ib-toggle.ib-off { opacity: 0.55; }
+.lounge .ib-toggle.ib-on { background: #b9e0fa; }
+.lounge input[type='range'] {
+  appearance: none; height: 4px; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(90deg, #57a4db var(--done), #bcdff5 var(--done));
+}
+.lounge input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border: 2px solid #57a4db; border-radius: 50%; background: #fff; }
+.lounge input[type='range']:disabled { cursor: default; opacity: 0.5; }
+.sheet.lounge-sheet { background: linear-gradient(180deg, #e9f6ff, #fbfdff); }
+
+/* A still record: turning it cost about 4% of a core for as long as it was on screen. */
+.disc {
+  display: block; border-radius: 50%;
+  background: radial-gradient(circle, #3d6c9f 0 6%, #e3f5ff 7% 31%, transparent 32%), repeating-radial-gradient(circle, #4f80b3 0 2px, #6b9aca 2px 3px);
+  box-shadow: 0 4px 12px rgb(61 108 159 / 0.28);
+}

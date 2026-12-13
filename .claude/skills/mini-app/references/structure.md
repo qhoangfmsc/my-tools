@@ -3,7 +3,7 @@
 ```
 src/tools/<mã>/
   info.ts          ToolInfo: id, name, description, windowSize? (cửa sổ tự nới khi vào app), notices? (app có thông báo: mở app mà chưa bật thông báo trên máy thì hiện popup mời bật),
-                   panel? (khung bên phải dùng ở mọi màn hình, xem ui.md mục "Khung bên hông")
+                   panel? (khung bên phải dùng ở mọi màn hình, xem ui.md mục "Khung bên hông"), dropdown? (thẻ nhỏ xổ từ thanh trên)
   main/index.ts    MainTool { info, activate(tool), background?(context) }
   preload.ts       <tên>Bridge: cầu IPC, thành window.<tên>
   shared/          kiểu dữ liệu, luật thuần (không đụng Electron/DOM) để test được
@@ -51,6 +51,20 @@ tên bảng Prisma bắt đầu bằng từ đầu của mã viết hoa chữ đ
 dữ liệu bị tính vào phần "dùng chung".
 Hiện dung lượng cho người dùng: `readableSize` (`core/shared/storage.ts`), cùng kiểu Finder như ở Cài đặt.
 
+## Nhạc người dùng nhập (hiện trong Nghe nhạc)
+Mini app nào cho người dùng nhập nhạc (file, link, beat) thì khai đúng một chỗ: `main/sounds.ts`, export `<tên>Sounds: SoundProvider`
+(`list`, `read`), rồi thêm `sounds: <tên>Sounds` vào `MainTool`. Nghe nhạc đọc thẳng file gốc, không chép.
+- Chỉ nhạc người dùng nhập. Không đưa tiếng động, âm nền tổng hợp, nhạc đóng gói sẵn trong app, bản thu giọng.
+- Một danh sách chứa cả nhạc lẫn hiệu ứng thì ghi loại lúc nhập (mẫu: `SoundFile.kind` của `dream`).
+- Gỡ lỗi: bài trong kho có khoá `<mã app>/<id>` (cột `MusicTrack.sharedKey`); app không đọc được thì có dòng
+  `Could not list the sounds of <mã>` trong log. `tests/conventions.test.ts` nhắc khi app nhập âm thanh mà chưa khai.
+
+## Thông báo hôm nay (mini app `today`)
+- Mini app có cái mới mỗi ngày thì khai `main/brief.ts`, export `<tên>Brief: BriefProvider` (`today(now)` trả `title`, `items`, `note`), thêm
+  `brief: <tên>Brief` vào `MainTool`. Popup tự thêm một tab; app đang khoá thì chỉ hiện nút mở khoá. Mẫu: `tools/job-search/main/brief.ts`.
+- Lỗi của một app không làm hỏng popup: log `Could not list the news of today of <mã>`, tab đó báo thử lại.
+- `ToolInfo.startup` + `ToolModule.Startup`: app được nạp lúc mở (chỉ sau khi Our World đã mở khoá) và tự quyết có hiện gì không.
+
 ## Luật chơi, tính toán
 Viết thành hàm thuần trong `shared/` nhận `now`, `random` từ ngoài vào (xem `tools/garden/shared/game.ts`)
 để test không phụ thuộc giờ máy hay may rủi. Ngày giờ: `core/shared/date.ts` (`dateKey`, `daysBetween`,
@@ -64,7 +78,7 @@ ai.dispose()
 ```
 Gửi kèm ảnh: `images: [{ mediaType, data }]` (base64). Số token của lượt: `usage` trong kết quả.
 Mức đã dùng của gói: `claudeUsage()` (`core/main/ai/claude-usage.ts`).
-Claude có công cụ (tìm web, đọc/sửa file, MCP, hỏi quyền người dùng qua stdio) và chế độ sửa chính mã nguồn Our Globe: xem `tools/assistant/main/agent.ts`.
+Claude có công cụ (tìm web, đọc/sửa file, MCP, hỏi quyền người dùng qua stdio) và chế độ sửa chính mã nguồn Our World: xem `tools/assistant/main/agent.ts`.
 Mở Claude Desktop (chỉ mở app, không chuyển cuộc chat), Remote Control (`claude --bg --remote-control --resume`): `tools/assistant/main/desktop.ts`. Tin cậy thư mục cho Claude Code (`~/.claude.json`): `tools/assistant/main/trust.ts`.
 Thư mục mã nguồn của app (bản cài nhớ nơi nó được build): `projectDir()` ở `core/main/env.ts`.
 

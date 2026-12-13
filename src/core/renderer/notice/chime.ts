@@ -1,5 +1,5 @@
 /**
- * The Our Globe notice sound: two soft bell notes going up ("ding-ding"), synthesised so there is no audio file to ship.
+ * The Our World notice sound: two soft bell notes going up ("ding-ding"), synthesised so there is no audio file to ship.
  * Phone browsers only allow sound after a tap, so `unlockChime` resumes the audio on the first tap or key press.
  */
 let context: AudioContext | null = null

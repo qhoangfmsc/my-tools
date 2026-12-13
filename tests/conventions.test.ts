@@ -51,6 +51,19 @@ describe('no test buttons in the interface', () => {
   })
 })
 
+describe('imported music reaches the music library', () => {
+  /** Apps that take audio files in for something other than music the user keeps. */
+  const NOT_MUSIC = ['music', 'voice-assistant']
+  it('an app that takes audio in declares its music in main/sounds.ts and registers it', () => {
+    for (const tool of tools) {
+      const takes = walk(`src/tools/${tool}`).some((file) => /\.tsx?$/.test(file) && /accept="audio|extensions: \[[^\]]*'mp3'|AUDIO_TYPES/.test(read(file)))
+      const declares = existsSync(join(root, `src/tools/${tool}/main/sounds.ts`))
+      if (takes && !NOT_MUSIC.includes(tool)) expect(declares, `${tool}: add main/sounds.ts (mini-app skill, structure.md)`).toBe(true)
+      if (declares) expect(read(`src/tools/${tool}/main/index.ts`), tool).toMatch(/sounds: \w+Sounds/)
+    }
+  })
+})
+
 describe('shared mini app conventions', () => {
   it('every app is fully registered', () => {
     for (const tool of tools) {
@@ -280,4 +293,20 @@ describe('errors fix themselves or say what to do', () => {
   })
 })
 
+})
+
+describe('security rules', () => {
+  it('every mini app that takes a file from the user checks it before use', () => {
+    const picks = (file: string) => /'openFile'|z\.instanceof\(Uint8Array\)\], async \(name/.test(read(file))
+    const unchecked = tools.filter((tool) => {
+      const own = sources.filter((file) => file.startsWith(`src/tools/${tool}/`))
+      return own.some(picks) && !own.some((file) => read(file).includes('security/file-guard'))
+    })
+    expect(unchecked).toEqual([])
+  })
+  it('the packaged app keeps Electron switches locked', () => {
+    for (const fuse of ['runAsNode: false', 'enableNodeCliInspectArguments: false', 'enableCookieEncryption: true', 'onlyLoadAppFromAsar: true']) {
+      expect(read('electron-builder.yml')).toContain(fuse)
+    }
+  })
 })

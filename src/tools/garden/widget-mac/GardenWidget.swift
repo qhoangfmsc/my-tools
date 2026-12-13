@@ -1,4 +1,4 @@
-// The macOS Garden widget. Display only: the Our Globe app precomputes everything into snapshot.json in the shared
+// The macOS Garden widget. Display only: the Our World app precomputes everything into snapshot.json in the shared
 // folder; pressing water, fertilise, harvest or sow leaves a command file for the app to carry out. Images are exported at packaging time (art.tsx).
 import AppIntents
 import SwiftUI
@@ -120,7 +120,7 @@ struct GardenView: View {
     }
   }
 
-  /// Tapping anywhere that is not a button makes macOS open Our Globe by itself.
+  /// Tapping anywhere that is not a button makes macOS open Our World by itself.
   @ViewBuilder private var controls: some View {
     if let scene = entry.scene, entry.running, scene.state == "growing" {
       HStack(spacing: 6) {
@@ -147,7 +147,7 @@ struct GardenView: View {
     } else if entry.running, entry.scene?.state == "empty" {
       action("sow", entry.next.map { "🌱 Gieo \($0)" } ?? "🌱 Gieo hạt")
     } else {
-      Chip { Text("Mở Our Globe") }
+      Chip { Text("Mở Our World") }
     }
   }
 

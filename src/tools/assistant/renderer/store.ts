@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { reportError } from '../../../core/renderer/store'
-import { DEFAULT_SETTINGS, type Answer, type AnswerExtra, type AssistantEvent, type Chat, type Command, type Draft, type Message, type Permission, type Settings } from '../shared/types'
+import { DEFAULT_SETTINGS, type Answer, type AnswerExtra, type AssistantEvent, type Chat, type Command, type Draft, type Message, type Permission, type Retry, type Settings } from '../shared/types'
 import { api } from './api'
 
 const EMPTY_DRAFT: Draft = { text: '', pictures: [], files: [] }
@@ -12,6 +12,8 @@ interface Store {
   messages: Record<string, Message[]>
   permissions: Permission[]
   busy: string[]
+  /** Failed replies waiting to run again by themselves. */
+  retries: Retry[]
   settings: Settings
   /** Unsent text per chat (`''` is the fresh start). */
   drafts: Record<string, Draft>
@@ -23,7 +25,7 @@ interface Store {
   history: boolean
   /** Focus for the next new chat (a fresh start has no chat yet), see `Chat.focus`. */
   newFocus: string
-  /** Our Globe's source folder, or null when it is not on this machine (then code mode is unavailable). */
+  /** Our World's source folder, or null when it is not on this machine (then code mode is unavailable). */
   project: string | null
   /** Claude Desktop is installed on this machine. */
   desktop: boolean
@@ -37,6 +39,9 @@ interface Store {
   setDraft(patch: Partial<Draft>): void
   send(): Promise<void>
   stop(): Promise<void>
+  /** Asks for a chat's failed reply to run again once it can (again: now), or takes that back. */
+  armRetry(chatId: string): Promise<void>
+  cancelRetry(chatId: string): Promise<void>
   answer(id: string, answer: Answer, extra?: AnswerExtra): Promise<void>
   /** Takes a queued message back out (index in this chat's queue). */
   unqueue(index: number): void
@@ -93,6 +98,7 @@ export const useAssistant = create<Store>((set, get) => ({
   messages: {},
   permissions: [],
   busy: [],
+  retries: [],
   settings: DEFAULT_SETTINGS,
   drafts: {},
   queue: {},
@@ -106,8 +112,8 @@ export const useAssistant = create<Store>((set, get) => ({
 
   async init() {
     api.onEvent((event) => get().handle(event))
-    const [chats, settings, pending, project, desktop] = await Promise.all([api.chats.list(), api.settings.get(), api.pending(), api.project(), api.desktop.installed()])
-    set({ chats, settings, permissions: pending.permissions, busy: pending.busy, project, desktop })
+    const [chats, settings, pending, project, desktop, retries] = await Promise.all([api.chats.list(), api.settings.get(), api.pending(), api.project(), api.desktop.installed(), api.retries.list()])
+    set({ chats, settings, permissions: pending.permissions, busy: pending.busy, project, desktop, retries })
   },
 
   async open(chatId) {
@@ -168,6 +174,9 @@ export const useAssistant = create<Store>((set, get) => ({
     restoreQueue(chatId)
     await api.stop(chatId).catch(reportError)
   },
+
+  armRetry: (chatId) => api.retries.arm(chatId).catch(reportError),
+  cancelRetry: (chatId) => api.retries.cancel(chatId).catch(reportError),
 
   answer: (id, answer, extra) => api.answer(id, answer, extra).catch(reportError),
 
@@ -294,6 +303,8 @@ export const useAssistant = create<Store>((set, get) => ({
       })
     } else if (event.type === 'chats') {
       void api.chats.list().then((chats) => set({ chats })).catch(reportError)
+    } else if (event.type === 'retries') {
+      set({ retries: event.retries })
     } else if (event.type === 'permission') {
       set((s) => ({ permissions: [...s.permissions, event.permission] }))
     } else if (event.type === 'permission-done') {

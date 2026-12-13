@@ -83,7 +83,7 @@ export function Chat({ chat, notice, clearNotice, say, rename }: {
         </section>
       )}
 
-      {!online && <p className="bg-amber-50 px-3.5 py-2 text-[13px] text-amber-800" role="alert">{offlineLong ? 'Chưa có ai host: Our Globe trên máy chủ đang tắt, máy đang ngủ hoặc bạn rời mạng này. Trang sẽ tự nối lại.' : 'Mất kết nối, đang nối lại…'}</p>}
+      {!online && <p className="bg-amber-50 px-3.5 py-2 text-[13px] text-amber-800" role="alert">{offlineLong ? 'Chưa có ai host: Our World trên máy chủ đang tắt, máy đang ngủ hoặc bạn rời mạng này. Trang sẽ tự nối lại.' : 'Mất kết nối, đang nối lại…'}</p>}
 
       <ChatScroll count={chat.messages.length} lastMine={chat.messages.at(-1)?.from === chat.me.id} onAway={setAway}>
         <div className="flex flex-1 flex-col px-3.5 pt-1 pb-3">

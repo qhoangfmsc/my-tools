@@ -1,9 +1,9 @@
-import type { Answer, AnswerExtra, AssistantEvent, Chat, Command, Draft, Message, Permission, Settings } from './types'
+import type { Answer, AnswerExtra, AssistantEvent, Chat, Command, Draft, Message, Permission, Retry, Settings } from './types'
 
 export interface AssistantApi {
   chats: {
     list(): Promise<Chat[]>
-    /** `focus`: what Claude may edit in Our Globe's source (see `Chat.focus`). */
+    /** `focus`: what Claude may edit in Our World's source (see `Chat.focus`). */
     create(focus: string): Promise<Chat>
     rename(id: string, title: string): Promise<Chat>
     pin(id: string, pinned: boolean): Promise<Chat>
@@ -17,6 +17,15 @@ export interface AssistantApi {
     /** Marks that folder trusted, as Claude Code's own trust prompt does. */
     trustFolder(id: string): Promise<void>
     messages(id: string): Promise<Message[]>
+  }
+  /** The sharp copy of a picture sent in this chat, as a data URL. */
+  picture(chatId: string, file: string): Promise<string>
+  /** Failed replies the user asked to run again by themselves; changes come as `retries` events. */
+  retries: {
+    list(): Promise<Retry[]>
+    /** Runs this chat's failed last reply again once it can; again for a waiting one tries it now. */
+    arm(chatId: string): Promise<void>
+    cancel(chatId: string): Promise<void>
   }
   /** Sends a message; the reply streams in as `message` events. */
   send(chatId: string, draft: Draft): Promise<void>
@@ -43,7 +52,7 @@ export interface AssistantApi {
     installed(): Promise<boolean>
     open(): Promise<void>
   }
-  /** Our Globe's source folder (where code mode works), or null when it is not on this machine. */
+  /** Our World's source folder (where code mode works), or null when it is not on this machine. */
   project(): Promise<string | null>
   /** Path of a dropped or chosen file (Electron hides it from the page). */
   pathOf(file: File): string

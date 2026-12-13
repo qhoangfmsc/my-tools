@@ -69,7 +69,7 @@ export function MusicDialog({ dream, pages, frames, choices, moods }: { dream: D
           <input ref={input} type="file" accept="audio/*" hidden onChange={async (e) => {
             const file = e.target.files?.[0]
             e.target.value = ''
-            const ref = file && (await addSound(file))
+            const ref = file && (await addSound(file, 'music'))
             if (ref) {
               setOn(true)
               setPicking({ ...picking, value: ref })

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MIN_PASSWORD, SESSIONS, type LockOptions, type LockState, type Session } from '../../shared/lock'
+import { APP_LOCK, MIN_PASSWORD, SESSIONS, type LockOptions, type LockState, type Session } from '../../shared/lock'
 import { hashPassword, matches, type PasswordHash } from './password'
 
 export const sessionSchema = z.custom<Session>((v) => SESSIONS.some((s) => s.value === v), 'Thời gian phiên không hợp lệ')
@@ -26,6 +26,11 @@ export interface LockStorage {
 }
 
 const FREE_ATTEMPTS = 5
+/** When the machine sleeps or the screen locks, sessions this many minutes or shorter get locked. */
+const SENSITIVE_MINUTES = 5
+
+/** What sleep or a locked screen closes: the app itself whatever its session, and tools with short sessions. */
+export const closedBySleep = (id: string, session: Session) => id === APP_LOCK || (session >= 0 && session <= SENSITIVE_MINUTES)
 
 export class LockService {
   /** Open sessions: tool id → last use. Memory only, so quitting the app locks again. */
@@ -53,7 +58,9 @@ export class LockService {
   async set(id: string, password: string, options: LockOptions): Promise<void> {
     if (this.store.current.password) await this.check(password)
     else await this.save(password)
-    this.used.delete(id)
+    // Whoever just typed the password stays in: locking the whole app under their hands would only be in the way.
+    if (id === APP_LOCK) this.used.set(id, this.now())
+    else this.used.delete(id)
     await this.store.update({ tools: { ...this.store.current.tools, [id]: { session: options.session } } })
   }
 

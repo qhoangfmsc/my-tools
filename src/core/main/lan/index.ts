@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { LAN_PORT, LAN_SETTINGS_KEY, cleanName, type LanHostEvent, type LanMessage, type LanRoom, type LanShareInfo, type LanShareView, type LanStatus } from '../../shared/lan'
@@ -16,10 +17,12 @@ interface LanSettings {
   enabled: boolean
   port: number
   hostName: string
+  /** Secret carried by the invite link; generated on first use. */
+  key: string
 }
 
-const DEFAULT_SETTINGS: LanSettings = { enabled: false, port: LAN_PORT, hostName: 'Chủ phòng' }
-const schema = z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65_000), hostName: z.string().min(1).max(60) })
+const DEFAULT_SETTINGS: LanSettings = { enabled: false, port: LAN_PORT, hostName: 'Chủ phòng', key: '' }
+const schema = z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65_000), hostName: z.string().min(1).max(60), key: z.string().max(40) })
 
 /** Networks are re-read this often to notice that the machine changed Wi‑Fi. */
 const NETWORK_REFRESH_MS = 15_000
@@ -64,6 +67,7 @@ export function createLan(): LanHost {
     webRoot: join(import.meta.dirname, '../renderer'),
     hostName: () => settings.current.hostName,
     resolveMac: clientMac,
+    joinKey: () => settings.current.key,
     onChange: (event) => listeners.forEach((listener) => listener(event))
   })
   let timer: NodeJS.Timeout | null = null
@@ -78,6 +82,7 @@ export function createLan(): LanHost {
   }
 
   const start = async () => {
+    if (!settings.current.key) await settings.update({ key: randomBytes(9).toString('base64url') })
     await refreshNetworks()
     try {
       await hub.start(settings.current.port)

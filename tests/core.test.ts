@@ -7,7 +7,7 @@ import { ToolHost } from '../src/core/main/tools/host'
 import type { MainTool, ToolContext } from '../src/core/main/tools/types'
 
 // A path with spaces, like "Application Support" on a real machine.
-const dir = mkdtempSync(join(tmpdir(), 'my tools '))
+const dir = mkdtempSync(join(tmpdir(), 'my apps '))
 vi.mock('electron', () => ({ app: { getPath: () => dir }, dialog: {} }))
 
 const deps = (seen: string[] = []) => ({

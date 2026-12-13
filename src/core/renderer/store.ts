@@ -1,21 +1,26 @@
 import { create } from 'zustand'
 import { rendererTools } from '../../tools/renderer'
 import type { ClaudeNeed } from '../shared/claude-recovery'
-import { isLocked, NO_LOCK, type LockState } from '../shared/lock'
+import { APP_LOCK, isLocked, NO_LOCK, type LockState } from '../shared/lock'
 import { DEFAULT_CORE_SETTINGS, SIDE_PANEL_WIDTH, type Activity, type CoreEvent, type CoreSettings, type UpdateStatus } from '../shared/types'
 import { core } from './api'
 import { playChime } from './notice/chime'
+import { record, stepBack, visit, type Screen, type Step } from './navigation'
 import { useNotices } from './notice/notices'
 import type { ToolModule } from './tool'
 
-type Screen = { name: 'home' } | { name: 'settings' } | { name: 'tool'; id: string }
-
 interface State {
   screen: Screen
+  /** Where the back button leads (see `navigation.ts`). */
+  trail: Step[]
+  /** The locked tool whose password is being asked for over the current screen. */
+  unlocking: string | null
   settings: CoreSettings
   /** The land name currently attached to each mini app. */
   places: Record<string, string>
   lock: LockState
+  /** The lock state and settings have been read: until then nothing may assume the app is unlocked. */
+  ready: boolean
   update: UpdateStatus | null
   activity: Record<string, Activity>
   /** Tools opened in this run. */
@@ -33,11 +38,19 @@ interface State {
   /** The side panel is already drawn but hidden while the window grows; it slides in once there is room. */
   panelArriving: boolean
   init(): Promise<void>
+  /** The side panel left open last time comes back (unless its tool is locked now). */
+  restorePanel(): Promise<void>
   go(screen: Screen): void
+  /** One step back: what the tool has open first, then the previous tab or screen. */
+  back(): void
+  /** A tab of the top bar was chosen: remember the one being left. */
+  leaveTab(tab: string, select: (id: string) => void): void
+  /** The tab on screen now, so back passes over it. */
+  showTab(tab: string): void
   openTool(id: string, detail?: string): Promise<void>
   /** Starts a tool's background part and loads its UI without leaving the current screen; false if it failed or is locked. */
   loadTool(id: string): Promise<boolean>
-  /** Opens or closes a tool's side panel (`ToolInfo.panel`); a locked tool goes to its lock screen instead. */
+  /** Opens or closes a tool's side panel (`ToolInfo.panel`); a locked tool asks for its password instead. */
   togglePanel(id: string): Promise<void>
   updateSettings(patch: Partial<CoreSettings>): Promise<void>
   report(error: unknown): void
@@ -60,6 +73,8 @@ const PANEL_OUT_MS = 180
 /** A frame this narrow (overlay) has no room beside the page: the panel covers it (matches index.css). */
 const PANEL_COVERS = '(max-width: 760px)'
 let panelMoving = false
+/** The tab of the top bar on screen, when it has tabs. */
+let tabShown = ''
 
 async function startTool(id: string): Promise<ToolModule> {
   const tool = rendererTools.find((t) => t.info.id === id)
@@ -72,9 +87,12 @@ async function startTool(id: string): Promise<ToolModule> {
 
 export const useCore = create<State>((set, get) => ({
   screen: { name: 'home' },
+  trail: [],
+  unlocking: null,
   settings: DEFAULT_CORE_SETTINGS,
   places: {},
   lock: NO_LOCK,
+  ready: false,
   update: null,
   activity: {},
   modules: {},
@@ -89,23 +107,49 @@ export const useCore = create<State>((set, get) => ({
   async init() {
     try {
       set({ lock: await core.lock.state(), settings: await core.settings.get(), activity: await core.tools.activity(), update: await core.update.check() })
-      // The side panel left open last time comes back (unless its tool is locked now).
-      const panel = get().settings.sidePanel
-      if (panel && !(await get().loadTool(panel))) await get().updateSettings({ sidePanel: null })
-      else if (panel) void core.window.sidePanel(true).catch(() => {})
+      set({ ready: true })
+      // Behind the app's lock nothing starts; unlocking brings the panel back.
+      if (!isLocked(get().lock, APP_LOCK)) await get().restorePanel()
     } catch (error) {
       get().report(error)
     }
   },
 
-  go: (screen) => set({ screen }),
+  async restorePanel() {
+    const panel = get().settings.sidePanel
+    if (panel && !(await get().loadTool(panel))) await get().updateSettings({ sidePanel: null })
+    else if (panel) void core.window.sidePanel(true).catch(() => {})
+  },
+
+  go: (screen) => set((s) => ({ screen, trail: visit(s.trail, s.screen, screen), unlocking: null })),
+
+  back() {
+    const { screen, trail, modules, lock, opening, unlocking } = get()
+    if (opening || isLocked(lock, APP_LOCK)) return
+    if (unlocking) return set({ unlocking: null })
+    const locked = screen.name === 'tool' && isLocked(lock, screen.id)
+    if (screen.name === 'tool' && !locked && modules[screen.id]?.escape?.()) return
+    const next = stepBack(trail, screen, tabShown, locked)
+    set({ trail: next.trail, ...(next.screen && { screen: next.screen }) })
+    next.tab?.select(next.tab.id)
+  },
+
+  leaveTab: (tab, select) => set((s) => ({ trail: record(s.trail, { screen: s.screen, tab: { id: tab, select } }) })),
+  showTab: (tab) => {
+    tabShown = tab
+  },
 
   async openTool(id, detail) {
     if (detail) set({ opened: { toolId: id, detail, at: Date.now() } })
-    // Locked: only moves to the lock screen, and unlocking is what starts the tool.
-    if (isLocked(get().lock, id)) return set({ screen: { name: 'tool', id } })
-    const loaded = get().modules[id]
+    // A clicked notification while the app is locked: the lock screen stays in front.
+    if (isLocked(get().lock, APP_LOCK)) return
     const here = get().screen
+    // Locked: the password is asked for right here (a locked screen already asks), and unlocking is what starts the tool.
+    if (isLocked(get().lock, id)) {
+      if (here.name !== 'tool' || here.id !== id) set({ unlocking: id })
+      return
+    }
+    const loaded = get().modules[id]
     // Already standing in that app so there is nowhere to fly.
     if (loaded && here.name === 'tool' && here.id === id) return
     if (get().opening) return
@@ -115,7 +159,8 @@ export const useCore = create<State>((set, get) => ({
       if (!work) starting.set(id, (work = startTool(id)))
       // The waiting screen shows long enough to be seen, not flash and vanish.
       const [module] = await Promise.all([work, pause(loaded ? FLIGHT_MS : FIRST_FLIGHT_MS)])
-      set((s) => ({ modules: { ...s.modules, [id]: module }, screen: { name: 'tool', id } }))
+      set((s) => ({ modules: { ...s.modules, [id]: module } }))
+      get().go({ name: 'tool', id })
     } catch (error) {
       starting.delete(id)
       get().report(error)

@@ -1,14 +1,23 @@
-# Our Globe
+# Our World
 
 App máy tính chứa nhiều mini app cá nhân. Mở app là tới màn chào để chọn app; mọi mini app dùng chung cửa sổ, chế độ overlay, menu bar, phím tắt và tự cập nhật.
 
 | Mini app | Mô tả |
 |---|---|
 | Dịch giọng nói | Nghe → chép lời bằng Whisper trên máy → phụ đề tiếng Việt và gợi ý câu đáp bằng Claude Code CLI |
-| Phỏng vấn | Phân tích CV theo JD, kho câu hỏi kèm đáp án theo chủ đề và level, ghi chép kinh nghiệm |
+| Tìm việc | Tìm job mới mỗi ngày, so CV với JD, theo dõi đơn nộp, ôn phỏng vấn, ghi lại kết quả |
+| Nghe nhạc | Thư viện nhạc trên máy và link, playlist, nghe nền; điều khiển ngay trên thanh trên. Tìm nhạc qua Audius (từ khoá được gửi tới Audius); link YouTube mở trên trình duyệt |
 | Nhân vật | Globe hoặc Clove chớp mắt, nói theo giọng bạn, vài biểu cảm; dùng thay webcam qua OBS Virtual Camera |
 | Ôn Aptis | Tiếng Anh từ bảng chữ cái đến B2: bài thực hành, giáo trình VOA, 3000 từ, ôn mỗi ngày, nói chuyện với Globe, luyện đề Aptis |
 | Vườn cây | Game trồng cây trong nhà: săn hạt hiếm, vòng quay, điểm danh, dự báo thời tiết |
+
+## Bảo mật
+
+- **File chọn hay kéo vào** (CV, nhạc, ghi âm) được kiểm trước khi dùng: chương trình, script đổi đuôi, PDF có mã tự chạy, Word có macro bị chặn. Đây không phải phần mềm diệt virus.
+- **Trước khi cập nhật**, thanh cập nhật liệt kê thay đổi có thể gây hại (thư viện mới, lệnh chạy khi cài, code chạy chương trình ngoài, địa chỉ mạng mới) để bạn đọc rồi mới bấm.
+- **Phòng chat**: thiết bị mới chỉ vào được bằng link hoặc mã QR của chủ phòng. Đường truyền không mã hoá, không dùng thì tắt.
+- **Email việc làm**: chỉ đọc thư Gmail xác nhận đúng trang gửi.
+- **Bản cài** không cho chương trình khác chạy nhờ (Electron fuses, không cổng gỡ lỗi).
 
 ## Cài đặt (macOS 14.2+)
 
@@ -19,7 +28,7 @@ npm run setup        # whisper.cpp, ffmpeg, model (~500 MB), thư viện, cơ s�
 npm run install-app  # đóng gói, cài vào /Applications và mở
 ```
 
-Sau lần đầu có thể bấm đúp `install-and-open.command`, hoặc mở **Our Globe** như mọi app khác. Khi mã nguồn trong thư mục này thay đổi, app hiện **"Có bản cập nhật mới"**.
+Sau lần đầu có thể bấm đúp `install-and-open.command`, hoặc mở **Our World** như mọi app khác. Khi mã nguồn trong thư mục này thay đổi, app hiện **"Có bản cập nhật mới"**.
 
 `npm run dev` dùng khi phát triển. Âm thanh hệ thống thường không ghi được ở chế độ này vì macOS gắn quyền cho Terminal/IDE.
 
@@ -30,7 +39,7 @@ Sau lần đầu có thể bấm đúp `install-and-open.command`, hoặc mở *
 - **Ẩn app** (ở cả hai chế độ) thì còn lại icon núp ở mép màn hình: rê chuột để nhô ra, bấm để mở, kéo để dời.
 - Nút logo ở góc trái trên ("Về nhà") đưa về màn chọn app, tách riêng khỏi menu của từng app ở giữa. Về đó thì việc đang chạy (ví dụ ghi âm) vẫn tiếp tục.
 - **Bố cục** (Cài đặt chung): lưới 3 cột, kéo mini app để đổi thứ tự, app tự dồn lại không chừa ô trống; thêm thư mục rồi kéo app vào (app chỉ nằm ở một nơi, mặc định là "Tất cả"). Màn chào hiện đúng bố cục này.
-- **Khoá app** (ổ khoá của từng app trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi app chọn thời gian phiên (mỗi lần mở, 5 phút, 1 giờ, 24 giờ, đến khi tắt app), tính từ lúc ngừng dùng. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
+- **Khoá app** (ổ khoá của từng app trong Cài đặt chung): một mật khẩu chung (từ 6 ký tự), tắt app là khoá lại; mỗi app chọn thời gian tự khoá khi không dùng (vừa rời app, 1–30 phút, 1 giờ, 24 giờ, không tự khoá); đang thao tác, xem video hay app đang chạy việc thì không khoá. Phiên từ 5 phút trở xuống bị khoá khi máy ngủ hoặc khoá màn hình. Quên mật khẩu thì đặt lại sau khi macOS xác minh chủ máy. **Khoá Our World** (dòng đầu trong Cài đặt chung) dùng cùng mật khẩu, khoá cả app khi mở, khi máy ngủ hoặc khoá màn hình và sau phiên đã chọn; lúc đang khoá, thông báo giấu nội dung. Đây là khoá cửa vào: dữ liệu trên đĩa không được mã hoá.
 - Mini app chỉ khởi động khi được mở lần đầu; phím tắt của nó có hiệu lực từ lúc đó. Riêng việc nhắc học của Ôn Aptis chạy từ lúc mở app.
 
 | Phím | Tác dụng |
@@ -47,11 +56,17 @@ Sau lần đầu có thể bấm đúp `install-and-open.command`, hoặc mở *
 - Nút Tự động: đang ghi mà ngừng nói đủ số giây đã chọn thì gợi ý luôn.
 - Bôi đen chữ trong tin nhắn để giải nghĩa bằng Claude hoặc tra Từ điển macOS.
 
-### Phỏng vấn
+### Tìm việc
 
-- **Phân tích**: upload nhiều CV (PDF, DOCX, MD, TXT; không đọc được file scan), tick chọn CV cần so, bấm con mắt để xem bằng Quick Look. Dán nội dung JD hoặc link tin tuyển dụng (trang đòi đăng nhập thì phải dán chữ). Kết quả: điều cần lưu ý và trọng tâm, đánh giá kiểu HR khó tính, so sánh CV, từng yêu cầu JD, cách nói khéo, chủ đề cần ôn.
+Một đường đi từ tìm việc tới kết quả.
+
+- **Tiêu chí**: lần đầu khai vị trí muốn tìm, kỹ năng, nơi làm, lương tối thiểu, từ không muốn thấy. Bấm **Lưu và tìm job**.
+- **Danh sách**: mọi job đã tìm được đều được lưu, mỗi lần cập nhật chỉ thêm job mới. Card xanh là đúng vị trí và kỹ năng, vàng là đúng một phần; bấm ⭐ để lưu ý. Lọc theo Hợp với bạn, Đã Star, nguồn, hoặc gõ chữ. Job ngoài nơi làm đã chọn hay có từ không muốn thấy được ẩn (bấm để xem lại). Bấm card xem nguồn, link gốc, JD.
+- **Nguồn**: **VietnamWorks, TopDev, Remotive** app tự tìm. **ITviec, TopCV, LinkedIn** lấy từ email việc làm trong Gmail (nút **Kết nối Gmail**, làm theo 3 bước; đăng nhập Google với quyền chỉ đọc, lấy thư 30 ngày gần nhất); muốn lấy thêm thì mở trang trong cửa sổ riêng của app để lướt, app không tự bấm hay tự tải trang. Tự cập nhật mỗi ngày một lần từ 8h sáng khi app đang chạy, mở app muộn thì tìm bù. Mỗi card ghi ngày lấy job về và cách đây mấy ngày.
+- **Phân tích**: upload nhiều CV (PDF, DOCX, MD, TXT; không đọc được file scan), tick chọn CV cần so, bấm con mắt để xem bằng Quick Look. Bấm **So với CV** ở một job, hoặc dán nội dung JD hay link tin tuyển dụng. Kết quả: điều cần lưu ý và trọng tâm, đánh giá kiểu HR khó tính, so sánh CV, từng yêu cầu JD, cách nói khéo, chủ đề cần ôn.
+- **Ứng tuyển**: job đang cân nhắc, đã nộp, phỏng vấn, thành công, trượt; mỗi job có nhật ký riêng để ghi bài học.
 - **Ôn tập**: mở hoặc tạo một chủ đề là soạn luôn câu hỏi Junior, Middle, Senior, kèm đáp án và cách nói. Xóa, star, tự thêm câu (bỏ trống đáp án thì AI viết).
-- **Ghi chép**: feedback sau phỏng vấn; được tính đến khi phân tích và soạn câu hỏi.
+- **Ghi chép**: feedback sau phỏng vấn và nhật ký ứng tuyển; được tính đến khi phân tích và soạn câu hỏi.
 
 ### Nhân vật
 
@@ -179,7 +194,7 @@ Mini app có danh sách (bài hát, cuộc trò chuyện…) thì dùng `ListPan
 
 ## Dữ liệu và riêng tư
 
-Mọi thứ nằm ở `~/Library/Application Support/my-tools/` (`my-tools.db`, model). Audio được xử lý trên máy và không lưu lại. Văn bản gửi cho Claude (gồm cả CV, JD, ghi chép) đi qua dịch vụ Anthropic; Claude CLI chạy không có tool, MCP, plugin hay hook. Hãy báo cho người đối thoại khi bạn ghi âm họ, theo quy định nơi bạn ở.
+Mọi thứ nằm ở `~/Library/Application Support/my-apps/` (`my-apps.db`, model). Audio được xử lý trên máy và không lưu lại. Văn bản gửi cho Claude (gồm cả CV, JD, ghi chép) đi qua dịch vụ Anthropic; Claude CLI chạy không có tool, MCP, plugin hay hook. Hãy báo cho người đối thoại khi bạn ghi âm họ, theo quy định nơi bạn ở.
 
 ## Icon
 

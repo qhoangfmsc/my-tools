@@ -135,6 +135,42 @@
 .dm-act-book .dm-head { animation: dm-read 4s ease-in-out infinite; }
 .dm-act-drink .dm-arm-r { animation: dm-sip 3.6s ease-in-out infinite; }
 .dm-act-drink .dm-fx { animation: dm-notes 3.6s ease-in-out infinite; }
+/* Interactions: both sides run the same cycle and are mounted together, so their hands stay in step. */
+.dm-act-high-five .dm-arm-r { animation: dm-high-five 2.4s ease-in infinite; }
+.dm-act-high-five .dm-fx { animation: dm-clap-fx 2.4s ease-out infinite; }
+.dm-act-handshake .dm-arm-r { animation: dm-shake-hands 2.4s ease-in-out infinite; }
+.dm-act-handshake .dm-fx { animation: dm-clap-fx 2.4s ease-out infinite; }
+.dm-act-toast .dm-arm-r, .dm-act-give.dm-side-0 .dm-arm-r { animation: dm-offer 2.8s ease-in-out infinite; }
+.dm-act-toast .dm-fx, .dm-act-give .dm-fx { animation: dm-clap-fx 2.8s ease-out infinite; }
+.dm-act-hold-hands .dm-whole { animation: dm-bump 0.9s ease-in-out infinite; }
+.dm-act-hold-hands .dm-fx, .dm-act-embrace .dm-fx { animation: dm-notes 3.2s ease-in-out infinite; }
+.dm-act-embrace .dm-whole { animation: dm-lean 3.2s ease-in-out infinite; }
+.dm-act-pat-head.dm-side-0 .dm-arm-r { animation: dm-pat 2.4s ease-in-out infinite; }
+.dm-act-pat-head.dm-side-1 .dm-head { animation: dm-patted 2.4s ease-in-out infinite; }
+/* The two of an argument take turns: the second runs half a cycle behind. */
+.dm-act-argue .dm-whole { animation: dm-lean 2.4s ease-in-out infinite; }
+.dm-act-argue .dm-arm-r { animation: dm-shake-hands 2.4s linear infinite; }
+.dm-act-argue .dm-fx { animation: dm-giggle-fx 2.4s linear infinite; }
+.dm-act-argue.dm-side-1 * { animation-delay: -1.2s; }
+/* A brawl never rests: the cloud churns, limbs flail out of it and the heads are knocked about. */
+.dm-cloud, .dm-limb, .dm-pow { transform-box: fill-box; transform-origin: center; }
+.dm-act-brawl .dm-head { animation: dm-scuffle 0.9s ease-in-out infinite; }
+.dm-act-brawl .dm-cloud { animation: dm-churn 0.7s ease-in-out infinite; }
+.dm-act-brawl .dm-limb { animation: dm-flail 0.6s ease-in-out infinite; }
+.dm-act-brawl .dm-pow { animation: dm-pow 1.2s ease-out infinite; }
+.dm-act-brawl.dm-side-1 .dm-head, .dm-act-brawl.dm-side-1 .dm-limb:not([style]) { animation-delay: -0.45s; }
+@keyframes dm-scuffle { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -5px -6px; rotate: -12deg; } 55% { translate: 4px 2px; rotate: 9deg; } 75% { translate: -2px -3px; rotate: -5deg; } }
+@keyframes dm-churn { 0%, 100% { scale: 1 1; rotate: 0deg; } 25% { scale: 1.05 0.95; rotate: -2.5deg; } 75% { scale: 0.96 1.04; rotate: 2.5deg; } }
+@keyframes dm-flail { 0%, 100% { translate: 0 0; rotate: 0deg; } 30% { translate: 9px 2px; rotate: -12deg; } 70% { translate: -5px -3px; rotate: 10deg; } }
+/* Pops by size alone: fading each one made the graphics card hold about 100 MB of extra see-through layers. */
+@keyframes dm-pow { 0%, 55%, 100% { scale: 0 0; } 15% { scale: 1.2 1.2; } 40% { scale: 1 1; } }
+@keyframes dm-high-five { 0%, 50%, 100% { rotate: 0deg; } 25% { rotate: -45deg; } 33% { rotate: 0deg; } }
+@keyframes dm-clap-fx { 0%, 30%, 70%, 100% { opacity: 0; scale: 0.5 0.5; } 36% { opacity: 1; scale: 1.15 1.15; } 55% { opacity: 1; scale: 1 1; } }
+@keyframes dm-shake-hands { 0%, 58%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -10deg; } 20%, 40% { rotate: 9deg; } }
+@keyframes dm-offer { 0%, 75%, 100% { translate: -10px 4px; } 35%, 55% { translate: 0 0; } }
+@keyframes dm-lean { 0%, 12%, 70%, 100% { rotate: 0deg; } 30%, 52% { rotate: 5deg; } }
+@keyframes dm-pat { 0%, 70%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -8deg; } 20%, 40%, 60% { rotate: 3deg; } }
+@keyframes dm-patted { 0%, 70%, 100% { translate: 0 0; } 20%, 40%, 60% { translate: 0 3px; } }
 @keyframes dm-bump { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
 @keyframes dm-steer { 0%, 100% { rotate: 0deg; } 30% { rotate: -6deg; } 70% { rotate: 5deg; } }
 @keyframes dm-streak { 0% { opacity: 0; translate: 16px 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -18px 0; } }

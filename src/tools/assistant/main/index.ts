@@ -1,11 +1,13 @@
-import { app, dialog, shell } from 'electron'
+import { app, dialog, net, powerMonitor, shell } from 'electron'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { claudeUsage } from '../../../core/main/ai/claude-usage'
 import { SettingsStore } from '../../../core/main/database/settings-store'
 import { claudeBinary, projectDir } from '../../../core/main/env'
-import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
+import type { BackgroundContext, MainTool, ToolContext, ToolInstance } from '../../../core/main/tools/types'
 import { CLAUDE_MISSING } from '../../../core/shared/claude-recovery'
+import { usedUp } from '../../../core/shared/claude-usage'
 import { CLAUDE_MODELS, type ClaudeModel } from '../../../core/shared/models'
 import { assistant } from '../info'
 import { codePrompt, enabledTools, FOCUS, parseMcp, systemPrompt } from '../shared/rules'
@@ -13,8 +15,10 @@ import { DEFAULT_SETTINGS, type AssistantEvent, type Chat, type Command, type Se
 import type { AgentConfig } from './agent'
 import { ChatService } from './chat'
 import { desktopApp, openDesktop, startRemote, stopRemote } from './desktop'
-import { isTrusted, trustFolder } from './trust'
+import { PICTURE_FILE, PictureStore } from './pictures'
 import { chats, messages } from './repository'
+import { Retries, retryStore } from './retry'
+import { isTrusted, trustFolder } from './trust'
 
 const model = z.enum(CLAUDE_MODELS.map((m) => m.id) as [ClaudeModel, ...ClaudeModel[]])
 const id = z.string().uuid()
@@ -36,7 +40,8 @@ const draft = z.object({
   pictures: z.array(z.object({
     mediaType: z.enum(['image/jpeg', 'image/png']),
     data: z.string().max(15_000_000),
-    thumb: z.string().max(200_000)
+    thumb: z.string().max(200_000),
+    view: z.string().max(15_000_000).optional()
   })).max(10),
   files: z.array(z.string().min(1).max(1000)).max(20)
 })
@@ -44,6 +49,7 @@ const draft = z.object({
 /** The app's own working folder and MCP file live in the data folder under the tool's name, so Settings counts them for this tool. */
 const defaultFolder = () => join(app.getPath('userData'), 'assistant-files')
 const mcpFile = () => join(app.getPath('userData'), 'assistant-mcp.json')
+const pictureFolder = () => join(app.getPath('userData'), 'assistant-pictures')
 
 /** Writes the MCP servers for the CLI; null when there are none (or the text is broken, which the settings screen already shows). */
 function writeMcp(text: string): string | null {
@@ -77,7 +83,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     const { instructions } = store.current
     if (focus) {
       const project = projectDir()
-      if (!project) throw new Error('Không tìm thấy thư mục mã nguồn Our Globe trên máy này')
+      if (!project) throw new Error('Không tìm thấy thư mục mã nguồn Our World trên máy này')
       if (focus !== 'app' && !existsSync(join(project, 'src/tools', focus))) throw new Error(`Không có mini app "${focus}" trong mã nguồn`)
       return {
         binary: binary(), cwd: project, model: chosen, dirs: dirs.filter((d) => d !== project), code: true, full: store.current.fullAccess, tools: [],
@@ -85,7 +91,7 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
       }
     }
     const cwd = workdir()
-    // The app's own source stays readable, so Claude can answer how Our Globe and its mini apps work.
+    // The app's own source stays readable, so Claude can answer how Our World and its mini apps work.
     const project = projectDir()
     const reach = [...new Set([...dirs, ...(project ? [project] : [])])].filter((d) => d !== cwd)
     return {
@@ -95,10 +101,34 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   }
   /** The folder a chat's Claude session lives in (the CLI keeps conversations per folder). */
   const cwdOf = (chat: Chat) => agentConfig(chat.model, [], chat.focus).cwd
-  const service = new ChatService(agentConfig, () => store.current, (event) => {
+  const pictures = new PictureStore(pictureFolder())
+  const service: ChatService = new ChatService(agentConfig, () => store.current, (event) => {
     emit(event)
     if (event.type === 'busy') tool.setActivity(service.pending().busy.length ? 'processing' : 'idle')
-  }, (title, body, chatId) => tool.notify({ title, body }, { chime: true, tag: `assistant:${chatId}`, detail: chatId }))
+  }, (title, body, chatId) => tool.notify({ title, body }, { chime: true, tag: `assistant:${chatId}`, detail: chatId }), pictures, {
+    drop: (chatId) => void retries.cancel(chatId).catch((error: unknown) => console.error('Could not drop a waiting reply', error)),
+    settled: (chatId, reply) => retries.settle(chatId, reply.status, reply.error ?? '')
+  })
+  const retries: Retries = new Retries(retryStore(), {
+    resume: (chatId) => {
+      tool.assertNotUpdating()
+      return service.resume(chatId)
+    },
+    isRunning: (chatId) => service.isRunning(chatId),
+    usedUp: async () => {
+      // Reading the plan's usage costs nothing; when it cannot be read, sending tells.
+      const found = usedUp(await claudeUsage().catch(() => []))
+      return found ? `Hết lượt ${found.label}${found.resets ? `, có lại lúc ${found.resets}` : ''}` : null
+    },
+    online: () => net.isOnline(),
+    changed: (items) => emit({ type: 'retries', retries: items }),
+    now: () => new Date()
+  })
+  await retries.load()
+  await retries.wake()
+  const woke = () => void retries.wake().catch((error: unknown) => console.error('Could not wake the waiting replies', error))
+  powerMonitor.on('resume', woke)
+  powerMonitor.on('unlock-screen', woke)
 
   const { ipc } = tool
   ipc.handle('chats:list', [], () => chats.list())
@@ -110,8 +140,20 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   ipc.handle('chats:remove', [id], async (chatId) => {
     service.stop(chatId)
     await chats.remove(chatId)
+    await pictures.remove(chatId)
   })
   ipc.handle('chats:messages', [id], (chatId) => messages.list(chatId))
+  ipc.handle('picture', [id, z.string().regex(PICTURE_FILE)], async (chatId, file) => {
+    const { mediaType, data } = await pictures.read(chatId, file)
+    return `data:${mediaType};base64,${data}`
+  })
+  ipc.handle('retry:list', [], () => retries.list())
+  ipc.handle('retry:arm', [id], async (chatId) => {
+    const last = (await messages.list(chatId)).at(-1)
+    if (last?.role !== 'assistant' || last.status !== 'error') throw new Error('Cuộc này không còn câu trả lời lỗi để chạy lại, hãy gửi tin mới')
+    await retries.arm(chatId, last.error ?? '')
+  })
+  ipc.handle('retry:cancel', [id], (chatId) => retries.cancel(chatId))
   ipc.handle('send', [id, draft], (chatId, value) => {
     tool.assertNotUpdating()
     return service.send(chatId, value)
@@ -143,7 +185,10 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     return picked.canceled || !picked.filePaths[0] ? null : update({ workdir: picked.filePaths[0] })
   })
   ipc.handle('settings:open-folder', [], async () => {
-    const error = await shell.openPath(workdir())
+    const folder = workdir()
+    // An application is a folder too, and opening it would run it.
+    if (/\.app\/*$/i.test(folder)) throw new Error('Đây là một ứng dụng, không phải thư mục: hãy chọn thư mục khác trong Cài đặt')
+    const error = await shell.openPath(folder)
     if (error) throw new Error(error)
   })
   ipc.handle('settings:default-folder', [], () => defaultFolder())
@@ -172,11 +217,26 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
     }
     if (chat.remote) return chat
     const { sessionId, cwd } = await handOff(chatId)
-    const remote = await startRemote(binary(), cwd, sessionId, `Our Globe · ${chat.title}`.slice(0, 60), chat.model)
+    const remote = await startRemote(binary(), cwd, sessionId, `Our World · ${chat.title}`.slice(0, 60), chat.model)
     return chats.update(chatId, { remote })
   })
 
-  return { dispose: () => service.dispose() }
+  return {
+    dispose: () => {
+      powerMonitor.off('resume', woke)
+      powerMonitor.off('unlock-screen', woke)
+      retries.dispose()
+      service.dispose()
+    }
+  }
 }
 
-export const assistantMain: MainTool = { info: assistant, activate }
+/** With replies waiting to run, the tool starts along with the app instead of when it is first opened. */
+function wakeForRetries({ wake }: BackgroundContext): ToolInstance {
+  void retryStore().load()
+    .then((saved) => saved.items.length && wake())
+    .catch((error: unknown) => console.error('Could not read the waiting replies', error))
+  return { dispose() {} }
+}
+
+export const assistantMain: MainTool = { info: assistant, activate, background: wakeForRetries }

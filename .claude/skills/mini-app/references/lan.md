@@ -8,9 +8,9 @@ bằng trình duyệt qua trang web `src/core/renderer/web.html`, không cài g�
 - **Mỗi mạng (router) là một phòng.** Mã phòng = địa chỉ MAC router (`r-…`), không đọc được thì theo dải mạng (`s-…`).
   Máy đổi Wi‑Fi thì sang phòng khác; về lại mạng cũ thì phòng cũ (kèm lịch sử chat) hiện lại. Tên phòng host đổi được.
 - Ai quét QR / mở địa chỉ là vào, **không cần duyệt**. Host có thể mời ra (vào lại được) hoặc chặn hẳn thiết bị.
-- **Máy nào chạy Our Globe cũng mở phòng và làm host được** (MacBook, Mac mini, máy Windows…). Mỗi máy host có phòng,
+- **Máy nào chạy Our World cũng mở phòng và làm host được** (MacBook, Mac mini, máy Windows…). Mỗi máy host có phòng,
   cổng và lịch sử chat riêng; phòng của hai máy host trong cùng một mạng **chưa** gộp với nhau.
-- Host dùng ngay trong app Our Globe (mini app Phòng chat), không cần mở trang web.
+- Host dùng ngay trong app Our World (mini app Phòng chat), không cần mở trang web.
 - Chia sẻ: link `http://<ip-máy-host>:<cổng>/` (hoặc mã QR) kèm lời nhắn mặc định (`defaultInvite`: "Phòng chat: …"). Dán link vào ứng dụng
   nhắn tin sẽ hiện **thiệp mời** (xem "Thiệp chia sẻ" bên dưới): máy chủ điền các `__OG_…__` trong
   `web.html` theo phòng hoặc theo mục chia sẻ. Link chỉ mở được khi cùng mạng; ứng dụng nhắn tin lấy ảnh xem trước từ máy chủ của chính nó
@@ -77,3 +77,7 @@ Mỗi loại chia sẻ (`kind`) có **một thiệp riêng**, khai ở `core/sha
 - **Thêm mini app có chia sẻ**: (1) thêm một dòng vào `SHARE_CARDS` (khoá = `kind` đăng ký ở `registerShare`); (2) thêm ảnh `og-<kind>.jpg`
   (JPG 1200×675, tỉ lệ 16:9, nén chất lượng ~85 cho dưới 250 kB; cùng phong cách Globe với các thiệp có sẵn); (3) truyền `kind` cho `ShareRooms`.
   Thiếu một trong các bước thì `registerShare` ném lỗi và `tests/conventions.test.ts` đỏ.
+
+## Bảo mật phòng
+- Thiết bị mới phải có mã trong link/QR (`?k=…`, `joinKey`); thiết bị đã vào trước đó thì vào lại được. Link mở phòng luôn lấy từ `room.url`, đừng tự ghép (mất mã).
+- Server chỉ trả lời khi được gọi bằng địa chỉ IP, `localhost` hay tên `.local`. Đường truyền là HTTP không mã hoá: không gửi mật khẩu hay dữ liệu nhạy cảm qua phòng.

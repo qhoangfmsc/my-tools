@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { AUDIO_TYPES, LIMITS } from '../shared/types'
+import { inspectMedia } from '../../../core/main/security/file-guard'
 import { isWav } from '../../../core/shared/wav'
 import { songs, takes } from './repositories'
 
@@ -17,6 +18,7 @@ export async function importMedia(source: string) {
   const type = extname(source).slice(1).toLowerCase()
   if (!(AUDIO_TYPES as readonly string[]).includes(type)) throw new Error(`Chỉ nhận file âm thanh: ${AUDIO_TYPES.join(', ')}`)
   if ((await stat(source)).size > LIMITS.media) throw new Error(`File lớn quá ${LIMITS.media / 1024 / 1024} MB`)
+  await inspectMedia(source, ['audio'])
   const ref = `${randomUUID()}.${type}`
   await mkdir(mediaDir(), { recursive: true })
   await copyFile(source, mediaPath(ref))

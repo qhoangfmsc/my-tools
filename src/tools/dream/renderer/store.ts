@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { reportError } from '../../../core/renderer/store'
 import type { FrameRef } from '../shared/story'
-import { DEFAULT_SETTINGS, ME, type Dream, type Part, type Portrait, type Settings } from '../shared/types'
+import { DEFAULT_SETTINGS, ME, type Dream, type Part, type Portrait, type Settings, type SoundKind } from '../shared/types'
 import { api } from './api'
 import { shrink } from './images'
 
@@ -64,7 +64,7 @@ interface Store {
   cancel(): void
   saveSettings(patch: Partial<Settings>): Promise<void>
   /** Puts an audio file into the store; returns the reference "file:<id>", or null if it failed. */
-  addSound(file: File): Promise<string | null>
+  addSound(file: File, kind: SoundKind): Promise<string | null>
   removeSound(id: string): Promise<void>
 }
 
@@ -206,14 +206,14 @@ export const useDream = create<Store>((set, get) => ({
     }
   },
   cancel: () => void api.parts.cancel(),
-  async addSound(file) {
+  async addSound(file, kind) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       // Trial decode before saving, so a corrupt file does not stay in the store.
       await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.slice().buffer).catch(() => {
         throw new Error(`Không đọc được "${file.name}". Hãy dùng mp3, m4a, wav hoặc ogg`)
       })
-      const settings = await api.files.add(file.name.replace(/\.\w+$/, '').slice(0, 120) || 'Âm thanh', bytes)
+      const settings = await api.files.add(file.name.replace(/\.\w+$/, '').slice(0, 120) || 'Âm thanh', bytes, kind)
       set({ settings })
       return `file:${settings.files.at(-1)!.id}`
     } catch (error) {

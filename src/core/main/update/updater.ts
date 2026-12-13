@@ -3,10 +3,12 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, openSync, readFileSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import type { UpdateStatus } from '../../shared/types'
+import { overview, stamp } from './changes'
 import { fingerprint } from './fingerprint'
+import { review } from './risk'
 
 /** Written into the app at packaging time (see electron.vite.config.ts). */
-declare const __BUILD__: { projectDir: string; nodeDir: string; fingerprint: string; builtAt: string }
+declare const __BUILD__: { projectDir: string; nodeDir: string; fingerprint: string; builtAt: string; risks: string[]; files: Record<string, string>; notes: string[] }
 
 const CHECK_EVERY_MS = 30_000
 /** This long means the script is considered stuck. */
@@ -19,6 +21,10 @@ const INSTALL_TIMEOUT_MS = 10 * 60_000
 export class Updater {
   private state: UpdateStatus['state'] = 'current'
   private error: string | null = null
+  private review: { id: string; items: string[] } = { id: '', items: [] }
+  private changes: UpdateStatus['changes'] = { notes: [], areas: [], data: false }
+  /** The project state the two were made of, so it is scanned once per change. */
+  private scanned = ''
   private timer: NodeJS.Timeout | undefined
 
   constructor(private readonly emit: (status: UpdateStatus) => void) {}
@@ -32,7 +38,7 @@ export class Updater {
   }
 
   status(): UpdateStatus {
-    return { state: this.state, version: app.getVersion(), builtAt: __BUILD__.builtAt, error: this.error }
+    return { state: this.state, version: app.getVersion(), builtAt: __BUILD__.builtAt, error: this.error, review: this.review.items, reviewId: this.review.id, changes: this.changes }
   }
 
   start(): void {
@@ -47,24 +53,45 @@ export class Updater {
   check(): UpdateStatus {
     if (this.state === 'updating' || this.state === 'failed') return this.status()
     let next: UpdateStatus['state'] = 'unsupported'
+    const before = this.scanned
     try {
       if (app.isPackaged && existsSync(this.script)) {
         next = fingerprint(__BUILD__.projectDir) === __BUILD__.fingerprint ? 'current' : 'available'
+        this.scan()
       }
     } catch {
       // The project folder is mid-edit or unreadable: check again next time.
       next = this.state
     }
-    if (next !== this.state) {
+    if (next !== this.state || this.scanned !== before) {
       this.state = next
       this.emit(this.status())
     }
     return this.status()
   }
 
+  private scan(): void {
+    const now = stamp(__BUILD__.projectDir)
+    if (now === this.scanned) return
+    this.review = review(__BUILD__.projectDir, __BUILD__.risks)
+    this.changes = overview(__BUILD__.projectDir, __BUILD__)
+    this.scanned = now
+  }
+
   /** `rebuild`: repackage even if the source did not change, e.g. the machine just gained a tool for attaching the widget. */
-  install(rebuild = false): void {
+  install(rebuild = false, seen = ''): void {
     if (this.state !== 'available' && this.state !== 'failed' && !(rebuild && this.state === 'current')) return
+    // Checked again at the last moment: nothing runs that the user has not been shown.
+    try {
+      this.scanned = ''
+      this.scan()
+    } catch (error) {
+      throw new Error('Chưa đọc được code để kiểm tra (có file đang sửa dở), hãy đợi một chút rồi bấm lại', { cause: error })
+    }
+    if (this.review.id && this.review.id !== seen) {
+      this.emit(this.status())
+      throw new Error('Code có thay đổi cần xem trước khi cập nhật: hãy đọc danh sách trên thanh cập nhật rồi bấm lại')
+    }
     const logFile = join(app.getPath('userData'), 'update.log')
     const log = openSync(logFile, 'w')
     // The script reads the project's own configuration and does not inherit the running build's.

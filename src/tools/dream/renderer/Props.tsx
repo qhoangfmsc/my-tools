@@ -22,6 +22,9 @@ export const PROP_LIMBS: Partial<Record<Act, { pose?: Actor['pose']; arms?: Limb
   'drink': { arms: [[[-27, -80], [-28, -60]], [[38, -68], [32, -82]]] }
 }
 
+/** Impact star, used for punches, stomps and high fives. */
+export const BANG = 'M0 -17L4 -6L15 -10L8 0L17 7L5 7L3 18L-3 7L-14 12L-8 1L-17 -6L-5 -6Z'
+
 /** Something held in the right hand, drawn inside the right arm's group so it moves with the arm. */
 export function HeldProp({ act, hand }: { act: Act; hand: [number, number] }) {
   const [x, y] = hand

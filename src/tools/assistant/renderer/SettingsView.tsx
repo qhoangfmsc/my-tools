@@ -61,7 +61,7 @@ export function SettingsView() {
       </Section>
 
       {project && (
-        <Section title="Khi sửa code Our Globe" open badge={settings.fullAccess ? 'Auto' : undefined}>
+        <Section title="Khi sửa code Our World" open badge={settings.fullAccess ? 'Auto' : undefined}>
           <label className="flex items-start gap-3">
             <span className="min-w-0 flex-1">
               <b className="font-medium">Auto</b><br />

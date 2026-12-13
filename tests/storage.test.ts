@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fileOwner, readableSize, settingOwner, tableOwner } from '../src/core/shared/storage'
 
-const ids = ['voice-assistant', 'interview', 'compose', 'dream', 'garden', 'aptis']
+const ids = ['voice-assistant', 'job-search', 'compose', 'dream', 'garden', 'aptis']
 
 describe('storage per mini app: recognising the data owner', () => {
   it('settings keyed <id> or <id>-…, a shared key belongs to nobody', () => {
@@ -19,7 +19,7 @@ describe('storage per mini app: recognising the data owner', () => {
   })
   it('tables by the first word of the id, a shared or old table belongs to nobody', () => {
     expect(tableOwner('VoiceSession', ids)).toBe('voice-assistant')
-    expect(tableOwner('InterviewCv', ids)).toBe('interview')
+    expect(tableOwner('JobCv', ids)).toBe('job-search')
     expect(tableOwner('DreamEntry', ids)).toBe('dream')
     expect(tableOwner('AppSetting', ids)).toBeNull()
     expect(tableOwner('EnglishLesson', ids)).toBeNull()

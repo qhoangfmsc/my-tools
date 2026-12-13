@@ -11,21 +11,22 @@ import { isPicture, toPicture } from '../pictures'
 import { draftOf, useAssistant } from '../store'
 import { ComposerOptions } from './ComposerOptions'
 import { ContextMeter, QueueList, SlashMenu, useSlashMatches } from './ComposerExtras'
+import { ZoomablePicture } from './SentPicture'
 
-/** Choosing what Claude may edit in Our Globe's own source: nothing (look things up only), the whole app, or one mini app. */
+/** Choosing what Claude may edit in Our World's own source: nothing (look things up only), the whole app, or one mini app. */
 function FocusPicker() {
   const focus = useAssistant((s) => s.chats.find((c) => c.id === s.chatId)?.focus ?? s.newFocus)
   const project = useAssistant((s) => s.project)
   const setFocus = useAssistant((s) => s.setFocus)
   if (!project) return null
   return (
-    <Tooltip side="top" align="left" tip={{ title: 'Sửa app nào', hint: 'Chỉ tra cứu, hoặc chọn Our Globe, một mini app để Claude sửa code và giao diện ngay tại đây' }}>
+    <Tooltip side="top" align="left" tip={{ title: 'Sửa app nào', hint: 'Chỉ tra cứu, hoặc chọn Our World, một mini app để Claude sửa code và giao diện ngay tại đây' }}>
       <label className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-2 text-[12px] font-medium ${focus ? 'bg-leaf-soft text-leaf' : 'bg-mist text-neutral-600'}`}>
         <Code2 size={13} className="shrink-0" />
         <select aria-label="Sửa app nào" value={focus} onChange={(e) => void setFocus(e.target.value)}
           className="max-w-[130px] cursor-pointer truncate bg-transparent outline-none">
           <option value="">Chỉ tra cứu</option>
-          <option value="app">Our Globe</option>
+          <option value="app">Our World</option>
           {rendererTools.map((t) => <option key={t.info.id} value={t.info.id}>{t.info.name}</option>)}
         </select>
       </label>
@@ -106,7 +107,8 @@ export function Composer({ autoFocus }: { autoFocus?: boolean }) {
         <div className="flex flex-wrap gap-1.5 px-3 pt-2.5">
           {draft.pictures.map((p, i) => (
             <span key={i} className="group relative">
-              <img src={p.thumb} alt="Ảnh đính kèm" className="size-12 rounded-lg border border-black/10 object-cover" />
+              <ZoomablePicture thumb={p.thumb} alt="Ảnh đính kèm" className="size-12 rounded-lg border border-black/10 object-cover"
+                load={() => Promise.resolve(p.view ? `data:image/jpeg;base64,${p.view}` : `data:${p.mediaType};base64,${p.data}`)} />
               <button type="button" aria-label="Bỏ ảnh" onClick={() => setDraft({ pictures: draft.pictures.filter((_, j) => j !== i) })}
                 className="absolute -top-1.5 -right-1.5 grid size-5 cursor-pointer place-items-center rounded-full bg-ink text-white"><X size={11} /></button>
             </span>

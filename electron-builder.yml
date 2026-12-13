@@ -1,6 +1,6 @@
-appId: local.my-tools
+appId: local.my-apps
 # Keep the name free of accents: Electron crashes on startup if the package name has Vietnamese accents.
-productName: Our Globe
+productName: Our World
 directories:
   output: dist
 files:
@@ -17,6 +17,16 @@ files:
   # Keep only the speech-recognition library for the platform being packaged.
   - "!node_modules/onnxruntime-node/bin/napi-v6/!(${platform})/**"
 electronLanguages: [en, vi]
+# Switches built into Electron that another program could use to act as this app (its microphone, screen audio, saved secrets).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  # Cookies on disk (the job sites' sign-in) are encrypted with the key in the macOS Keychain.
+  enableCookieEncryption: true
+  # Only the packaged code is loaded, and it must match the checksum recorded at packaging.
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
 asarUnpack:
   - node_modules/.prisma/**
   - node_modules/@prisma/client/**

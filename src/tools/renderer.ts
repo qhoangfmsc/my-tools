@@ -4,11 +4,13 @@ import { aptisRenderer } from './aptis/renderer'
 import { avatarRenderer } from './avatar/renderer'
 import { composeRenderer } from './compose/renderer'
 import { gardenRenderer } from './garden/renderer'
-import { interviewRenderer } from './interview/renderer'
+import { jobSearchRenderer } from './job-search/renderer'
 import { voiceAssistantRenderer } from './voice-assistant/renderer'
 import { dreamRenderer } from './dream/renderer'
 import { systemMonitorRenderer } from './system-monitor/renderer'
 import { chatRoomRenderer } from './chat-room/renderer'
 import { assistantRenderer } from './assistant/renderer'
+import { musicRenderer } from './music/renderer'
+import { todayRenderer } from './today/renderer'
 
-export const rendererTools: RendererTool[] = [voiceAssistantRenderer, interviewRenderer, avatarRenderer, aptisRenderer, composeRenderer, gardenRenderer, dreamRenderer, systemMonitorRenderer, chatRoomRenderer, assistantRenderer]
+export const rendererTools: RendererTool[] = [voiceAssistantRenderer, jobSearchRenderer, avatarRenderer, aptisRenderer, composeRenderer, gardenRenderer, dreamRenderer, systemMonitorRenderer, chatRoomRenderer, assistantRenderer, musicRenderer, todayRenderer]

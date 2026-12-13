@@ -5,6 +5,9 @@
 <AppHeader tabs={[{ id, label, hint, icon }]} current={tab} onSelect={setTab} />  // app một màn: tabs={[]}
 <div className="sheet scroll min-h-0">…</div>
 ```
+
+Nút **Quay lại** có sẵn trên `AppHeader`: gọi `escape()` của mini app trước, rồi về tab hay màn trước (`core/renderer/navigation.ts`;
+tab bấm trên thanh được tự nhớ). Mini app có màn con thì làm `escape()` cho đúng, đừng vẽ nút back riêng cho cả app.
 Lớp CSS có sẵn (`styles/index.css`): `.sheet`, `.card`, `.panel`, `.btn` `.btn-soft`, `.chip` `.chip-on`,
 `.field`, `.scroll`, `.ib` (nút icon), `.pill`, `.pop`. Màu: `brand`, `petal`, `blush`, `leaf`, `leaf-soft`, `ink`, `mist`.
 
@@ -32,8 +35,11 @@ Mới tạo lên trước, mục ghim luôn ở đầu; tìm bằng `fold` để
 | `ShareRooms.tsx` | chọn phòng để chia sẻ một mục vào chat (xem `lan.md`) | thẻ mỗi phòng có ảnh thiệp, bấm "Chia sẻ vào chat" thì hiện "Đã gửi" tới khi đóng popup; mở lại là gửi lại được (dừng chia sẻ không làm ở mini app) |
 | `Action.tsx` | nút cho việc chậm | `busy` thì xoay và khoá |
 | `Switch.tsx` | công tắc gạt Bật/Tắt, Có/Không | lớp mặc định `.switch`; `className` để đổi kiểu (mẫu: Vườn cây) |
-| `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose`; `width` để rộng hơn; khung cha `relative`; Esc xử lý ở `escape()` |
+| `HeaderDropdowns.tsx` | mini app cần nút điều khiển trên mọi màn hình (trình phát) | khai `dropdown: { title, hint }` trong `info.ts`, `dropdown: { Content, Badge }` trong `ToolModule` (mẫu: `tools/music/`) |
+| `core/main/tools/sounds.ts` | mini app cho người dùng nhập nhạc | `main/sounds.ts`, xem structure.md mục "Nhạc người dùng nhập"; Nghe nhạc tự hiện, app khoá thì ẩn |
+| `Popup.tsx` | cửa sổ nhỏ giữa màn | `onClose` (bỏ trống thì không đóng được); `width` để rộng hơn; khung cha `relative`; Esc xử lý ở `escape()` |
 | `UsagePanel.tsx` | hiện số CPU/GPU/RAM đang dùng (chỉ xem, không có nút đo) | xem `effects.md` |
+| `ImageViewer.tsx` | xem ảnh lớn phủ cả cửa sổ: cuộn/chụm để zoom, kéo, bấm đúp, Esc đóng | `src`, `alt`, `onClose`; luật zoom thuần ở `zoom.ts`. Mẫu: `tools/assistant/renderer/components/SentPicture.tsx` |
 | `AutoIcon.tsx` | icon bật/tắt chế độ tự động | |
 | `ClaudeUsage.tsx` | xem gói Claude đã dùng bao nhiêu | `load` gọi `claudeUsage()` ở `core/main/ai/claude-usage.ts` qua IPC; không tốn token |
 

@@ -4,6 +4,7 @@ import type { MainTool, ToolContext, ToolInstance } from '../../../core/main/too
 import { compose } from '../info'
 import { youtubeId } from '../shared/youtube'
 import { AUDIO_TYPES, LIMITS, STATUSES } from '../shared/types'
+import { composeSounds } from './sounds'
 import type { Suggestion } from '../shared/api'
 import wordList from '../shared/words.txt?raw'
 import { suggestInput } from './rhymeInput'
@@ -28,7 +29,7 @@ const url = z.string().trim().min(1, 'Hãy dán link YouTube').max(LIMITS.url)
  * A page loaded from file:// sends no referrer, so YouTube refuses to embed (error 153). Add any https origin
  * to match the video embed address. Do not use youtube.com itself: YouTube treats that as self-embedding and reports error 152.
  */
-const EMBED_REFERER = 'https://our-globe.local/'
+const EMBED_REFERER = 'https://our-world.local/'
 function allowYoutubeEmbeds() {
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/embed/*', 'https://www.youtube.com/embed/*'] }, (details, done) => {
     done({ requestHeaders: { ...details.requestHeaders, Referer: EMBED_REFERER } })
@@ -98,4 +99,4 @@ async function activate(tool: ToolContext): Promise<ToolInstance> {
   }
 }
 
-export const composeMain: MainTool = { info: compose, activate }
+export const composeMain: MainTool = { info: compose, activate, sounds: composeSounds }

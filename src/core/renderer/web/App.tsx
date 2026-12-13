@@ -60,14 +60,15 @@ function Room() {
   const announce = useMessageNotices(Boolean(shareId))
   const { phase, chat, notice, clearNotice, device, enter, say, rename, retry } = useRoom(announce)
 
-  if (phase.name === 'loading') return <Notice title="Our Globe">Đang kết nối…</Notice>
-  if (phase.name === 'nohost') return <Notice title="Chưa có ai host" action={{ label: 'Thử lại', run: retry }}>Máy chủ Our Globe đang tắt, máy đang ngủ hoặc bạn không cùng mạng với máy đó. Trang sẽ tự vào khi máy chủ mở lại.</Notice>
+  if (phase.name === 'loading') return <Notice title="Our World">Đang kết nối…</Notice>
+  if (phase.name === 'nohost') return <Notice title="Chưa có ai host" action={{ label: 'Thử lại', run: retry }}>Máy chủ Our World đang tắt, máy đang ngủ hoặc bạn không cùng mạng với máy đó. Trang sẽ tự vào khi máy chủ mở lại.</Notice>
   if (phase.name === 'noroom') return <Notice title="Chưa có phòng ở mạng này" action={{ label: 'Thử lại', run: retry }}>Máy chủ đang chạy nhưng chưa có phòng nào cho mạng bạn đang dùng.</Notice>
+  if (phase.name === 'nokey') return <Notice title="Cần link mời">Hãy quét mã QR hoặc mở đúng link chủ phòng gửi (bấm nút chia sẻ phòng trên Our World).</Notice>
   if (phase.name === 'blocked') return <Notice title="Không vào được">Thiết bị này đã bị chủ phòng chặn.</Notice>
   if (phase.name === 'kicked') return <Notice title="Bạn đã được mời ra khỏi phòng" action={{ label: 'Vào lại', run: retry }}>Chủ phòng đã mời bạn ra. Bạn có thể vào lại nếu muốn.</Notice>
   if (phase.name === 'name') return <NameForm roomName={phase.room.name} hostName={phase.hostName} onEnter={(name) => void enter(name)} />
   if (shareId) return <SharePage id={shareId} device={device} onLost={retry} />
-  if (!chat) return <Notice title="Our Globe">Đang kết nối…</Notice>
+  if (!chat) return <Notice title="Our World">Đang kết nối…</Notice>
   return <Chat chat={chat} notice={notice} clearNotice={clearNotice} say={say} rename={rename} />
 }
 
@@ -78,7 +79,7 @@ function ShareGate({ id }: { id: string }) {
     fetch(`/api/share/${id}/exists`, { cache: 'no-store' }).then((res) => setState(res.status === 404 ? 'gone' : 'ok'), () => setState('ok'))
   }, [id])
   if (state === 'gone') return <Lost title="Ơ, mục này đi đâu mất rồi">Chủ phòng có thể đã dừng chia sẻ hoặc xoá nó. Hỏi lại họ để xin link mới nhé.</Lost>
-  return state === 'ok' ? <Room /> : <Notice title="Our Globe">Đang kết nối…</Notice>
+  return state === 'ok' ? <Room /> : <Notice title="Our World">Đang kết nối…</Notice>
 }
 
 /** Any address outside the two pages above shows the "lost" page. */

@@ -3,9 +3,11 @@ import { readFileSync, statSync } from 'node:fs'
 import { CancelledError } from '../../../core/main/ai/claude'
 import { withClaudeRecovery } from '../../../core/main/ai/recovery'
 import { changeOf } from '../shared/diff'
+import { INTERRUPTED, promptOf, retryPrompt } from '../shared/retry'
 import { folderOf, preAllowed, previewOf, titleFrom, toolLabel, toolTarget } from '../shared/rules'
 import type { Answer, AnswerExtra, AssistantEvent, Block, Command, Draft, Message, Permission, Question, Settings } from '../shared/types'
 import { AgentSession, type AgentConfig } from './agent'
+import type { PictureStore } from './pictures'
 import { chats, messages } from './repository'
 
 /** Chats keep their Claude process this long after the last reply, then it is closed (it resumes from disk next time). */
@@ -53,6 +55,19 @@ function taskOf(name: string, input: Record<string, unknown>) {
   return { id: str(input.taskId), subject: str(input.subject), status: str(input.status) }
 }
 
+/** What the chats tell the list of replies waiting to run again. */
+export interface Waiting {
+  /** The chat moved on (a new message, Stop): nothing of it is left to run. */
+  drop(chatId: string): void
+  /** A reply ended; `again` when it will be tried once more, `gave-up` when it will not be any longer. */
+  settled(chatId: string, reply: Message): Promise<'again' | 'gave-up' | null>
+}
+
+/** The pictures of a message in the form the CLI takes, followed by its text. */
+const contentOf = (pictures: { mediaType: string; data: string }[], prompt: string) => pictures.length
+  ? [...pictures.map((p) => ({ type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } })), { type: 'text', text: prompt || 'See the picture.' }]
+  : prompt
+
 /** Runs the chats: one Claude process per chat in use, permission questions answered by the user, replies saved as they stream. */
 export class ChatService {
   private live = new Map<string, AgentSession>()
@@ -61,6 +76,8 @@ export class ChatService {
   /** Chats whose message waits for the user to fix the CLI; stopping the chat ends the wait. */
   private waiting = new Map<string, AbortController>()
   private sweeper: NodeJS.Timeout
+  /** The app is closing: replies being written are interrupted, not stopped by the user. */
+  private quitting = false
 
   constructor(
     /** Everything the Claude process needs for this model and these extra folders; throws when the CLI is not installed. */
@@ -68,7 +85,9 @@ export class ChatService {
     private readonly settings: () => Settings,
     private readonly emit: (event: AssistantEvent) => void,
     /** Tells the user (in-app card, and on the device when the app is not in front) that a reply finished or Claude is waiting. */
-    private readonly notify: (title: string, body: string, chatId: string) => void
+    private readonly notify: (title: string, body: string, chatId: string) => void,
+    private readonly pictures: PictureStore,
+    private readonly waitingRuns: Waiting
   ) {
     this.sweeper = setInterval(() => this.sweep(), 60_000)
   }
@@ -85,8 +104,10 @@ export class ChatService {
     if (chat.remote) throw new Error('Cuộc này đang điều khiển từ xa. Dừng điều khiển từ xa để chat tiếp trong app.')
     const first = (await messages.count(chatId)) === 0
 
+    this.waitingRuns.drop(chatId)
+    const kept = await Promise.all(draft.pictures.map(async (p) => ({ type: 'image' as const, thumb: p.thumb, file: await this.pictures.save(chatId, p) })))
     const blocks: Block[] = [
-      ...draft.pictures.map((p) => ({ type: 'image' as const, thumb: p.thumb })),
+      ...kept,
       ...draft.files.map((path) => ({ type: 'file' as const, path })),
       ...(text ? [{ type: 'text' as const, text }] : [])
     ]
@@ -101,12 +122,38 @@ export class ChatService {
     })
     this.emit({ type: 'chats' })
 
-    const prompt = [...draft.files.map((path) => `Attached file: ${path}`), text].filter(Boolean).join('\n')
-    const content = draft.pictures.length
-      ? [...draft.pictures.map((p) => ({ type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } })), { type: 'text', text: prompt || 'See the picture.' }]
-      : prompt
+    const content = contentOf(draft.pictures, promptOf(draft.files, text))
     this.setBusy(chatId, true)
     void this.run(chatId, chat.model, chat.focus, dirs, claudeSessionId, content, reply)
+  }
+
+  /** Runs the chat's failed last reply again, in place. False when there is none to run any more. */
+  async resume(chatId: string): Promise<boolean> {
+    if (this.running.has(chatId)) return true
+    const { chat, claudeSessionId, folders } = await chats.get(chatId)
+    const history = await messages.list(chatId)
+    const asked = history.at(-2)
+    const reply = history.at(-1)
+    if (chat.remote || asked?.role !== 'user' || reply?.role !== 'assistant' || reply.status !== 'error') return false
+
+    const pictures = await Promise.all(asked.blocks.filter((b) => b.type === 'image').map(async (b) => {
+      const small = { mediaType: 'image/jpeg', data: b.thumb.slice(b.thumb.indexOf(',') + 1) }
+      return b.file ? this.pictures.read(chatId, b.file).catch(() => small) : small
+    }))
+    const files = asked.blocks.filter((b) => b.type === 'file').map((b) => b.path)
+    const text = asked.blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n')
+    // With tools already used, what was written stays and Claude is told not to do it twice.
+    const partly = reply.blocks.some((b) => b.type === 'tool')
+    reply.blocks = partly ? [...reply.blocks, { type: 'notice', text: 'Tự chạy tiếp' }] : []
+    reply.status = 'streaming'
+    reply.error = null
+    reply.model = chat.model
+    // The user may have sent something while the pictures were read.
+    if (this.running.has(chatId) || (await messages.count(chatId)) !== history.length) return true
+    this.setBusy(chatId, true)
+    this.emit({ type: 'message', message: reply })
+    void this.run(chatId, chat.model, chat.focus, folders, claudeSessionId, contentOf(pictures, retryPrompt(promptOf(files, text), partly)), reply)
+    return true
   }
 
   private async run(chatId: string, model: string, focus: string, dirs: string[], resume: string | null, content: unknown, reply: Message) {
@@ -139,6 +186,8 @@ export class ChatService {
         const change = changeOf(name, input, name === 'Bash' ? null : current(input.file_path))
         const task = taskOf(name, input)
         reply.blocks.push({ type: 'tool', id, name, input: toolTarget(input), status: 'running', ...(change && { change }), ...(task && { task }) })
+        // Saved as it goes: after a sudden shutdown, a next run must know that something was already done.
+        void messages.save(reply).catch(() => {})
         show(true)
       },
       toolEnd: (id: string, ok: boolean, output: string) => {
@@ -174,21 +223,35 @@ export class ChatService {
       reply.usage = result.usage
       await chats.update(chatId, { claudeSessionId: result.sessionId, preview: previewOf(reply.blocks) })
     } catch (error) {
-      reply.status = error instanceof CancelledError ? 'cancelled' : 'error'
-      reply.error = error instanceof CancelledError ? null : (error as Error).message
+      const stopped = error instanceof CancelledError && !this.quitting
+      reply.status = stopped ? 'cancelled' : 'error'
+      reply.error = stopped ? null : this.quitting ? INTERRUPTED : (error as Error).message
+      // What was done before failing stays in Claude's memory for the next try.
+      const session = this.live.get(chatId)?.sessionId
+      if (!stopped && session && reply.blocks.length) await chats.update(chatId, { claudeSessionId: session }).catch(() => {})
       for (const block of reply.blocks) if (block.type === 'tool' && block.status === 'running') block.status = 'error'
     } finally {
       this.waiting.delete(chatId)
       clearTimeout(flush)
       this.dropQuestions(chatId)
       const saved = await messages.save(reply).catch(() => reply)
-      this.emit({ type: 'message', message: saved })
-      // Busy ends after the final message, so the UI knows how the reply ended before sending what was queued.
-      this.setBusy(chatId, false)
-      this.emit({ type: 'chats' })
-      const title = await chats.get(chatId).then((c) => c.chat.title, () => null)
-      if (title && reply.status === 'done') this.notify(`Claude đã trả lời · ${title}`, previewOf(reply.blocks) || 'Xong', chatId)
-      if (title && reply.status === 'error') this.notify(`Claude gặp lỗi · ${title}`, (reply.error ?? '').slice(0, 200), chatId)
+      // While quitting, nothing is left to tell and what was waiting stays in its list.
+      if (!this.quitting) await this.finished(chatId, saved)
+    }
+  }
+
+  private async finished(chatId: string, reply: Message) {
+    this.emit({ type: 'message', message: reply })
+    // Busy ends after the final message, so the UI knows how the reply ended before sending what was queued.
+    this.setBusy(chatId, false)
+    this.emit({ type: 'chats' })
+    const outcome = await this.waitingRuns.settled(chatId, reply).catch(() => null)
+    const title = await chats.get(chatId).then((c) => c.chat.title, () => null)
+    if (title && reply.status === 'done') this.notify(`Claude đã trả lời · ${title}`, previewOf(reply.blocks) || 'Xong', chatId)
+    // One that will be tried again is not worth a card every time.
+    if (title && reply.status === 'error' && outcome !== 'again') {
+      const gaveUp = outcome === 'gave-up' ? 'Đã thử nhiều lần, không tự chạy nữa. ' : ''
+      this.notify(`Claude gặp lỗi · ${title}`, `${gaveUp}${reply.error ?? ''}`.slice(0, 200), chatId)
     }
   }
 
@@ -269,6 +332,7 @@ export class ChatService {
 
   /** Stops the reply being written: the process is closed and the next message resumes the conversation from disk. */
   stop(chatId: string): void {
+    this.waitingRuns.drop(chatId)
     this.waiting.get(chatId)?.abort(new CancelledError())
     this.dropQuestions(chatId)
     this.close(chatId)
@@ -294,6 +358,7 @@ export class ChatService {
   }
 
   dispose(): void {
+    this.quitting = true
     clearInterval(this.sweeper)
     for (const chatId of [...this.live.keys()]) this.close(chatId)
   }

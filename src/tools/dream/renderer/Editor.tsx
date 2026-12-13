@@ -146,7 +146,7 @@ export function Editor({ dream, frames, at, choices, papers, jump, preview }: {
           <input ref={picker} type="file" accept="audio/*" hidden onChange={async (e) => {
             const file = e.target.files?.[0]
             e.target.value = ''
-            const ref = file && (await addSound(file))
+            const ref = file && (await addSound(file, 'effect'))
             if (ref) add(ref)
           }} />
         </div>

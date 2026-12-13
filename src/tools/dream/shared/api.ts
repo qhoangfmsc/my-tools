@@ -1,6 +1,6 @@
 import type { UsageWindow } from '../../../core/shared/claude-usage'
 import type { FrameRef } from './story'
-import type { Dream, DreamMode, PanelAudio, PanelText, Portrait, Settings } from './types'
+import type { Dream, DreamMode, PanelAudio, PanelText, Portrait, Settings, SoundKind } from './types'
 
 import type { LanShareChoices } from '../../../core/shared/lan'
 
@@ -57,7 +57,7 @@ export interface DreamApi {
   /** Replaces all background colour segments: each entry is a frame starting a new colour. */
   paper(dreamId: string, markers: { partId: string; page: number; index: number; paper: string }[]): Promise<Dream>
   files: {
-    add(name: string, bytes: Uint8Array): Promise<Settings>
+    add(name: string, bytes: Uint8Array, kind: SoundKind): Promise<Settings>
     remove(id: string): Promise<Settings>
     read(id: string): Promise<Uint8Array>
   }

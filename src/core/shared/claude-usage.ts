@@ -16,3 +16,6 @@ export function parseUsage(text: string): UsageWindow[] {
     resets: m[3]?.replace(/\s*\(.*\)$/, '') ?? ''
   }))
 }
+
+/** The plan-wide window that is used up, if any. A weekly window of one model is left out: the other models still work. */
+export const usedUp = (windows: UsageWindow[]) => windows.find((w) => w.percent >= 100 && Object.values(LABELS).includes(w.label))

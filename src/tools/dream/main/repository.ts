@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { db } from '../../../core/main/database/client'
+import { inspectBytes } from '../../../core/main/security/file-guard'
 import { formatStamp } from '../../../core/shared/text'
 import { upgradeDreamData } from '../shared/upgrade'
 import type { Dream, DreamMode, Part, Role } from '../shared/types'
@@ -59,6 +60,7 @@ const soundPath = (id: string) => join(soundDir(), basename(id))
 
 export const sounds = {
   async save(bytes: Uint8Array) {
+    inspectBytes(bytes, ['audio'])
     const id = randomUUID()
     await mkdir(soundDir(), { recursive: true })
     await writeFile(soundPath(id), bytes)

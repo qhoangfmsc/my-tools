@@ -10,6 +10,13 @@ export const SOUND_NAMES: Record<Sound, string> = {
   creak: 'Cửa kẽo kẹt', bell: 'Chuông', 'sparkle': 'Lấp lánh', meow: 'Mèo', dog: 'Chó', bird: 'Chim', growl: 'Thú gầm'
 }
 
+/** The uploads that are music. One saved before `kind` was noted counts unless frames only use it as a sound effect. */
+export function musicFiles(files: SoundFile[], panels: Panel[]): SoundFile[] {
+  const music = new Set(panels.map((p) => p.audio?.music))
+  const effects = new Set(panels.flatMap((p) => p.audio?.sounds ?? []))
+  return files.filter((f) => (f.kind ? f.kind === 'music' : music.has(fileRef(f.id)) || !effects.has(fileRef(f.id))))
+}
+
 /** Drops choices pointing to deleted files or names that no longer exist. */
 const known = (ref: string, builtin: readonly string[], files: SoundFile[]) =>
   builtin.includes(ref) || files.some((f) => fileRef(f.id) === ref)

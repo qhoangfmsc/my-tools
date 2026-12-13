@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_LOCK, LockService, lockSchema, type LockData, type LockStorage } from '../src/core/main/lock/service'
+import { APP_LOCK } from '../src/core/shared/lock'
+import { closedBySleep, EMPTY_LOCK, LockService, lockSchema, type LockData, type LockStorage } from '../src/core/main/lock/service'
 
 function setup(data: LockData = EMPTY_LOCK) {
   const clock = { now: 1_000_000 }
@@ -78,5 +79,22 @@ describe('tool lock', () => {
     await lock.reset('dat-lai')
     expect(lock.isLocked('a')).toBe(true)
     await lock.unlock('a', 'dat-lai')
+  })
+
+  it('setting the lock on the whole app keeps the person in, until the next start', async () => {
+    const { lock, make } = setup()
+    await lock.set(APP_LOCK, 'mat-khau', { session: 5 })
+    expect(lock.isLocked(APP_LOCK)).toBe(false)
+    expect(make().isLocked(APP_LOCK)).toBe(true)
+  })
+
+  it('sleep closes the whole app whatever its session, and only short tool sessions', async () => {
+    const { lock } = setup()
+    await lock.set(APP_LOCK, 'mat-khau', { session: 1440 })
+    await lock.set('a', 'mat-khau', { session: 60 })
+    await lock.unlock('a', 'mat-khau')
+    lock.lock(closedBySleep)
+    expect(lock.isLocked(APP_LOCK)).toBe(true)
+    expect(lock.isLocked('a')).toBe(false)
   })
 })

@@ -20,7 +20,7 @@ const HOVER_SPOTS = [
 function Intro({ data, onStart }: { data: DreamShareView; onStart: (sound: boolean) => void }) {
   return (
     <div className="flex h-dvh flex-col items-center gap-3 overflow-hidden bg-[#12162a] px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white">
-      <a href="/" className="flex items-center gap-1.5 self-start text-[14px] text-white/70"><ArrowLeft size={16} /><img src={appIcon} alt="" width={22} height={22} />Our Globe</a>
+      <a href="/" className="flex items-center gap-1.5 self-start text-[14px] text-white/70"><ArrowLeft size={16} /><img src={appIcon} alt="" width={22} height={22} />Our World</a>
       <div className="flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center gap-4 text-center">
         <div className="relative h-52 w-full max-w-72 shrink-0">
           {data.pages.slice(0, 3).map((p, i) => (

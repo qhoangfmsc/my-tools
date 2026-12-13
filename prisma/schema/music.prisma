@@ -1,0 +1,37 @@
+/// A song kept in the library: a file copied into the data folder, or a link.
+model MusicTrack {
+  id        String               @id @default(uuid())
+  title     String
+  artist    String               @default("")
+  /// file | stream | page | shared
+  kind      String
+  /// file: name inside the music folder. stream, page: an https address. shared, bundled: the key.
+  source    String
+  /// Where it came from, shown to the user: Audius, YouTube, the site's host or the mini app it belongs to.
+  origin    String               @default("")
+  /// Set on songs another mini app owns (`<mini app id>/<id>`); they follow it and are not edited here.
+  sharedKey String               @default("")
+  /// Seconds, 0 until the song has been played once.
+  duration  Int                  @default(0)
+  createdAt DateTime             @default(now())
+  playlists MusicPlaylistTrack[]
+}
+
+model MusicPlaylist {
+  id        String               @id @default(uuid())
+  name      String
+  createdAt DateTime             @default(now())
+  tracks    MusicPlaylistTrack[]
+}
+
+/// A song's place in a playlist.
+model MusicPlaylistTrack {
+  playlistId String
+  trackId    String
+  position   Int
+  playlist   MusicPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  track      MusicTrack    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, trackId])
+  @@index([trackId])
+}

@@ -3,7 +3,7 @@ import { app, dialog } from 'electron'
 import { join } from 'node:path'
 
 /** SQLite lives in the app's data folder; scripts/migrate.sh creates and upgrades this file. */
-export const databaseFile = () => join(app.getPath('userData'), 'my-tools.db')
+export const databaseFile = () => join(app.getPath('userData'), 'my-apps.db')
 
 let client: PrismaClient | null = null
 

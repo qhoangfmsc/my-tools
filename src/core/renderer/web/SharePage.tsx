@@ -94,7 +94,7 @@ export function SharePage({ id, device, onLost }: { id: string; device: string; 
     <Shell>
       <header className="flex items-center gap-2 border-b border-black/5 bg-petal px-3.5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
         <a href="/" aria-label="Về phòng chat" className="grid size-9 place-items-center rounded-full text-brand active:bg-blush"><ArrowLeft size={20} /></a>
-        <b className="min-w-0 flex-1 truncate">{data?.share.title ?? 'Our Globe'}</b>
+        <b className="min-w-0 flex-1 truncate">{data?.share.title ?? 'Our World'}</b>
       </header>
       <main className="flex flex-1 flex-col gap-3 p-3.5">
         {problem && <p className="m-auto max-w-80 text-center text-neutral-500" role="alert">{problem}</p>}

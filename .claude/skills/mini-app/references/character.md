@@ -21,3 +21,11 @@ nên mọi thứ thêm vào nhân vật đều bị nhân lên nhiều lần.
 ## Làm xong phải đo, đừng đoán
 Theo skill `performance`: đo bên ngoài app bằng `scripts/perf-measure.mjs` trên Chrome thật (giao diện chỉ hiện số đang dùng, không có nút đo), so trước và sau trên cùng cấu hình,
 lặp lại để biết độ nhiễu (khoảng ±3 điểm CPU). Báo số cho người dùng bằng lời dễ hiểu kèm so sánh. Thêm dáng, vẻ mặt hay hình động xong mà số tăng rõ thì tối ưu trước khi báo xong.
+
+## Tương tác (hai nhân vật)
+Kiểu tương tác mới: thêm vào `PAIR_ACTS` (`shared/types.ts`), khai báo tay chân và điểm chạm ở `renderer/pairs.ts` (`PAIRS`),
+đồ cầm và hiệu ứng ở `PairProps.tsx`, hình động ở `dream.css`, tên và mặt xem trước ở `Poses.tsx`, câu dặn trong `SYSTEM` (`shared/story.ts`).
+Người vẽ chỉ cần cho cả hai cùng `act`; `pairUp` lo khoảng cách, hướng mặt, độ cao bàn tay và thứ tự vẽ.
+`buried` (đánh nhau, `Brawl.tsx`): đám khói che hết nên không vẽ phần dưới cổ, hai đầu nằm cùng một độ cao.
+Đã đo với 8 cặp đánh nhau: cho sao/chớp nổ hiện rồi mờ (`opacity`) tốn khoảng 220 MB bộ nhớ GPU và 17% GPU; chỉ phóng to thu nhỏ (`scale`) còn 122 MB và 12%.
+Vật nhỏ lặp lại nhiều thì ưu tiên `scale` hơn `opacity`.

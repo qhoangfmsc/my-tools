@@ -22,7 +22,7 @@ export interface CoreSettings {
   /** Folders and the order of each mini app. */
   appPlaces: Places
   effect: Effect
-  /** Notifications also show on the device (over other apps) while Our Globe is not in front; in-app cards always show. */
+  /** Notifications also show on the device (over other apps) while Our World is not in front; in-app cards always show. */
   deviceNotices: boolean
   /** The mini app whose side panel is open on the right (see `ToolInfo.panel`); null when closed. */
   sidePanel: string | null
@@ -86,12 +86,23 @@ export interface StorageBreakdown {
   total: number
 }
 
+/** What an update brings: the user's notes, the changed files by part of the app, and whether the database changes. */
+export interface UpdateChanges {
+  notes: string[]
+  areas: { name: string; files: { path: string; mark: string }[] }[]
+  data: boolean
+}
+
 export interface UpdateStatus {
   /** unsupported: dev build, or the project folder was not found. */
   state: 'unsupported' | 'current' | 'available' | 'updating' | 'failed'
   version: string
   builtAt: string
   error: string | null
+  /** Changes that can do harm when they run, to be read before updating; `reviewId` names exactly this list. */
+  review: string[]
+  reviewId: string
+  changes: UpdateChanges
 }
 
 /** user: the installed app. dev: the source running live from the project folder, which reloads itself on every edit. */

@@ -5,11 +5,13 @@ import type { LanMember, LanMessage, LanRoom } from '../../shared/lan'
 /** Which step the page is at. */
 export type Phase =
   | { name: 'loading' }
-  /** Cannot reach the server: Our Globe on the host machine is off, asleep, or on another network. */
+  /** Cannot reach the server: Our World on the host machine is off, asleep, or on another network. */
   | { name: 'nohost' }
   /** The server answered but has no room for this network. */
   | { name: 'noroom' }
   | { name: 'blocked' }
+  /** A new device that did not come through the host's invite link or QR code. */
+  | { name: 'nokey' }
   | { name: 'kicked' }
   /** Asks for a name before entering the room. */
   | { name: 'name'; room: LanRoom; hostName: string }
@@ -26,6 +28,7 @@ export interface Chat {
 
 const DEVICE_KEY = 'og-device'
 const NAME_KEY = 'og-name'
+const INVITE_KEY = 'og-key'
 /** Flag within the session: having already joined this room, reloading the page does not ask for a name again. */
 const joinedKey = (roomId: string) => `og-in-${roomId}`
 
@@ -41,6 +44,13 @@ function deviceId(): string {
 
 export const savedName = () => localStorage.getItem(NAME_KEY) ?? ''
 
+/** The secret in the invite link (`?k=…`), remembered for the other pages of this room. */
+function inviteKey(): string {
+  const given = new URLSearchParams(location.search).get('k')
+  if (given) localStorage.setItem(INVITE_KEY, given)
+  return given ?? localStorage.getItem(INVITE_KEY) ?? ''
+}
+
 const post = (path: string, body: object) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 /**
@@ -54,6 +64,7 @@ export function useRoom(onIncoming: (messages: LanMessage[]) => void) {
   const [notice, setNotice] = useState('')
   const source = useRef<EventSource | null>(null)
   const device = useRef(deviceId())
+  const key = useRef(inviteKey())
   const roomId = useRef<string | null>(null)
   const incoming = useRef(onIncoming)
   incoming.current = onIncoming
@@ -117,7 +128,8 @@ export function useRoom(onIncoming: (messages: LanMessage[]) => void) {
   /** Sends the name to the server then opens the chat stream. */
   const enter = useCallback(async (name: string) => {
     try {
-      const res = await post('/api/join', { device: device.current, name })
+      const res = await post('/api/join', { device: device.current, name, key: key.current })
+      if (res.status === 401) return setPhase({ name: 'nokey' })
       if (res.status === 403) return setPhase({ name: 'blocked' })
       if (!res.ok) return setPhase({ name: 'nohost' })
       const { room, me } = (await res.json()) as { room: LanRoom; me: { name: string } }

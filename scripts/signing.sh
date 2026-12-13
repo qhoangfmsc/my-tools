@@ -2,7 +2,7 @@
 # Prints the id of the fixed signing certificate, creating it if missing.
 # The signature stays the same across builds so macOS keeps the microphone and system audio permissions.
 set -euo pipefail
-CERT="My Tools Local Signing"
+CERT="My Apps Local Signing"
 find_identity() { security find-identity -p codesigning | awk -v name="\"$CERT\"" 'index($0, name) { print $2; exit }'; }
 
 if [ -z "$(find_identity)" ]; then

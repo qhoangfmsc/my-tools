@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -238,6 +239,25 @@ describe('internal room server', () => {
     expect((await post('/api/join', { device: 'ngan', name: 'x' })).status).toBe(400)
   })
 
+  it('refuses a domain name pointed at this machine, and a new device without the invite key', async () => {
+    const asked = (host: string) => new Promise<number>((resolve) => get(`${base}/api/info`, { headers: { host } }, (res) => resolve(res.statusCode!)))
+    expect(await asked('rebind.evil.example')).toBe(403)
+    expect(await asked('macbook.local:47900')).toBe(200)
+
+    const guarded = new LanHub({ store: memoryStore(), webRoot: root, hostName: () => 'Chủ phòng', onChange: () => {}, joinKey: () => 'secret-key' })
+    await guarded.load()
+    await guarded.setNetworks([{ id: 'r-abc', name: 'Nhà mình', address: '127.0.0.1' }])
+    const url = `http://127.0.0.1:${await guarded.start(47920)}`
+    const join = (key?: string) => fetch(`${url}/api/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: A, name: 'x', key }) })
+    expect((await join()).status).toBe(401)
+    expect((await join('wrong')).status).toBe(401)
+    expect((await join('secret-key')).status).toBe(200)
+    // Known from now on, so it gets back in even without the link.
+    expect((await join()).status).toBe(200)
+    expect(guarded.status().rooms[0]!.url).toContain('/?k=secret-key')
+    guarded.stop()
+  })
+
   it('serves the web page at every address, finds resources under assets/, never reads outside the folder', async () => {
     for (const path of ['/', '/s/abc123']) expect(await (await fetch(`${base}${path}`)).text()).toContain('trang web')
     expect(await (await fetch(`${base}/s/abc123/assets/app.js`)).text()).toBe('console.log(1)')
@@ -249,7 +269,7 @@ describe('internal room server', () => {
 
   it("invite card: the page carries the room name, the image and the server's real address, odd names are escaped", async () => {
     const html = await (await fetch(`${base}/s/abc`)).text()
-    expect(html).toContain('og:title" content="Phòng chat: Vào phòng “Nhà mình” trên Our Globe"')
+    expect(html).toContain('og:title" content="Phòng chat: Vào phòng “Nhà mình” trên Our World"')
     expect(html).toContain(`og:image" content="${base}/og-room.jpg"`)
     expect(html).toContain(`og:url" content="${base}/s/abc"`)
     expect(html).not.toContain('__OG_')

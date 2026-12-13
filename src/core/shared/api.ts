@@ -38,7 +38,8 @@ export interface CoreApi {
   storage: { size(): Promise<StorageSize>; tools(): Promise<StorageBreakdown> }
   update: {
     check(): Promise<UpdateStatus>
-    install(rebuild?: boolean): Promise<void>
+    /** `seen` is the `reviewId` the user has read; anything newer is refused. */
+    install(rebuild?: boolean, seen?: string): Promise<void>
   }
   /** Which copy is running and a way to swap it for the other one (the app closes and the other opens). */
   mode: {
@@ -60,7 +61,7 @@ export interface CoreApi {
     openSettings(pane: PermissionPane): Promise<void>
     /** Asks for macOS microphone permission; false if refused. Usually not called directly: `openMic` handles it. */
     askMicrophone(): Promise<boolean>
-    /** Sends a test device notification; tells whether the system showed it or Our Globe's own corner card did. */
+    /** Sends a test device notification; tells whether the system showed it or Our World's own corner card did. */
     testNotification(): Promise<'system' | 'corner'>
   }
   onEvent(listener: (event: CoreEvent) => void): () => void

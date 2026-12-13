@@ -55,7 +55,7 @@ export interface LanMessage {
   share?: LanShareInfo
 }
 
-/** Public id of the room host (the machine running Our Globe). */
+/** Public id of the room host (the machine running Our World). */
 export const HOST_ID = 'host'
 
 /** A member as the host sees them: also knows the address of the joining machine. */
@@ -201,10 +201,10 @@ export function deviceKeys(device: { id: string; mac: string; address: string })
 }
 
 /** Card shown when pasting the room link into a messaging app: title follows the room name (each mini app's card is in `share-cards.ts`). */
-export const roomCardTitle = (room: string): string => shareHeadline('room', `Vào phòng “${room}” trên Our Globe`)
+export const roomCardTitle = (room: string): string => shareHeadline('room', `Vào phòng “${room}” trên Our World`)
 
 /** Default message when sharing the room link; the sharer can edit it. */
-export const defaultInvite = (_room: string): string => shareHeadline('room', 'Vào phòng Our Globe cùng mình nha! 🌏 Bấm link lúc bạn đang dùng chung Wi‑Fi với mình là vào được liền, có truyện và vườn cây đang chờ nè ✨')
+export const defaultInvite = (_room: string): string => shareHeadline('room', 'Vào phòng Our World cùng mình nha! 🌏 Bấm link lúc bạn đang dùng chung Wi‑Fi với mình là vào được liền, có truyện và vườn cây đang chờ nè ✨')
 
 /** Id of a shared item in the `/s/<id>` path; null if it is not a share path. */
 export const shareIdOf = (pathname: string): string | null => pathname.match(/^\/s\/([A-Za-z0-9_-]{6,40})\/?$/)?.[1] ?? null

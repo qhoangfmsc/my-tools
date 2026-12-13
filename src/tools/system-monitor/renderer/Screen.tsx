@@ -17,7 +17,7 @@ const TABS: (HeaderTab & { id: TabId })[] = [
   { id: 'battery', label: 'Pin', hint: 'Mức pin, độ chai, số lần sạc', icon: BatteryMedium },
   { id: 'processes', label: 'Tiến trình', hint: 'App nào đang tốn máy nhất', icon: Activity },
   { id: 'storage', label: 'Ổ cứng & mạng', hint: 'Tốc độ ổ cứng, Wi-Fi, mạng', icon: HardDrive },
-  { id: 'miniapps', label: 'Dung lượng mini app', hint: 'Mỗi mini app trong Our Globe chiếm bao nhiêu dữ liệu', icon: LayoutGrid },
+  { id: 'miniapps', label: 'Dung lượng mini app', hint: 'Mỗi mini app trong Our World chiếm bao nhiêu dữ liệu', icon: LayoutGrid },
   { id: 'devices', label: 'Thiết bị', hint: 'Bluetooth, USB, âm thanh', icon: Usb },
   { id: 'machine', label: 'Thông tin máy', hint: 'Tên máy, chip, màn hình', icon: Monitor }
 ]

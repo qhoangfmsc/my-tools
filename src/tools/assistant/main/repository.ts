@@ -1,6 +1,7 @@
 import type { AssistantChat, AssistantMessage } from '@prisma/client'
 import { db } from '../../../core/main/database/client'
 import { CLAUDE_MODELS, type ClaudeModel } from '../../../core/shared/models'
+import { INTERRUPTED } from '../shared/retry'
 import type { Block, Chat, Message, MessageStatus, Remote, Usage } from '../shared/types'
 
 const list = (json: string): string[] => {
@@ -105,8 +106,8 @@ export const messages = {
     const { id, blocks, status, error, model, usage } = message
     return toMessage(await db().assistantMessage.update({ where: { id }, data: { blocks: JSON.stringify(blocks), status, error, model, usage: usage ? JSON.stringify(usage) : '' } }))
   },
-  /** Replies left half-written when the app quit are marked stopped. */
+  /** Replies left half-written when the app quit are marked as failed, so they can be run again. */
   async closeUnfinished(): Promise<void> {
-    await db().assistantMessage.updateMany({ where: { status: 'streaming' }, data: { status: 'cancelled' } })
+    await db().assistantMessage.updateMany({ where: { status: 'streaming' }, data: { status: 'error', error: INTERRUPTED } })
   }
 }

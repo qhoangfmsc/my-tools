@@ -10,7 +10,7 @@ model AssistantChat {
   preview         String             @default("")
   /// JSON array of extra folders Claude may read in this chat (folders of attached files).
   folders         String             @default("[]")
-  /// What Claude may edit in Our Globe's own source: empty (plain chat), "app" (the whole app) or a mini app id.
+  /// What Claude may edit in Our World's own source: empty (plain chat), "app" (the whole app) or a mini app id.
   focus           String             @default("")
   /// JSON {id, url} of the background Remote Control session continuing this chat (claude.ai/code, phone); empty when none.
   remote          String             @default("")

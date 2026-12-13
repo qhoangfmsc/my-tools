@@ -24,7 +24,7 @@ done
 [ -n "$IDENTITY" ] || skip "no usable Apple Development certificate (missing or revoked). Create one in Xcode → Settings → Accounts → Manage Certificates; if already created, also install https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer"
 TEAM="$(openssl x509 -in "$CERT" -noout -subject -nameopt sep_multiline | sed -n 's/^ *OU=//p')"
 [ -n "$TEAM" ] || skip "cannot read the team id in the certificate."
-GROUP="$TEAM.local.my-tools"
+GROUP="$TEAM.local.my-apps"
 
 rm -rf "$BUILD"
 xcodebuild -quiet -project "$SOURCE/GardenWidget.xcodeproj" -target GardenWidget -configuration Release \

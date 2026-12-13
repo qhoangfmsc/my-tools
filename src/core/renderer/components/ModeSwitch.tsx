@@ -30,13 +30,13 @@ export function ModeSwitch() {
     <Tooltip side="bottom" align="right" tip={dev
       ? { title: 'Đang ở chế độ Dev', hint: 'Sửa code là giao diện tự cập nhật. Bấm để về bản đã cài (User)' }
       : { title: 'Đang ở chế độ User', hint: 'Bản đã cài. Bấm để sang Dev: sửa code là thấy ngay, không phải chờ cài lại' }}>
-      <button type="button" aria-pressed={dev} disabled={busy}
-        className={`flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-colors disabled:cursor-default disabled:opacity-50 ${armed ? 'bg-brand text-white' : dev ? 'bg-leaf-soft text-leaf' : 'bg-mist text-neutral-600 hover:text-ink'}`}
+      <button type="button" aria-label={dev ? 'Chế độ Dev' : 'Chế độ User'} aria-pressed={dev} disabled={busy} data-armed={armed || undefined}
+        className={`mode-switch flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold transition-colors disabled:cursor-default disabled:opacity-50 ${armed ? 'bg-brand text-white' : dev ? 'bg-leaf-soft text-leaf' : 'bg-mist text-neutral-600 hover:text-ink'}`}
         onClick={() => {
           if (!armed) return setArmed(true)
           core.mode.switchTo(target).catch((error) => (setArmed(false), report(error)))
         }}>
-        <Icon size={13} className="shrink-0" />{armed ? `Sang ${dev ? 'User' : 'Dev'}?` : dev ? 'Dev' : 'User'}
+        <Icon size={13} className="shrink-0" /><span className="mode-label">{armed ? `Sang ${dev ? 'User' : 'Dev'}?` : dev ? 'Dev' : 'User'}</span>
       </button>
     </Tooltip>
   )

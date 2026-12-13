@@ -9,11 +9,12 @@ import mark from '../assets/mark.svg'
 import { ChangeSummary } from './ChangeSummary'
 import { MessageView } from './MessageView'
 import { PermissionCard } from './PermissionCard'
+import { RetryRow } from './Retry'
 import { TaskPanel } from './TaskPanel'
 
 const NO_MESSAGES: Message[] = []
 
-/** Real questions about Our Globe for look-up-only chats, keyed by mini app id so a renamed app shows its current name. */
+/** Real questions about Our World for look-up-only chats, keyed by mini app id so a renamed app shows its current name. */
 const LOOKUP_IDEAS: [string, (name: string) => string][] = [
   ['chat-room', (n) => `Hướng dẫn sử dụng app ${n}`],
   ['dream', (n) => `Cách sửa nhân vật trong ${n}`],
@@ -41,7 +42,7 @@ function Welcome() {
   const setDraft = useAssistant((s) => s.setDraft)
   const fullAccess = useAssistant((s) => s.settings.fullAccess)
   const focus = useAssistant((s) => s.chats.find((c) => c.id === s.chatId)?.focus ?? s.newFocus)
-  const name = focus === 'app' ? 'Our Globe' : rendererTools.find((t) => t.info.id === focus)?.info.name
+  const name = focus === 'app' ? 'Our World' : rendererTools.find((t) => t.info.id === focus)?.info.name
   const [ideas] = useState(lookupIdeas)
   if (focus) {
     return (
@@ -76,6 +77,8 @@ export function Conversation() {
   const list = useAssistant((s) => (s.chatId ? s.messages[s.chatId] : undefined) ?? NO_MESSAGES)
   const permissions = useAssistant(useShallow((s) => s.permissions.filter((p) => p.chatId === s.chatId)))
   const busy = useAssistant((s) => !!s.chatId && s.busy.includes(s.chatId))
+  const retrying = useAssistant((s) => s.retries.some((r) => r.chatId === s.chatId))
+  const remote = useAssistant((s) => !!s.chats.find((c) => c.id === s.chatId)?.remote)
   // While this chat is on screen, its "reply finished" card is not needed (a device notification still comes when the app is behind).
   useEffect(() => {
     if (!chatId) return
@@ -84,8 +87,9 @@ export function Conversation() {
   }, [chatId])
   if (!chatId || !list.length) return <div className="flex min-h-0 flex-1 flex-col"><Welcome /></div>
   const last = list.at(-1)!
+  const failed = last.role === 'assistant' && last.status === 'error'
   // Grows with every streamed character, so the view keeps following a reply being written.
-  const size = list.length + last.blocks.reduce((n, b) => n + (b.type === 'text' ? b.text.length : 50), 0) + permissions.length
+  const size = list.length + last.blocks.reduce((n, b) => n + (b.type === 'text' ? b.text.length : 50), 0) + permissions.length + Number(failed) + Number(retrying)
   const asking = permissions.map((p) => <PermissionCard key={p.id} permission={p} />)
   return (
     <>
@@ -95,6 +99,7 @@ export function Conversation() {
           <MessageView key={message.id} message={message} after={i === list.length - 1 ? asking : undefined} />
         ))}
         {last.role === 'user' && asking}
+        {failed && !busy && !remote && <RetryRow chatId={chatId} />}
       </div>
     </ChatScroll>
     <TaskPanel messages={list} busy={busy} />

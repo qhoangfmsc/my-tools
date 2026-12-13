@@ -7,6 +7,7 @@ import { ChatList } from './components/ChatList'
 import { Composer } from './components/Composer'
 import { Conversation } from './components/Conversation'
 import { Handoff, RemoteBanner } from './components/Handoff'
+import { WaitingRuns } from './components/Retry'
 import { useAssistant } from './store'
 
 /**
@@ -41,6 +42,7 @@ export function ChatPane({ extra, autoFocus }: { extra?: ReactNode; autoFocus?: 
       ) : (
         <>
           <Conversation />
+          <WaitingRuns />
           <Composer autoFocus={autoFocus} />
         </>
       )}

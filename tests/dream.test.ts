@@ -8,6 +8,7 @@ import { paperChoices, pagePapers } from '../src/tools/dream/shared/paper'
 import { applyRange, markersOf, segments } from '../src/tools/dream/shared/ranges'
 import { holdOf, moodTrack, musicChoices, musicTrack, soundRefs, soundsOf } from '../src/tools/dream/shared/sound'
 import { marksOf } from '../src/tools/dream/renderer/marks'
+import { PAIRS, pairUp } from '../src/tools/dream/renderer/pairs'
 import { cleanSvg } from '../src/tools/dream/shared/svg'
 import { parseInvent, parseSplit, promptForInvent, promptForSplit } from '../src/tools/dream/shared/plot'
 import { LEGACY, upgradeDreamData, upgradeSettings } from '../src/tools/dream/shared/upgrade'
@@ -353,8 +354,36 @@ describe('plot invent', () => {
 describe('character performance rules (references/character.md)', () => {
   const folder = 'src/tools/dream/renderer'
   it('the drawing of a character uses no filter or mask, which cannot be cached as a layer', () => {
-    const parts = ['Character', 'Face', 'faceParts', 'Hair', 'Beard', 'Torso', 'Limbs', 'Costume', 'Fashion', 'Gown', 'Bust', 'Bottoms', 'Shoes', 'Physique', 'HairOrnaments', 'Props', 'Seasonal']
+    const parts = ['Character', 'Face', 'faceParts', 'Hair', 'Beard', 'Torso', 'Limbs', 'Costume', 'Fashion', 'Gown', 'Bust', 'Bottoms', 'Shoes', 'Physique', 'HairOrnaments', 'Props', 'PairProps', 'Brawl', 'Seasonal']
     const used = parts.map((name) => `${folder}/${name}.tsx`).filter((file) => existsSync(file) && /<filter|filter=|<mask|mask=|blur\(|feGaussian/.test(readFileSync(file, 'utf8')))
     expect(used).toEqual([])
+  })
+})
+
+describe('interactions between two characters', () => {
+  const actor = { who: 'me', x: 100, y: 300, h: 200, pose: 'stand' as const, face: 'happy' as const, flip: false, act: 'handshake' as const }
+  const looks = () => DEFAULT_LOOK
+
+  it('stands the two face to face around the middle, hands meeting', () => {
+    const [left, right] = pairUp([{ ...actor, x: 260 }, { ...actor, who: 'role-1', x: 60, y: 250 }], looks).sort((a, b) => a.x - b.x)
+    expect([left!.who, left!.flip, right!.who, right!.flip]).toEqual(['role-1', false, 'me', true])
+    expect(right!.x - left!.x).toBe(PAIRS.handshake.meet[0] * 2)
+    expect((left!.x + right!.x) / 2).toBe(160)
+    expect(left!.y).toBe(right!.y)
+  })
+
+  it('a taller partner makes the shorter one reach higher', () => {
+    const [short, tall] = pairUp([actor, { ...actor, who: 'role-1' }], (who) => ({ ...DEFAULT_LOOK, height: who === 'me' ? 'short' : 'tall' }))
+    expect(short!.pair!.lift).toBeGreaterThan(1)
+    expect(tall!.pair!.lift).toBeLessThan(1)
+  })
+
+  it('draws the doer of a head pat last, over the one sitting', () => {
+    const drawn = pairUp([{ ...actor, act: 'pat-head' }, { ...actor, who: 'role-1', act: 'pat-head' }], looks)
+    expect(drawn.map((a) => [a.who, a.pair!.side, a.pose])).toEqual([['role-1', 1, 'sit-floor'], ['me', 0, 'stand']])
+  })
+
+  it('without a partner the character just stands', () => {
+    expect(pairUp([actor], looks)[0]!.act).toBeUndefined()
   })
 })
